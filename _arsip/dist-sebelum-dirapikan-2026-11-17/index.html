@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f2e8">
+  <meta name="description" content="Sebuah perjalanan kecil menuju hari bahagia Rifqi Iyadul Husni dan Nadzhifah Syarifah Rahmani.">
+  <title>Jalan Berdua — Rifqi &amp; Nadzhifah</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='20' fill='%236c7b58'/%3E%3Ctext x='32' y='42' text-anchor='middle' fill='%23fff8e9' font-family='Georgia' font-size='30'%3ERN%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="game.css">
+  <script src="config.js" defer></script>
+  <script src="animation-data.js" defer></script>
+  <script src="game.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <section id="welcome-screen" class="welcome-screen" aria-labelledby="welcome-title">
+      <header class="welcome-header"><a class="wordmark" href="./" aria-label="Rifqi dan Nadzhifah">R<span>&amp;</span>N<span class="wordmark-caption">JALAN BERDUA</span></a><span class="prototype-label">Pratinjau konsep</span></header>
+      <div class="welcome-layout">
+        <div class="welcome-copy">
+          <p class="eyebrow"><span class="little-flower" aria-hidden="true">✳</span> Sebuah undangan, sebuah perjalanan</p>
+          <h1 id="welcome-title">Rifqi <span class="ampersand">&amp;</span><br>Nadzhifah<span class="title-period">.</span></h1>
+          <p class="welcome-description">Ada kabar bahagia di ujung jalan.<br>Yuk, mampir dan temui kami di pelaminan.</p>
+          <form id="welcome-form" class="welcome-form">
+            <div class="field"><label for="guest-name">Kami menyambut siapa hari ini?</label><input id="guest-name" name="guestName" maxlength="60" required autocomplete="name" placeholder="Tulis namamu di sini" aria-describedby="name-hint"><small id="name-hint">Namamu akan menemani perjalanan ini.</small></div>
+            <fieldset class="avatar-fieldset"><legend>Pilih karakter tamumu</legend><div class="avatar-options">
+              <label class="avatar-option"><input type="radio" name="avatar" value="male" checked><span class="avatar-option-body"><span class="avatar-swatch male" aria-hidden="true"></span><span>Laki-laki</span><span class="avatar-check" aria-hidden="true">✓</span></span></label>
+              <label class="avatar-option"><input type="radio" name="avatar" value="female"><span class="avatar-option-body"><span class="avatar-swatch female" aria-hidden="true"></span><span>Perempuan</span><span class="avatar-check" aria-hidden="true">✓</span></span></label>
+            </div></fieldset>
+            <button id="start-button" class="button button--primary start-button" type="submit">Mulai perjalanan <span aria-hidden="true">→</span></button>
+          </form>
+          <p class="welcome-footnote">Jalan santai. Buka setiap pos. Temukan cerita kami.</p>
+        </div>
+        <div class="welcome-art"><div class="art-orbit" aria-hidden="true"></div><span class="art-spark spark-one" aria-hidden="true">✦</span><span class="art-spark spark-two" aria-hidden="true">✧</span><p class="art-topline">Bismillah, menuju hari bahagia</p><img class="couple-hero" src="assets/pelaminan.png" alt="Rifqi dan Nadzhifah berbusana Sunda, duduk bersama di pelaminan; Nadzhifah mengenakan kerudung."><div class="art-caption"><span class="caption-line"></span><span>Rifqi Iyadul Husni<br>&amp; Nadzhifah Syarifah Rahmani</span><span class="caption-line"></span></div><span class="art-bottomline">Satu langkah menuju cerita kita.</span></div>
+      </div>
+      <footer class="welcome-bottom"><span>Dengan senang hati, kami menunggumu.</span><span>01 — Perjalanan dimulai</span></footer>
+    </section>
+
+    <section id="game-root" hidden aria-label="Game undangan pernikahan">
+      <header class="game-hud"><div class="hud-brand"><span class="monogram">RN</span><div><h1>Rifqi <span>&amp;</span> Nadzhifah</h1><p>Selamat datang, <strong id="guest-label">Tamu</strong></p></div></div><div class="hud-progress"><span class="prototype-label">Pratinjau konsep</span><span id="progress-label" aria-live="polite">0 / 6 pos dikunjungi</span></div></header>
+      <nav id="journey-menu" class="journey-menu" aria-label="Tempat di perjalanan"><button type="button" data-station="rsvp"><span>01</span>Kehadiran</button><button type="button" data-station="gallery"><span>02</span>Mading foto</button><button type="button" data-station="event"><span>03</span>Waktu &amp; lokasi</button><button type="button" data-station="gift"><span>04</span>Amplop</button><button type="button" data-station="wishes"><span>05</span>Ucapan</button><button type="button" data-station="couple"><span>06</span>Pelaminan</button></nav>
+      <div class="world-frame"><div id="game-viewport" tabindex="0" aria-label="Taman undangan. Gunakan tombol panah kiri dan kanan untuk berjalan."><div id="world"></div></div><div class="world-location"><span class="location-dot" aria-hidden="true"></span><span id="location-label">Gerbang selamat datang</span></div></div>
+      <div class="game-controls"><div class="movement-controls" aria-label="Kontrol berjalan"><button id="move-left" type="button" aria-label="Berjalan ke kiri">←</button><button id="move-right" type="button" aria-label="Berjalan ke kanan">→</button></div><div class="control-instruction"><span id="avatar-label">Karakter tamu</span><p><span class="keyboard-hint">← → / A D untuk berjalan · </span>Klik papan untuk membuka pos</p></div><button id="interact-button" class="button button--primary" type="button">Buka pos <kbd>E</kbd></button></div>
+      <p class="game-bottom-note">Jelajahi dari kiri ke kanan, lalu mampir ke pelaminan. Kamu juga bisa memilih pos di atas.</p>
+    </section>
+  </main>
+
+  <dialog id="station-dialog" aria-labelledby="dialog-title"><div class="dialog-header"><p id="dialog-eyebrow" class="eyebrow">Sepanjang perjalanan</p><button id="dialog-close" type="button" class="dialog-close" aria-label="Tutup">×</button></div><h2 id="dialog-title"></h2><div id="dialog-content"></div></dialog>
+</body>
+</html>

@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1e0c06">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Sebuah perjalanan kecil menuju hari bahagia Rifqi Iyadul Husni dan Nadzhifah Syarifah Rahmani.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Jalan Berdua — Rifqi & Nadzhifah">
+  <meta property="og:description" content="Ada kabar bahagia di ujung jalan. Yuk, mampir dan temui kami di pelaminan.">
+  <title>Jalan Berdua — Rifqi &amp; Nadzhifah</title>
+  <link rel="icon" href="img/portrait-groom.webp">
+
+  <!-- Fon -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&display=swap">
+
+  <!-- Gaya -->
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/cerita.css">
+  <link rel="stylesheet" href="css/game.css">
+
+  <!-- 1. Data (boleh diedit) -->
+  <script src="config.js" defer></script>
+  <script src="js/data/stations.js" defer></script>
+  <script src="js/data/animation-data.js" defer></script>
+  <script src="js/data/cerita.js" defer></script>
+  <script src="js/data/sambutan.js" defer></script>
+  <!-- 2. Mesin -->
+  <script src="js/engine/musik.js" defer></script>
+  <script src="js/engine/cerita.js" defer></script>
+  <script src="js/engine/game.js" defer></script>
+  <script src="js/engine/pemutar-sambutan.js" defer></script>
+  <!-- 3. Alur aplikasi -->
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <main class="stage">
+
+    <!-- ===== Dunia game (latar hidup untuk layar judul, lalu tempat bermain) ===== -->
+    <section id="game-root" class="game-root" aria-label="Game undangan pernikahan">
+      <div id="game-viewport" class="game-viewport" tabindex="0"
+        aria-label="Taman undangan. Panah kiri dan kanan atau A dan D untuk berjalan, spasi untuk melompat, E untuk membuka pos terdekat. Klik atau ketuk tanah untuk berjalan ke sana.">
+        <canvas id="scene" aria-hidden="true"></canvas>
+        <!-- Papan pos diisi otomatis dari js/data/stations.js -->
+        <div id="station-layer" class="station-layer"></div>
+      </div>
+
+      <header class="game-hud">
+        <div class="hud-player panel">
+          <span class="hud-portrait"><img id="hud-portrait" src="img/portrait-male.webp" alt="" width="64" height="64"></span>
+          <span class="hud-player-text">
+            <strong id="guest-label">Tamu</strong>
+            <span>Tamu undangan<span id="avatar-label" class="visually-hidden">Karakter tamu</span></span>
+          </span>
+        </div>
+
+        <div class="hud-location" aria-live="polite">
+          <span id="location-label">Gerbang selamat datang</span>
+        </div>
+
+        <div class="hud-actions">
+          <div class="hud-quest panel">
+            <span class="quest-title">Misi: kunjungi semua pos</span>
+            <span class="quest-row">
+              <span id="progress-pips" class="quest-pips" aria-hidden="true"></span>
+              <span id="progress-label" class="quest-count">0/6</span>
+            </span>
+            <span class="visually-hidden"><span id="progress-fill"></span></span>
+          </div>
+          <div class="hud-buttons">
+            <button class="chip-button sound-toggle js-sound-toggle" type="button" aria-pressed="true"><span class="sound-label">Suara</span><span class="sound-state">nyala</span></button>
+            <button id="fullscreen-button" class="chip-button" type="button" aria-label="Layar penuh">
+              <span class="fs-enter">Layar penuh</span><span class="fs-exit">Keluar</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Peta perjalanan: diisi otomatis dari js/data/stations.js -->
+      <nav id="journey-menu" class="journey-menu" aria-label="Peta perjalanan"></nav>
+
+      <div class="game-controls">
+        <div class="movement-controls" aria-label="Kontrol berjalan">
+          <button id="move-left" class="pad-button pad-left" type="button" aria-label="Berjalan ke kiri"><span class="pad-arrow" aria-hidden="true"></span></button>
+          <button id="move-right" class="pad-button pad-right" type="button" aria-label="Berjalan ke kanan"><span class="pad-arrow" aria-hidden="true"></span></button>
+        </div>
+        <div class="control-hint panel">
+          <p><kbd>A</kbd><kbd>D</kbd> jalan <kbd class="wide">Spasi</kbd> lompat <kbd>E</kbd> buka pos</p>
+          <p>Klik tanah untuk berjalan. Klik pohon dan tamu lain untuk menyapa.</p>
+        </div>
+        <div class="action-controls">
+          <button id="jump-button" class="pad-button pad-jump" type="button" aria-label="Melompat">Lompat</button>
+          <button id="interact-button" class="interact-button" type="button" disabled>Dekati sebuah pos</button>
+        </div>
+      </div>
+
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </section>
+
+    <!-- ===== Sambutan dari pengantin (setelah "Mulai", sebelum masuk taman) ===== -->
+    <section id="intro-scene" class="intro-scene" aria-label="Sambutan dari kedua mempelai" hidden>
+      <div class="cinema-bar cinema-bar--top"><p class="intro-caption">Sambutan dari kedua mempelai</p></div>
+      <div class="cinema-bar cinema-bar--bottom"></div>
+      <div class="intro-actions">
+        <button class="chip-button sound-toggle js-sound-toggle" type="button" aria-pressed="true"><span class="sound-label">Suara</span><span class="sound-state">nyala</span></button>
+        <button id="intro-skip" class="chip-button" type="button">Lewati</button>
+      </div>
+      <div id="talk-box" class="talk-box" role="group" aria-label="Ucapan pengantin">
+        <div class="talk-portrait"><img id="talk-portrait" src="img/portrait-groom.webp" alt="" width="128" height="128"></div>
+        <div class="talk-main">
+          <p class="talk-name"><span id="talk-name">Rifqi</span><span class="talk-voice" aria-hidden="true"><i></i><i></i><i></i><i></i></span></p>
+          <p id="talk-text" class="talk-text" aria-live="polite"></p>
+          <p class="talk-foot"><span id="talk-count">1 / 6</span><span id="talk-next" class="talk-next">Ketuk untuk lanjut</span></p>
+        </div>
+      </div>
+      <button id="intro-enter" class="game-button game-button--gold intro-enter" type="button" hidden>Masuk ke taman</button>
+    </section>
+
+    <!-- ===== Layar judul: buat karakter ===== -->
+    <section id="welcome-screen" class="welcome-screen" aria-labelledby="welcome-title" hidden>
+      <div class="welcome-veil" aria-hidden="true"></div>
+      <div class="welcome-actions">
+        <button class="chip-button sound-toggle js-sound-toggle" type="button" aria-pressed="true"><span class="sound-label">Suara</span><span class="sound-state">nyala</span></button>
+      </div>
+
+      <div class="title-logo">
+        <p class="logo-ribbon">Undangan Pernikahan</p>
+        <h1 id="welcome-title" class="logo-title">
+          <span class="logo-name">Rifqi</span>
+          <span class="logo-amp">&amp;</span>
+          <span class="logo-name">Nadzhifah</span>
+        </h1>
+        <p class="logo-sub">Jalan Berdua</p>
+      </div>
+
+      <div class="welcome-card panel">
+        <form id="welcome-form" class="welcome-form" novalidate>
+          <div class="field">
+            <label for="guest-name">Siapa namamu?</label>
+            <input id="guest-name" name="guestName" maxlength="60" required autocomplete="name"
+              placeholder="Tulis namamu di sini" aria-describedby="name-hint guest-name-error">
+            <small id="name-hint">Namamu akan muncul di atas karaktermu.</small>
+            <p id="guest-name-error" class="field-error" hidden></p>
+          </div>
+
+          <fieldset class="avatar-fieldset">
+            <legend>Pilih karakter</legend>
+            <div class="avatar-options">
+              <label class="avatar-option">
+                <input type="radio" name="avatar" value="male" checked>
+                <span class="avatar-option-body">
+                  <span class="avatar-swatch male" aria-hidden="true"></span>
+                  <span class="avatar-label">Laki-laki</span>
+                </span>
+              </label>
+              <label class="avatar-option">
+                <input type="radio" name="avatar" value="female">
+                <span class="avatar-option-body">
+                  <span class="avatar-swatch female" aria-hidden="true"></span>
+                  <span class="avatar-label">Perempuan</span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <button id="start-button" class="game-button game-button--green start-button" type="submit">Mulai</button>
+        </form>
+        <p class="welcome-footnote">Kedua mempelai punya pesan untukmu.</p>
+      </div>
+    </section>
+
+    <!-- ===== Layar pembuka + animasi kisah (paling depan saat halaman dibuka) ===== -->
+    <section id="story-screen" class="story-screen" aria-label="Kisah Rifqi dan Nadzhifah">
+      <canvas id="story-canvas" aria-hidden="true"></canvas>
+
+      <div id="splash-ui" class="splash-ui">
+        <div class="splash-logo">
+          <p class="logo-ribbon">Undangan Pernikahan</p>
+          <p class="logo-title splash-title">Rifqi <span class="logo-amp">&amp;</span> Nadzhifah</p>
+        </div>
+        <div class="splash-bottom">
+          <div class="splash-loader" aria-live="polite">
+            <span class="loader-track" aria-hidden="true"><span id="loader-fill" class="loader-fill"></span></span>
+            <span id="loader-text">Menyiapkan undangan…</span>
+          </div>
+          <button id="splash-start" class="game-button game-button--gold splash-start" type="button" hidden>Ketuk untuk memulai</button>
+          <p class="splash-hint">Nyalakan suara: ada gamelan dan sambutan dari kami.</p>
+        </div>
+      </div>
+
+      <div id="story-ui" class="story-ui" hidden>
+        <div class="story-top">
+          <span id="story-pips" class="story-pips" aria-hidden="true"></span>
+          <div class="story-actions">
+            <button class="chip-button sound-toggle js-sound-toggle" type="button" aria-pressed="true"><span class="sound-label">Suara</span><span class="sound-state">nyala</span></button>
+            <button id="story-skip" class="chip-button" type="button">Lewati cerita</button>
+          </div>
+        </div>
+        <div id="story-caption" class="story-caption" aria-live="polite">
+          <p id="story-label" class="story-label"></p>
+          <h2 id="story-title" class="story-title"></h2>
+          <p id="story-text" class="story-text"></p>
+          <p class="story-tap">Ketuk untuk lanjut</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="station-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-header">
+      <p id="dialog-eyebrow" class="dialog-eyebrow">Sepanjang perjalanan</p>
+      <h2 id="dialog-title"></h2>
+    </div>
+    <div class="dialog-body">
+      <div id="dialog-content"></div>
+    </div>
+    <div class="dialog-footer">
+      <button id="dialog-close" type="button" class="game-button game-button--wood dialog-close">Tutup</button>
+    </div>
+  </dialog>
+</body>
+</html>

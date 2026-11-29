@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rifqi &amp; Nadzhifah — Pratinjau aset undangan</title>
+  <style>
+    :root { color-scheme: light; --ink: #4c382d; --muted: #8c7b6d; --line: #e9dfd0; --gold: #a17b40; --cream: #faf7f0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--cream); color: var(--ink); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    button, input, select { font: inherit; }
+    button, select { min-height: 42px; border: 1px solid var(--line); border-radius: 11px; color: var(--ink); background: #fff; padding: 8px 14px; }
+    button { cursor: pointer; }
+    button:hover { border-color: var(--gold); }
+    button:disabled { cursor: default; opacity: .4; }
+    button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid #d8b576; outline-offset: 4px; }
+    button.primary { color: #fff; border-color: var(--ink); background: var(--ink); min-width: 105px; }
+    main { max-width: 1060px; margin: 0 auto; padding: 26px 24px 32px; }
+    .topline { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 24px; font-size: 11px; color: var(--muted); }
+    .eyebrow { color: var(--gold); letter-spacing: .14em; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+    .badge { border: 1px solid var(--line); border-radius: 30px; padding: 6px 11px; white-space: nowrap; }
+    .hero { overflow: hidden; text-align: center; border: 1px solid var(--line); border-radius: 26px; background: radial-gradient(ellipse at 50% 68%, #f5eddd 0, #fffdf8 70%); padding: 30px 20px 22px; }
+    h1 { margin: 12px auto 5px; font-family: Georgia, "Times New Roman", serif; font-size: clamp(25px, 4vw, 39px); font-weight: 400; letter-spacing: -.035em; line-height: 1.17; }
+    h1 span { display: block; }
+    h1 em { display: block; color: var(--gold); font-size: 23px; font-weight: 400; line-height: 1.3; margin: 4px 0; }
+    .scene { position: relative; max-width: 720px; margin: 2px auto 0; }
+    .scene img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: contain; }
+    .hero-note { display: inline-block; margin: 2px 0 0; padding: 7px 13px; border: 1px solid var(--line); border-radius: 30px; font-size: 11px; color: var(--muted); background: #fffaf2; }
+    .avatar-section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; margin-top: 28px; align-items: stretch; }
+    .avatar-copy { padding: 22px 8px; }
+    h2 { margin: 6px 0 11px; font-family: Georgia, "Times New Roman", serif; font-size: 31px; font-weight: 400; letter-spacing: -.025em; }
+    .avatar-copy p { max-width: 390px; color: var(--muted); font-size: 13px; margin: 0 0 20px; }
+    .selector { display: inline-flex; flex-wrap: wrap; gap: 5px; padding: 5px; background: #eee8dc; border: 1px solid var(--line); border-radius: 14px; }
+    .selector button { background: transparent; border-color: transparent; min-width: 120px; }
+    .selector button[aria-pressed="true"] { background: #fffdf9; border-color: #e4d9c8; box-shadow: 0 2px 4px #4c382d08; }
+    .small-note { font-size: 11px !important; margin-top: 17px !important; line-height: 1.65; }
+    .walk-stage { min-height: 358px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; border: 1px solid var(--line); border-radius: 22px; background: #fffdf8; overflow: hidden; padding: 20px 12px 17px; }
+    .walk-stage.checker { background-color: #fff; background-image: linear-gradient(45deg, #eeeae3 25%, transparent 25%), linear-gradient(-45deg, #eeeae3 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #eeeae3 75%), linear-gradient(-45deg, transparent 75%, #eeeae3 75%); background-size: 24px 24px; background-position: 0 0, 0 12px, 12px -12px, -12px 0; }
+    .canvas-wrap { height: 294px; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+    canvas { display: block; height: 294px; max-width: 100%; width: auto; aspect-ratio: 3 / 4; }
+    .left canvas { transform: scaleX(-1); }
+    .status { margin-top: 10px; min-height: 18px; font-size: 11px; color: var(--muted); text-align: center; }
+    .controls { margin-top: 20px; padding: 17px 18px; border: 1px solid var(--line); border-radius: 17px; background: #fffcf7; }
+    .control-row { display: flex; flex-wrap: wrap; gap: 13px; align-items: center; }
+    .control-row + .control-row { margin-top: 15px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .control-row label { display: flex; gap: 9px; align-items: center; color: var(--muted); font-size: 12px; }
+    .speed { margin-left: auto; }
+    input[type="range"] { accent-color: var(--gold); width: 108px; }
+    input[type="checkbox"] { accent-color: var(--gold); width: 16px; height: 16px; }
+    output { color: var(--ink); font-variant-numeric: tabular-nums; min-width: 42px; }
+    .counter { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; margin-left: auto; }
+    details { margin-top: 25px; border-top: 1px solid var(--line); padding: 16px 2px 0; }
+    summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+    .downloads { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 15px; }
+    .downloads a { font-size: 12px; color: var(--ink); text-decoration-color: #d2bd9c; text-underline-offset: 4px; }
+    footer { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; color: var(--muted); font-size: 11px; margin-top: 24px; }
+    footer a { color: inherit; text-underline-offset: 3px; }
+    @media (max-width: 650px) {
+      main { padding: 20px 14px 24px; }
+      .topline { gap: 9px; font-size: 10px; }
+      .topline .eyebrow { max-width: 170px; }
+      .hero { padding: 25px 10px 19px; }
+      .scene { margin-top: 10px; }
+      .avatar-section { grid-template-columns: 1fr; gap: 12px; margin-top: 23px; }
+      .avatar-copy { padding: 5px 6px; }
+      .avatar-copy p { max-width: none; margin-bottom: 15px; }
+      .small-note { margin-bottom: 5px !important; }
+      .walk-stage { min-height: 344px; }
+      .controls { padding: 14px; }
+      .speed { margin-left: 0; }
+      .control-row { gap: 10px; }
+      .control-row label { gap: 6px; }
+      button, select { padding-left: 10px; padding-right: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="topline"><span class="eyebrow">Undangan pernikahan · Chibi 2D</span><span class="badge">Pratinjau aset</span></div>
+    <section class="hero" aria-label="Pasangan pengantin duduk di pelaminan">
+      <div class="eyebrow">Menyambut cerita bahagia</div>
+      <h1><span>Rifqi Iyadul Husni</span><em>&amp;</em><span>Nadzhifah Syarifah Rahmani</span></h1>
+      <div class="scene"><img id="pelaminan" src="pelaminan.png" alt="Rifqi Iyadul Husni dan Nadzhifah Syarifah Rahmani duduk di pelaminan Sunda; pengantin perempuan memakai kerudung."></div>
+      <p class="hero-note" id="scene-status">Pasangan pengantin tetap duduk di pelaminan.</p>
+    </section>
+
+    <section class="avatar-section" aria-labelledby="avatar-heading">
+      <div class="avatar-copy">
+        <div class="eyebrow">Karakter pemain</div>
+        <h2 id="avatar-heading">Pilih avatar tamu.</h2>
+        <p>Tamu menjadi pemain dan memilih salah satu avatar. Rifqi dan Nadzhifah menyambut tamu sambil duduk di pelaminan.</p>
+        <div class="selector" role="group" aria-label="Pilih jenis avatar tamu">
+          <button id="choose-male" type="button" aria-pressed="true">Laki-laki</button>
+          <button id="choose-female" type="button" aria-pressed="false">Perempuan</button>
+        </div>
+        <p class="small-note">Animasi diputar di tempat agar setiap langkah mudah diperiksa. Pilih arah kiri atau kanan melalui kontrol di bawah.</p>
+      </div>
+      <div class="walk-stage" id="walk-stage">
+        <div class="canvas-wrap"><canvas id="guest" width="384" height="512" role="img" aria-label="Animasi jalan avatar tamu laki-laki"></canvas></div>
+        <div class="status" id="status">Memuat sprite tamu…</div>
+      </div>
+    </section>
+
+    <section class="controls" aria-label="Pengaturan animasi tamu">
+      <div class="control-row">
+        <button class="primary" id="play" type="button">Jeda</button>
+        <button id="step" type="button" disabled>Frame berikut</button>
+        <label class="speed" for="fps">Kecepatan <input id="fps" type="range" min="4" max="12" value="8"><output id="fps-output" for="fps">8 fps</output></label>
+      </div>
+      <div class="control-row">
+        <label for="direction">Arah <select id="direction"><option value="right">Ke kanan</option><option value="left">Ke kiri</option></select></label>
+        <label for="checker"><input id="checker" type="checkbox"> Cek transparansi</label>
+        <span class="counter" id="counter">Frame 01 / 08</span>
+      </div>
+    </section>
+
+    <details>
+      <summary>Lihat berkas aset</summary>
+      <div class="downloads"><a href="pelaminan.png">PNG pelaminan</a><a href="guest-male-walk.png">Sprite tamu laki-laki</a><a href="guest-female-walk.png">Sprite tamu perempuan</a></div>
+    </details>
+    <footer><span>8 frame per avatar · Grid 4 × 2 · PNG transparan</span><a href="README.md">Petunjuk penggunaan</a></footer>
+  </main>
+
+  <script src="animation-data.js"></script>
+  <script>
+    (() => {
+      'use strict';
+      const defaultMetadata = { frameWidth: 384, frameHeight: 512, columns: 4, frameCount: 8, fps: 8, frames: [] };
+      const supplied = window.WEDDING_ANIMATION_DATA || {};
+      const definitions = {
+        male: { image: 'guest-male-walk.png', label: 'Tamu laki-laki' },
+        female: { image: 'guest-female-walk.png', label: 'Tamu perempuan' }
+      };
+      const characters = {};
+      const canvas = document.getElementById('guest');
+      const context = canvas.getContext('2d');
+      const status = document.getElementById('status');
+      const stage = document.getElementById('walk-stage');
+      const playButton = document.getElementById('play');
+      const stepButton = document.getElementById('step');
+      const fpsInput = document.getElementById('fps');
+      const fpsOutput = document.getElementById('fps-output');
+      const counter = document.getElementById('counter');
+      let selected = 'male';
+      let frame = 0;
+      let fps = 8;
+      let playing = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let previousTime = null;
+      let elapsed = 0;
+
+      function render() {
+        const character = characters[selected];
+        if (!character) return;
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        if (character.ready) {
+          const metadata = character.metadata;
+          const frameData = metadata.frames[frame] || {};
+          const offsetX = Number.isFinite(frameData.offsetX) ? frameData.offsetX : 0;
+          const offsetY = Number.isFinite(frameData.offsetY) ? frameData.offsetY : 0;
+          context.drawImage(character.image,
+            (frame % metadata.columns) * metadata.frameWidth,
+            Math.floor(frame / metadata.columns) * metadata.frameHeight,
+            metadata.frameWidth, metadata.frameHeight,
+            offsetX, offsetY, metadata.frameWidth, metadata.frameHeight);
+          status.textContent = `${character.label} · ${metadata.frameWidth} × ${metadata.frameHeight} px / frame`;
+        } else {
+          status.textContent = character.error || `Memuat ${character.label.toLowerCase()}…`;
+        }
+        counter.textContent = `Frame ${String(frame + 1).padStart(2, '0')} / ${String(character.metadata.frameCount).padStart(2, '0')}`;
+      }
+
+      function updatePlayback() {
+        playButton.textContent = playing ? 'Jeda' : 'Putar';
+        playButton.setAttribute('aria-label', playing ? 'Jeda animasi' : 'Putar animasi');
+        stepButton.disabled = playing;
+        elapsed = 0;
+        previousTime = null;
+      }
+
+      function choose(key) {
+        selected = key;
+        frame = 0;
+        elapsed = 0;
+        const metadata = characters[key].metadata;
+        canvas.width = metadata.frameWidth;
+        canvas.height = metadata.frameHeight;
+        canvas.style.aspectRatio = `${metadata.frameWidth} / ${metadata.frameHeight}`;
+        canvas.setAttribute('aria-label', `Animasi jalan avatar ${characters[key].label.toLowerCase()}`);
+        document.getElementById('choose-male').setAttribute('aria-pressed', String(key === 'male'));
+        document.getElementById('choose-female').setAttribute('aria-pressed', String(key === 'female'));
+        render();
+      }
+
+      for (const [key, definition] of Object.entries(definitions)) {
+        const metadata = { ...defaultMetadata, image: definition.image, ...(supplied[key] || {}) };
+        if (!Array.isArray(metadata.frames)) metadata.frames = [];
+        const character = { label: definition.label, metadata, image: new Image(), ready: false };
+        characters[key] = character;
+        character.image.onload = () => {
+          const expectedWidth = metadata.columns * metadata.frameWidth;
+          const expectedHeight = Math.ceil(metadata.frameCount / metadata.columns) * metadata.frameHeight;
+          if (character.image.naturalWidth !== expectedWidth || character.image.naturalHeight !== expectedHeight) {
+            character.error = `Ukuran sheet tidak sesuai: perlu ${expectedWidth} × ${expectedHeight} px.`;
+          } else {
+            character.ready = true;
+          }
+          if (selected === key) render();
+        };
+        character.image.onerror = () => {
+          character.error = `Berkas ${metadata.image} belum tersedia.`;
+          if (selected === key) render();
+        };
+        character.image.src = metadata.image;
+      }
+
+      document.getElementById('pelaminan').addEventListener('error', () => {
+        document.getElementById('scene-status').textContent = 'Berkas pelaminan.png belum tersedia.';
+      });
+      document.getElementById('choose-male').addEventListener('click', () => choose('male'));
+      document.getElementById('choose-female').addEventListener('click', () => choose('female'));
+      playButton.addEventListener('click', () => { playing = !playing; updatePlayback(); });
+      stepButton.addEventListener('click', () => { frame = (frame + 1) % characters[selected].metadata.frameCount; render(); });
+      fpsInput.addEventListener('input', () => {
+        fps = Number(fpsInput.value);
+        fpsOutput.textContent = `${fps} fps`;
+        elapsed = 0;
+      });
+      document.getElementById('direction').addEventListener('change', (event) => stage.classList.toggle('left', event.target.value === 'left'));
+      document.getElementById('checker').addEventListener('change', (event) => stage.classList.toggle('checker', event.target.checked));
+      document.addEventListener('visibilitychange', () => { previousTime = null; elapsed = 0; });
+
+      function tick(time) {
+        if (previousTime === null) previousTime = time;
+        if (playing && characters[selected].ready) {
+          elapsed += Math.min(time - previousTime, 250);
+          const duration = 1000 / fps;
+          const advances = Math.floor(elapsed / duration);
+          if (advances > 0) {
+            frame = (frame + advances) % characters[selected].metadata.frameCount;
+            elapsed %= duration;
+            render();
+          }
+        }
+        previousTime = time;
+        window.requestAnimationFrame(tick);
+      }
+
+      choose('male');
+      updatePlayback();
+      window.requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,495 @@
+/* ==========================================================================
+   Layar game: HUD, menu pos, dunia taman, avatar, dan kontrol.
+   ========================================================================== */
+
+#game-root {
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 0 28px 16px;
+}
+#game-root:focus { outline: none; }
+
+/* ---------- HUD ---------- */
+.game-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 4px 14px;
+}
+
+.hud-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.hud-brand h1 { margin: 0; font: 24px var(--serif); letter-spacing: -.03em; white-space: nowrap; }
+.hud-brand h1 span { padding: 0 4px; font-style: italic; color: var(--gold); }
+.hud-brand p { margin: 3px 0 0; font-size: var(--text-xs); color: var(--muted); }
+.hud-brand strong { font-weight: 600; color: var(--ink); }
+
+.monogram {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border: 1px solid #c6b991;
+  border-radius: 50%;
+  font: 18px var(--serif);
+  color: var(--sage-dark);
+}
+
+.hud-progress { display: flex; align-items: center; gap: 18px; }
+.progress { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+#progress-label {
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--sage-dark);
+}
+.progress-track {
+  display: block;
+  width: 130px;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--line);
+}
+.progress-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--sage);
+  transition: width .4s ease;
+}
+
+/* ---------- Menu pos ---------- */
+.journey-menu {
+  display: flex;
+  gap: 6px;
+  padding: 12px 0 14px;
+  overflow-x: auto;
+  border-top: 1px solid var(--line);
+  scrollbar-width: none;
+}
+.journey-menu::-webkit-scrollbar { display: none; }
+.journey-menu button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  padding: 7px 13px;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  background: transparent;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  color: var(--muted);
+  transition: background-color .15s, color .15s;
+}
+.journey-menu button:hover { background: #ecebdf; color: var(--ink); }
+.journey-number { font-size: 11px; font-variant-numeric: tabular-nums; color: #b4a68b; }
+.journey-menu button.visited { border-color: #d6dec7; background: var(--sage-soft); color: var(--sage-dark); }
+.journey-menu button.visited::after { content: '✓'; font-size: 11px; font-weight: 700; }
+
+/* ---------- Bingkai dunia ---------- */
+.world-frame {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #d9dfcb;
+  border-radius: 20px;
+  background: #edf0df;
+}
+
+.world-location {
+  position: absolute;
+  z-index: 5;
+  top: 16px;
+  left: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  border: 1px solid #ddd8be;
+  border-radius: 20px;
+  background: #fffdf5e8;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  pointer-events: none;
+}
+.location-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--sage); }
+
+#game-viewport {
+  position: relative;
+  width: 100%;
+  height: clamp(420px, 64vh, 680px);
+  overflow: hidden;
+  isolation: isolate;
+  background: #f4f0e3;
+  touch-action: pan-y;
+  outline: none;
+}
+#game-viewport:focus-visible { outline: 3px solid #c8ad77; outline-offset: -4px; border-radius: 20px; }
+
+#world {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4200px;
+  height: 100%;
+  overflow: hidden;
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+  background: linear-gradient(180deg, #fffaf0 0%, #f0efdd 51%, #dce3c6 83%, #d0d8b5 100%);
+}
+
+/* ---------- Lapisan taman (dari belakang ke depan) ---------- */
+.garden-backdrop, .garden-trees, .garden-flowers, .garden-sprigs, .world-stations {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.garden-backdrop { z-index: 0; overflow: hidden; }
+.garden-hill {
+  position: absolute;
+  bottom: 140px;
+  width: 1850px;
+  height: 340px;
+  border-radius: 50% 50% 0 0;
+  background: #d6dec0;
+  opacity: .45;
+}
+.hill-one { left: -220px; }
+.hill-two { left: 1760px; width: 2400px; height: 295px; background: #c8d5b3; opacity: .4; }
+
+.garden-cloud {
+  position: absolute;
+  top: 51px;
+  width: 155px;
+  height: 37px;
+  border-radius: 60px;
+  background: #fffdf3;
+  opacity: .75;
+}
+.garden-cloud::before, .garden-cloud::after {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  width: 67px;
+  height: 61px;
+  border-radius: 50%;
+  background: inherit;
+}
+.garden-cloud::before { left: 27px; }
+.garden-cloud::after { right: 21px; width: 47px; height: 48px; }
+.cloud-one { left: 420px; }
+.cloud-two { left: 1840px; top: 78px; transform: scale(.8); }
+.cloud-three { left: 3180px; top: 41px; }
+
+.garden-trees { z-index: 1; }
+.garden-tree { position: absolute; bottom: 158px; width: var(--tree-size, 180px); }
+.garden-tree svg { display: block; width: 100%; height: auto; }
+.garden-tree:nth-child(3n) { bottom: 173px; opacity: .78; }
+.garden-tree:nth-child(3n + 1) { bottom: 185px; }
+
+.garden-ground {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 171px;
+  border-top: 3px solid #b8c49b;
+  background: linear-gradient(#cbd4ac, #d4d4ad);
+}
+.garden-path {
+  position: absolute;
+  z-index: 2;
+  left: -10px;
+  right: -10px;
+  bottom: 53px;
+  height: 91px;
+  border-top: 5px solid #d8c29d;
+  border-bottom: 4px solid #d6be96;
+  background: #e9d4b4;
+  box-shadow: inset 0 6px #efdfc3, inset 0 -4px #e0c9a6;
+}
+.garden-path::after {
+  content: "";
+  position: absolute;
+  inset: 25px 20px 14px;
+  background-image:
+    radial-gradient(ellipse, #cbb38e 0 2px, transparent 3px),
+    radial-gradient(ellipse, #f8e9cd 0 3px, transparent 4px);
+  background-position: 0 0, 97px 19px;
+  background-size: 143px 29px, 191px 31px;
+  opacity: .5;
+}
+
+.garden-sprigs { z-index: 3; }
+.garden-sprig {
+  position: absolute;
+  width: 12px;
+  height: 16px;
+  border-left: 3px solid #a2b184;
+  border-radius: 50% 0 0 0;
+  transform: rotate(-13deg);
+}
+.garden-sprig::before, .garden-sprig::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: -2px;
+  width: 9px;
+  height: 12px;
+  border-left: 3px solid #a2b184;
+  border-radius: 80% 0 0 0;
+  transform: rotate(43deg);
+}
+.garden-sprig::after { top: 7px; left: -10px; transform: rotate(-25deg); }
+
+.garden-flowers { z-index: 4; }
+.garden-flower { position: absolute; bottom: 134px; width: 56px; }
+.garden-flower svg { display: block; width: 100%; height: auto; }
+.garden-flower:nth-child(2n) { bottom: 126px; width: 48px; }
+
+/* ---------- Papan pos ---------- */
+.world-stations { z-index: 5; }
+
+.world-station {
+  position: absolute;
+  bottom: 126px;
+  width: 382px;
+  height: 282px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  outline: none;
+  background: none;
+  color: #fff6e5;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  pointer-events: auto;
+  transform: translateX(-50%);
+}
+.world-station::before {
+  content: "";
+  position: absolute;
+  inset: 25px 34px 18px;
+  border-radius: 30px;
+  background: #fff7d3;
+  opacity: 0;
+  filter: blur(21px);
+  transition: opacity .18s;
+}
+.world-station:hover::before,
+.world-station:focus-visible::before,
+.world-station.is-near::before { opacity: .48; }
+
+.station-art { position: absolute; inset: 0; pointer-events: none; }
+.station-art svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+.station-label {
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 150px;
+  min-height: 58px;
+  padding: 6px 16px 7px;
+  border: 3px solid #816142;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #be9361, #ad8052);
+  box-shadow: inset 0 3px #d8b581, 0 3px #8267471a;
+  text-shadow: 0 1px #7b5b3e;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  transition: box-shadow .18s, filter .18s;
+}
+/* Tiang papan */
+.station-label::before, .station-label::after {
+  content: "";
+  position: absolute;
+  bottom: -31px;
+  width: 8px;
+  height: 29px;
+  border: 2px solid #806343;
+  border-top: 0;
+  border-radius: 0 0 3px 3px;
+  background: #a57d54;
+}
+.station-label::before { left: 20px; }
+.station-label::after { right: 20px; }
+.station-label-title { font-size: 17px; font-weight: 750; line-height: 1.3; letter-spacing: .025em; }
+.station-label-subtitle { margin-top: 1px; font-size: 11px; line-height: 1.5; opacity: .92; }
+
+.world-station:hover .station-label,
+.world-station:focus-visible .station-label { filter: brightness(1.07); box-shadow: inset 0 3px #d8b581, 0 0 0 4px #fff4ca; }
+.world-station.is-near .station-label { box-shadow: inset 0 3px #d8b581, 0 0 0 3px #f9edbb, 0 0 0 5px #c8aa70; }
+
+.station-visited-mark {
+  position: absolute;
+  top: -15px;
+  right: -12px;
+  display: none;
+  width: 25px;
+  height: 25px;
+  border: 2px solid #6e805b;
+  border-radius: 50%;
+  background: #b9c89c;
+  color: #41513c;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 21px;
+  text-shadow: none;
+}
+.is-visited .station-visited-mark { display: block; }
+
+/* Pos pelaminan: papan rendah, gambar pengantin dari canvas di belakangnya */
+.station-couple { bottom: 127px; width: 300px; height: 135px; }
+.station-couple .station-art { top: -128px; bottom: -20px; }
+.station-couple .station-label { min-width: 170px; }
+
+.couple-scene {
+  position: absolute;
+  z-index: 3;
+  left: 3600px;
+  bottom: 111px;
+  width: clamp(480px, 50vw, 640px);
+  aspect-ratio: 3 / 2;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.couple-scene canvas { display: block; width: 100%; height: 100%; }
+
+/* ---------- Avatar tamu ---------- */
+.game-player {
+  position: absolute;
+  z-index: 7;
+  left: 0;
+  bottom: 77px;
+  width: 140px;
+  height: calc(140px * 4 / 3);
+  pointer-events: none;
+  will-change: transform;
+}
+.game-player canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.game-player.is-facing-left canvas { transform: scaleX(-1); }
+.game-player-name {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 2px);
+  max-width: 160px;
+  padding: 4px 11px;
+  overflow: hidden;
+  border: 1px solid #c9b896;
+  border-radius: 20px;
+  background: #fffae8ee;
+  color: #6b533c;
+  font-size: var(--text-xs);
+  font-weight: 650;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transform: translateX(-50%);
+}
+.game-player-shadow {
+  position: absolute;
+  z-index: -1;
+  left: 38px;
+  right: 38px;
+  bottom: 3px;
+  height: 10px;
+  border-radius: 50%;
+  background: #91714e;
+  opacity: .16;
+  filter: blur(2px);
+}
+.sprite-unavailable .game-player-name { background: #f3ddc2; }
+
+/* ---------- Kontrol ---------- */
+.game-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 4px;
+}
+
+.movement-controls { display: flex; gap: 8px; }
+.movement-controls button {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 50px;
+  border: 1px solid #d7cbb2;
+  border-bottom: 4px solid #c8b99c;
+  border-radius: 12px;
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 26px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.movement-controls button:active,
+.movement-controls button.is-held { transform: translateY(2px); border-bottom-width: 2px; filter: brightness(.95); }
+
+.control-instruction { flex: 1; min-width: 0; }
+.control-instruction > span { font-size: var(--text-sm); font-weight: 600; color: var(--sage-dark); }
+.control-instruction p { margin: 4px 0 0; font-size: var(--text-xs); color: var(--muted); }
+
+#interact-button { min-width: 190px; }
+
+.game-bottom-note {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.7;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* ---------- Responsif ---------- */
+@media (max-width: 1000px) {
+  .hud-progress .prototype-label { display: none; }
+}
+
+@media (max-width: 700px) {
+  #game-root { padding: 0 12px 14px; }
+  .game-hud { padding: 12px 2px 10px; }
+  .hud-brand { gap: 9px; }
+  .hud-brand h1 { font-size: 20px; }
+  .monogram { width: 36px; height: 36px; font-size: 15px; }
+  .progress-track { width: 84px; }
+  #progress-label { font-size: 11px; }
+
+  /* Menu bisa digeser; beri isyarat dengan memudarkan tepi kanan */
+  .journey-menu {
+    gap: 4px;
+    padding: 8px 0 12px;
+    mask-image: linear-gradient(90deg, #000 85%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+  }
+  .journey-menu button { padding: 7px 11px; }
+
+  .world-frame { border-radius: 16px; }
+  #game-viewport { height: clamp(400px, 58vh, 560px); }
+  #game-viewport:focus-visible { border-radius: 16px; }
+  .world-location { top: 11px; left: 11px; padding: 6px 11px; }
+  .garden-cloud { top: 45px; }
+  .cloud-two { top: 60px; }
+  .couple-scene { width: 480px; bottom: 109px; }
+
+  .game-controls { gap: 10px; padding: 12px 0; }
+  .control-instruction { display: none; }
+  .movement-controls button { width: 54px; height: 50px; }
+  #interact-button { flex: 1; min-width: 0; min-height: 50px; padding: 10px 14px; }
+  #interact-button kbd { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-station::before, .station-label, .progress-fill { transition: none; }
+}

@@ -1,0 +1,120 @@
+#game-viewport {
+  position: relative;
+  width: 100%;
+  height: clamp(420px, 64vh, 680px);
+  overflow: hidden;
+  isolation: isolate;
+  background: #f4f0e3;
+  border: 1px solid #ddcfb8;
+  border-radius: 24px;
+  touch-action: pan-y;
+  outline: none;
+}
+
+#game-viewport:focus-visible { outline: 3px solid #c8ad77; outline-offset: 4px; }
+
+#world {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4200px;
+  height: 100%;
+  overflow: hidden;
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+  background: linear-gradient(180deg, #fffaf0 0%, #f0efdd 51%, #dce3c6 83%, #d0d8b5 100%);
+}
+
+.garden-backdrop, .garden-trees, .garden-flowers, .garden-sprigs, .world-stations {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.garden-backdrop { z-index: 0; overflow: hidden; }
+.garden-hill { position: absolute; width: 1850px; height: 340px; border-radius: 50% 50% 0 0; bottom: 140px; background: #d6dec0; opacity: .45; }
+.hill-one { left: -220px; }
+.hill-two { left: 1760px; width: 2400px; height: 295px; background: #c8d5b3; opacity: .4; }
+.garden-cloud { position: absolute; width: 155px; height: 37px; border-radius: 60px; background: #fffdf3; opacity: .75; top: 51px; }
+.garden-cloud::before, .garden-cloud::after { content: ""; position: absolute; bottom: 4px; width: 67px; height: 61px; border-radius: 50%; background: inherit; }
+.garden-cloud::before { left: 27px; }
+.garden-cloud::after { right: 21px; width: 47px; height: 48px; }
+.cloud-one { left: 420px; }
+.cloud-two { left: 1840px; top: 78px; transform: scale(.8); }
+.cloud-three { left: 3180px; top: 41px; }
+.garden-trees { z-index: 1; }
+.garden-tree { position: absolute; bottom: 158px; width: var(--tree-size, 180px); height: auto; }
+.garden-tree svg { display: block; width: 100%; height: auto; }
+.garden-tree:nth-child(3n) { bottom: 173px; opacity: .78; }
+.garden-tree:nth-child(3n + 1) { bottom: 185px; }
+.garden-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 171px; z-index: 2; background: linear-gradient(#cbd4ac, #d4d4ad); border-top: 3px solid #b8c49b; }
+.garden-path { position: absolute; left: -10px; right: -10px; bottom: 53px; height: 91px; z-index: 2; background: #e9d4b4; border-top: 5px solid #d8c29d; border-bottom: 4px solid #d6be96; box-shadow: inset 0 6px #efdfc3, inset 0 -4px #e0c9a6; }
+.garden-path::after { content: ""; position: absolute; inset: 25px 20px 14px; background-image: radial-gradient(ellipse, #cbb38e 0 2px, transparent 3px), radial-gradient(ellipse, #f8e9cd 0 3px, transparent 4px); background-position: 0 0, 97px 19px; background-size: 143px 29px, 191px 31px; opacity: .5; }
+.garden-sprigs { z-index: 3; }
+.garden-sprig { position: absolute; width: 12px; height: 16px; border-left: 3px solid #a2b184; border-radius: 50% 0 0 0; transform: rotate(-13deg); }
+.garden-sprig::before, .garden-sprig::after { content: ""; position: absolute; width: 9px; height: 12px; border-left: 3px solid #a2b184; left: -2px; top: 5px; border-radius: 80% 0 0 0; transform: rotate(43deg); }
+.garden-sprig::after { left: -10px; top: 7px; transform: rotate(-25deg); }
+.garden-flowers { z-index: 4; }
+.garden-flower { position: absolute; bottom: 134px; width: 56px; }
+.garden-flower svg { width: 100%; height: auto; display: block; }
+.garden-flower:nth-child(2n) { width: 48px; bottom: 126px; }
+.world-stations { z-index: 5; }
+
+.world-station {
+  position: absolute;
+  bottom: 126px;
+  width: 382px;
+  height: 282px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 22px;
+  outline: none;
+  background: none;
+  box-shadow: none;
+  color: #fff6e5;
+  text-align: center;
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  transform: translateX(-50%);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.world-station::before { content: ""; position: absolute; left: 34px; right: 34px; top: 25px; bottom: 18px; border-radius: 30px; background: #fff7d3; opacity: 0; filter: blur(21px); transition: opacity .18s; }
+.world-station:hover::before, .world-station:focus-visible::before, .world-station.is-near::before { opacity: .48; }
+.station-art { position: absolute; inset: 0; pointer-events: none; }
+.station-art svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.station-label { position: absolute; left: 50%; bottom: -8px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 139px; min-height: 57px; padding: 6px 14px 7px; border: 3px solid #816142; border-radius: 8px; background: linear-gradient(180deg, #be9361, #ad8052); box-shadow: inset 0 3px #d8b581, 0 3px #8267471a; transform: translateX(-50%); text-shadow: 0 1px #7b5b3e; transition: box-shadow .18s, filter .18s; white-space: nowrap; }
+.station-label::before, .station-label::after { content: ""; position: absolute; width: 8px; height: 29px; bottom: -31px; background: #a57d54; border: 2px solid #806343; border-top: 0; border-radius: 0 0 3px 3px; }
+.station-label::before { left: 20px; }
+.station-label::after { right: 20px; }
+.station-label-title { font-size: 16px; line-height: 1.3; font-weight: 750; letter-spacing: .025em; }
+.station-label-subtitle { font-size: 9px; line-height: 1.5; opacity: .9; margin-top: 1px; }
+.world-station:hover .station-label, .world-station:focus-visible .station-label { filter: brightness(1.07); box-shadow: inset 0 3px #d8b581, 0 0 0 4px #fff4ca; }
+.world-station.is-near .station-label { box-shadow: inset 0 3px #d8b581, 0 0 0 3px #f9edbb, 0 0 0 5px #c8aa70; }
+.station-visited-mark { position: absolute; top: -15px; right: -12px; display: none; width: 25px; height: 25px; border: 2px solid #6e805b; border-radius: 50%; background: #b9c89c; color: #41513c; font-size: 14px; line-height: 21px; font-weight: 800; text-shadow: none; }
+.is-visited .station-visited-mark { display: block; }
+.station-couple { height: 135px; width: 300px; bottom: 127px; }
+.station-couple .station-art { top: -128px; bottom: -20px; }
+.station-couple .station-label { min-width: 170px; }
+.couple-scene { position: absolute; left: 3600px; bottom: 111px; width: clamp(480px, 50vw, 640px); aspect-ratio: 3 / 2; z-index: 3; pointer-events: none; transform: translateX(-50%); }
+.couple-scene canvas { display: block; width: 100%; height: 100%; }
+.game-player { position: absolute; bottom: 77px; left: 0; width: 140px; height: calc(140px * 4 / 3); z-index: 7; pointer-events: none; will-change: transform; }
+.game-player canvas { position: absolute; inset: 0; width: 140px; height: calc(140px * 4 / 3); display: block; transform-origin: center; }
+.game-player.is-facing-left canvas { transform: scaleX(-1); }
+.game-player-name { position: absolute; bottom: calc(100% + 2px); left: 50%; max-width: 148px; padding: 4px 10px; border: 1px solid #c9b896; border-radius: 20px; background: #fffae8e8; color: #6b533c; font-family: inherit; font-size: 10px; font-weight: 650; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transform: translateX(-50%); }
+.game-player-shadow { position: absolute; z-index: -1; left: 38px; right: 38px; bottom: 3px; height: 10px; border-radius: 50%; background: #91714e; opacity: .16; filter: blur(2px); }
+.sprite-unavailable .game-player-name { background: #f3ddc2; }
+#move-left, #move-right { touch-action: none; user-select: none; -webkit-user-select: none; }
+#move-left.is-held, #move-right.is-held { transform: translateY(2px); filter: brightness(.92); }
+
+@media (max-width: 650px) {
+  #game-viewport { height: clamp(420px, 58vh, 560px); border-radius: 19px; }
+  .garden-cloud { top: 45px; }
+  .cloud-two { top: 60px; }
+  .couple-scene { width: 480px; bottom: 109px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-station::before, .station-label { transition: none; }
+}
