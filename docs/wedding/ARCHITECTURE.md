@@ -5,7 +5,7 @@ Supersedes the earlier Fastify/Drizzle/SQLite draft (see DECISIONS.md ADR-007).
 ## Boundaries
 - `sites/rifqi-nadzhifah-game/dist/`: existing static game (HTML/CSS/vanilla JS/Canvas 2D). Stays independent; talks to Laravel only through `/api/v1` JSON with a tiny `js/api.js` (Phase 3). Never imports React/Inertia/Tailwind/dashboard code.
 - `backend/`: one Laravel 13 application (modular monolith) containing the guest JSON API, the admin dashboard (React + TypeScript + Inertia from the official React starter kit), Fortify admin auth, database queue worker and scheduler.
-- `e2e/`: Playwright regression (game) and integration tests. `deployment/`: production Docker/Nginx assets (Phase 8 only). Root `compose.yaml`: local development only.
+- `e2e/`: Playwright regression (game) and integration tests. `deployment/`: production Docker/Nginx assets (Phase 8 only). Root `compose.yaml` + `docker/dev/`: local development only (see LOCAL_DEV.md).
 - PHP 8.5, MariaDB 11.4 LTS (InnoDB, `utf8mb4_unicode_ci`, strict mode, UTC connection timezone). Eloquent with explicit `DB::transaction()` + `lockForUpdate()` where invariants span rows. No BLOBs in DB: files on Laravel filesystem disks. Single app instance initially. No Redis/Octane/Horizon; cache, session, queue and rate limiter use the database driver.
 - Same-origin: Nginx serves the game at `/`, proxies `/api/v1/*` and `/admin/*` to PHP-FPM. Guest and admin use **different cookies and guards** (see Sessions). Local dev: `php artisan serve` inside Docker serves both the API/dashboard and (dev only) the game directory so the origin is identical. No credentialed wildcard CORS; CORS stays disabled because everything is same-origin.
 
