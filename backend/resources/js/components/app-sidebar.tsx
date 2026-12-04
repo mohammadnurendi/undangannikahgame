@@ -36,60 +36,64 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { index as auditLog } from '@/routes/audit-log';
+import { index as guests } from '@/routes/guests';
+import { index as reports } from '@/routes/reports';
+import { index as rsvps } from '@/routes/rsvps';
 import { edit as security } from '@/routes/security';
+import { edit as weddingSettings } from '@/routes/wedding-settings';
 import type { NavGroup } from '@/types';
 
-// Phase numbers follow docs/wedding/ROADMAP.md; planned entries are disabled, not links.
+// Only features that work today are links; the rest are disabled with their phase (ROADMAP.md).
 const navGroups: NavGroup[] = [
     {
-        label: 'Ringkasan',
+        label: 'Utama',
         items: [
-            { title: 'Overview', href: dashboard(), icon: LayoutDashboard },
+            {
+                title: 'Overview',
+                href: dashboard(),
+                icon: LayoutDashboard,
+                exact: true,
+            },
+            { title: 'Data Tamu', href: guests(), icon: Users },
+            { title: 'RSVP', href: rsvps(), icon: ClipboardCheck },
+            { title: 'Check-in', icon: QrCode, phase: 'Opsi' },
         ],
     },
     {
-        label: 'Tamu',
+        label: 'Keuangan',
         items: [
-            { title: 'Data Tamu', icon: Users, phase: 2 },
-            { title: 'RSVP', icon: ClipboardCheck, phase: 2 },
-            { title: 'Check-in', icon: QrCode, phase: 2 },
-        ],
-    },
-    {
-        label: 'Hadiah',
-        items: [
-            { title: 'Wedding Gift', icon: Gift, phase: 5 },
-            { title: 'Riwayat Transaksi', icon: ReceiptText, phase: 5 },
-            { title: 'Pencairan Dana', icon: Landmark, phase: 5 },
+            { title: 'Wedding Gift', icon: Gift, phase: 'P5' },
+            { title: 'Riwayat Transaksi', icon: ReceiptText, phase: 'P5' },
+            { title: 'Pencairan Dana', icon: Landmark, phase: 'P5' },
         ],
     },
     {
         label: 'Kenangan',
         items: [
-            { title: 'Ucapan', icon: MessageSquareHeart, phase: 4 },
-            { title: 'Voice Note', icon: Mic, phase: 4 },
-            { title: 'Video', icon: Video, phase: 4 },
+            { title: 'Ucapan', icon: MessageSquareHeart, phase: 'P4' },
+            { title: 'Voice Note', icon: Mic, phase: 'P4' },
+            { title: 'Video', icon: Video, phase: 'P4' },
         ],
     },
     {
-        label: 'Konten',
+        label: 'Konten Undangan',
         items: [
-            { title: 'Profil Pengantin', icon: Heart, phase: 6 },
-            { title: 'Jadwal Acara', icon: CalendarDays, phase: 6 },
-            { title: 'Galeri', icon: Images, phase: 6 },
-            { title: 'Kisah Kami', icon: BookOpen, phase: 6 },
-            { title: 'Audio & Musik', icon: Music, phase: 6 },
-            { title: 'Pengaturan Game', icon: Gamepad2, phase: 6 },
+            { title: 'Profil Pengantin', icon: Heart, phase: 'P6' },
+            { title: 'Jadwal Acara', icon: CalendarDays, phase: 'P6' },
+            { title: 'Galeri', icon: Images, phase: 'P6' },
+            { title: 'Kisah Kami', icon: BookOpen, phase: 'P6' },
+            { title: 'Audio & Musik', icon: Music, phase: 'P6' },
+            { title: 'Pengaturan Game', icon: Gamepad2, phase: 'P6' },
         ],
     },
     {
         label: 'Sistem',
         items: [
-            { title: 'Laporan & Export', icon: FileDown, phase: 2 },
-            { title: 'Pengaturan', icon: Settings, phase: 2 },
+            { title: 'Laporan & Export', href: reports(), icon: FileDown },
+            { title: 'Pengaturan', href: weddingSettings(), icon: Settings },
             { title: 'Keamanan', href: security(), icon: ShieldCheck },
             { title: 'Audit Log', href: auditLog(), icon: ScrollText },
-            { title: 'Storage & Backup', icon: HardDrive, phase: 7 },
+            { title: 'Storage & Backup', icon: HardDrive, phase: 'P7' },
         ],
     },
 ];

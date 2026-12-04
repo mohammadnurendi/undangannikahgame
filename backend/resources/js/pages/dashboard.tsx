@@ -1,151 +1,515 @@
-import { Head, Link } from '@inertiajs/react';
-import { Activity, ShieldCheck, UserPlus, Users } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { Head, Link, router } from '@inertiajs/react';
+import { CalendarRange, FlaskConical, Inbox, Lock } from 'lucide-react';
+import type { ReactNode } from 'react';
 import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+    Bar,
+    CartesianGrid,
+    Cell,
+    ComposedChart,
+    Legend,
+    Line,
+    Pie,
+    PieChart,
+    ResponsiveContainer,
+    Tooltip,
+    XAxis,
+    YAxis,
+} from 'recharts';
+import { EmptyState } from '@/components/empty-state';
+import { PageHeader } from '@/components/page-header';
+import { RsvpBadge } from '@/components/status-badge';
 import {
     actionLabel,
-    ACTOR_LABELS,
     formatDateTime,
+    formatDay,
     numberFormat,
+    percent,
 } from '@/lib/format';
+import type { RsvpStatus } from '@/lib/labels';
+import { PERIOD_LABELS } from '@/lib/labels';
+import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
-import { index as auditLog } from '@/routes/audit-log';
+import { show as guestShow } from '@/routes/guests';
 
-type Props = {
-    stats: {
-        guestProfiles: number;
-        browserSessions: number;
-        profilesLast24h: number;
-        admins: number;
-        adminsWithTwoFactor: number;
+type Metrics = {
+    period: string;
+    profiles: {
+        total: number;
+        active: number;
+        blocked: number;
+        demo: number;
+        sessions: number;
     };
-    recentActivity: Array<{
-        id: number;
-        actor_type: string;
+    rsvp: {
+        responses: number;
+        attending: number;
+        notAttending: number;
+        undecided: number;
+        expectedPeople: number;
+        undecidedPeople: number;
+    };
+    expectedGuests: number;
+    rsvpEnabled: boolean;
+    trend: Array<{ date: string; profiles: number; rsvps: number }>;
+    recentGuestActivity: Array<{
+        id: string;
         action: string;
-        created_at: string;
+        profileId: string | null;
+        profileName: string | null;
+        status: RsvpStatus | null;
+        createdAt: string;
     }>;
 };
 
 function Stat({
-    title,
+    label,
     value,
     hint,
-    icon: Icon,
+    className,
 }: {
-    title: string;
+    label: string;
     value: string;
-    hint: string;
-    icon: LucideIcon;
+    hint?: ReactNode;
+    className?: string;
 }) {
     return (
-        <Card className="gap-2 py-5">
-            <CardHeader className="flex flex-row items-center justify-between px-5">
-                <CardDescription>{title}</CardDescription>
-                <Icon
-                    className="size-4 text-muted-foreground"
-                    aria-hidden="true"
-                />
-            </CardHeader>
-            <CardContent className="px-5">
-                <p className="text-2xl font-semibold tabular-nums">{value}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
-            </CardContent>
-        </Card>
+        <div className={cn('min-w-0 bg-card px-4 py-3', className)}>
+            <p className="text-xs text-muted-foreground">{label}</p>
+            <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
+                {value}
+            </p>
+            {hint && (
+                <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>
+            )}
+        </div>
     );
 }
 
-export default function Dashboard({ stats, recentActivity }: Props) {
+function Panel({
+    title,
+    description,
+    children,
+    className,
+}: {
+    title: string;
+    description?: string;
+    children: ReactNode;
+    className?: string;
+}) {
+    return (
+        <section
+            className={cn('rounded-lg border border-border bg-card', className)}
+        >
+            <header className="border-b border-border px-4 py-3">
+                <h2 className="text-sm font-semibold">{title}</h2>
+                {description && (
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                        {description}
+                    </p>
+                )}
+            </header>
+            {children}
+        </section>
+    );
+}
+
+const PIE_COLORS = ['var(--chart-2)', 'var(--chart-4)', 'var(--chart-3)'];
+const tooltipStyle = {
+    background: 'var(--popover)',
+    border: '1px solid var(--border)',
+    borderRadius: 8,
+    color: 'var(--popover-foreground)',
+    fontSize: 12,
+};
+
+export default function Dashboard({ metrics }: { metrics: Metrics }) {
+    const { profiles, rsvp } = metrics;
+    const distribution = [
+        { name: 'Hadir', value: rsvp.attending },
+        { name: 'Tidak hadir', value: rsvp.notAttending },
+        { name: 'Belum memastikan', value: rsvp.undecided },
+    ];
+    const trendTotal = metrics.trend.reduce(
+        (acc, d) => ({
+            profiles: acc.profiles + d.profiles,
+            rsvps: acc.rsvps + d.rsvps,
+        }),
+        { profiles: 0, rsvps: 0 },
+    );
+    const progress = Math.min(
+        100,
+        metrics.expectedGuests > 0
+            ? (rsvp.expectedPeople / metrics.expectedGuests) * 100
+            : 0,
+    );
+
     return (
         <>
             <Head title="Overview" />
-            <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-                <div>
-                    <h1 className="text-xl font-semibold">Overview</h1>
-                    <p className="text-sm text-muted-foreground">
-                        Data nyata dari database. RSVP, kenangan, dan hadiah
-                        muncul setelah fiturnya dibangun (Phase 2–5).
-                    </p>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <Stat
-                        title="Profil tamu"
-                        value={numberFormat.format(stats.guestProfiles)}
-                        hint="Nama diisi sendiri oleh tamu"
-                        icon={Users}
-                    />
-                    <Stat
-                        title="Sesi browser"
-                        value={numberFormat.format(stats.browserSessions)}
-                        hint="Bukan jumlah orang atau perangkat"
-                        icon={Activity}
-                    />
-                    <Stat
-                        title="Profil baru 24 jam"
-                        value={numberFormat.format(stats.profilesLast24h)}
-                        hint="Sejak 24 jam terakhir"
-                        icon={UserPlus}
-                    />
-                    <Stat
-                        title="Admin dengan 2FA"
-                        value={`${stats.adminsWithTwoFactor} / ${stats.admins}`}
-                        hint="Semua admin wajib 2FA"
-                        icon={ShieldCheck}
-                    />
-                </div>
-
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between">
-                        <CardTitle className="text-base">
-                            Aktivitas terbaru
-                        </CardTitle>
-                        <Link
-                            href={auditLog()}
-                            className="text-sm text-primary underline-offset-4 hover:underline"
+            <div className="flex flex-1 flex-col gap-5 p-4 md:p-6">
+                <PageHeader
+                    title="Overview"
+                    description="Ringkasan dari data tersimpan. Profil adalah nama yang diisi sendiri oleh tamu lewat satu link publik, bukan identitas terverifikasi."
+                    actions={
+                        <div
+                            role="group"
+                            aria-label="Periode grafik"
+                            className="inline-flex rounded-md border border-border p-0.5"
                         >
-                            Lihat audit log
-                        </Link>
-                    </CardHeader>
-                    <CardContent>
-                        {recentActivity.length === 0 ? (
-                            <p className="py-6 text-center text-sm text-muted-foreground">
-                                Belum ada aktivitas.
-                            </p>
-                        ) : (
-                            <ul className="divide-y divide-border">
-                                {recentActivity.map((entry) => (
-                                    <li
-                                        key={entry.id}
-                                        className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
+                            {Object.entries(PERIOD_LABELS).map(
+                                ([key, label]) => (
+                                    <button
+                                        key={key}
+                                        type="button"
+                                        aria-pressed={metrics.period === key}
+                                        onClick={() =>
+                                            router.get(
+                                                dashboard().url,
+                                                { period: key },
+                                                {
+                                                    preserveScroll: true,
+                                                    preserveState: true,
+                                                },
+                                            )
+                                        }
+                                        className={cn(
+                                            'rounded px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                                            metrics.period === key
+                                                ? 'bg-primary text-primary-foreground'
+                                                : 'text-muted-foreground hover:text-foreground',
+                                        )}
                                     >
-                                        <span>
-                                            <span className="text-muted-foreground">
-                                                {ACTOR_LABELS[
-                                                    entry.actor_type
-                                                ] ?? entry.actor_type}{' '}
-                                                ·{' '}
-                                            </span>
-                                            {actionLabel(entry.action)}
-                                        </span>
-                                        <time
-                                            dateTime={entry.created_at}
-                                            className="text-xs text-muted-foreground tabular-nums"
-                                        >
-                                            {formatDateTime(entry.created_at)}
-                                        </time>
-                                    </li>
-                                ))}
-                            </ul>
+                                        {label}
+                                    </button>
+                                ),
+                            )}
+                        </div>
+                    }
+                />
+
+                {(profiles.demo > 0 || !metrics.rsvpEnabled) && (
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                        {profiles.demo > 0 && (
+                            <p className="flex items-center gap-2 rounded-md border border-sky-600/30 bg-sky-600/5 px-3 py-2 text-xs">
+                                <FlaskConical
+                                    className="size-4 shrink-0 text-sky-700 dark:text-sky-300"
+                                    aria-hidden="true"
+                                />
+                                Termasuk {numberFormat.format(profiles.demo)}{' '}
+                                profil DEMO (data simulasi pengembangan).
+                            </p>
                         )}
-                    </CardContent>
-                </Card>
+                        {!metrics.rsvpEnabled && (
+                            <p className="flex items-center gap-2 rounded-md border border-amber-600/30 bg-amber-500/5 px-3 py-2 text-xs">
+                                <Lock
+                                    className="size-4 shrink-0 text-amber-700 dark:text-amber-300"
+                                    aria-hidden="true"
+                                />
+                                Penerimaan RSVP dari tamu sedang ditutup
+                                (Pengaturan).
+                            </p>
+                        )}
+                    </div>
+                )}
+
+                <Panel
+                    title="Tamu"
+                    description="Satu orang bisa membuat lebih dari satu profil, dan satu profil bisa mewakili beberapa orang."
+                >
+                    {/* gap-px over a border-coloured background draws the dividers */}
+                    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-b-lg bg-border lg:grid-cols-4">
+                        <Stat
+                            label="Profil tamu"
+                            value={numberFormat.format(profiles.total)}
+                            hint="Total yang pernah dibuat"
+                        />
+                        <Stat
+                            label="Profil aktif"
+                            value={numberFormat.format(profiles.active)}
+                            hint="Tidak diblokir"
+                        />
+                        <Stat
+                            label="Profil diblokir"
+                            value={numberFormat.format(profiles.blocked)}
+                            hint="Profil atau sesinya diblokir"
+                        />
+                        <Stat
+                            label="Sesi browser"
+                            value={numberFormat.format(profiles.sessions)}
+                            hint="Bukan jumlah orang atau HP"
+                        />
+                    </div>
+                </Panel>
+
+                <div className="grid gap-5 xl:grid-cols-3">
+                    <Panel title="Kehadiran (RSVP)" className="xl:col-span-2">
+                        <div className="grid grid-cols-2 gap-px border-b border-border bg-border sm:grid-cols-4">
+                            <Stat
+                                label="RSVP masuk"
+                                value={numberFormat.format(rsvp.responses)}
+                                hint={`${percent(rsvp.responses, profiles.total)} dari profil`}
+                            />
+                            <Stat
+                                label="Hadir"
+                                value={numberFormat.format(rsvp.attending)}
+                                hint="jawaban"
+                            />
+                            <Stat
+                                label="Tidak hadir"
+                                value={numberFormat.format(rsvp.notAttending)}
+                                hint="jawaban"
+                            />
+                            <Stat
+                                label="Belum memastikan"
+                                value={numberFormat.format(rsvp.undecided)}
+                                hint="jawaban"
+                            />
+                        </div>
+                        <div className="grid gap-4 p-4 sm:grid-cols-2">
+                            <div className="space-y-2">
+                                <p className="text-xs text-muted-foreground">
+                                    Perkiraan orang hadir
+                                </p>
+                                <p className="text-3xl font-semibold tracking-tight tabular-nums">
+                                    {numberFormat.format(rsvp.expectedPeople)}
+                                    <span className="ml-1 text-sm font-normal text-muted-foreground">
+                                        /{' '}
+                                        {numberFormat.format(
+                                            metrics.expectedGuests,
+                                        )}{' '}
+                                        target
+                                    </span>
+                                </p>
+                                <div
+                                    className="h-2 overflow-hidden rounded-full bg-muted"
+                                    role="progressbar"
+                                    aria-valuemin={0}
+                                    aria-valuemax={100}
+                                    aria-valuenow={Math.round(progress)}
+                                    aria-label="Perkiraan hadir terhadap target estimasi"
+                                >
+                                    <div
+                                        className="h-full rounded-full bg-primary"
+                                        style={{ width: `${progress}%` }}
+                                    />
+                                </div>
+                                <p className="text-xs text-muted-foreground">
+                                    Hanya dari jawaban{' '}
+                                    <strong className="font-medium text-foreground">
+                                        Hadir
+                                    </strong>
+                                    . Target{' '}
+                                    {numberFormat.format(
+                                        metrics.expectedGuests,
+                                    )}{' '}
+                                    adalah estimasi acara, bukan jumlah profil.
+                                </p>
+                            </div>
+                            <dl className="grid content-start gap-2 text-sm">
+                                <div className="flex flex-wrap justify-between gap-x-3 gap-y-0.5 rounded-md bg-muted/60 px-3 py-2">
+                                    <dt className="text-muted-foreground">
+                                        Orang dari jawaban belum memastikan
+                                    </dt>
+                                    <dd className="font-medium tabular-nums">
+                                        {numberFormat.format(
+                                            rsvp.undecidedPeople,
+                                        )}
+                                    </dd>
+                                </div>
+                                <p className="px-1 text-xs text-muted-foreground">
+                                    Tidak dijumlahkan ke perkiraan hadir.
+                                </p>
+                                <div className="flex flex-wrap justify-between gap-x-3 gap-y-0.5 rounded-md border border-dashed border-border px-3 py-2">
+                                    <dt className="text-muted-foreground">
+                                        Kehadiran aktual (check-in)
+                                    </dt>
+                                    <dd className="text-muted-foreground">
+                                        Belum tersedia
+                                    </dd>
+                                </div>
+                            </dl>
+                        </div>
+                    </Panel>
+
+                    <Panel title="Distribusi status RSVP">
+                        {rsvp.responses === 0 ? (
+                            <EmptyState icon={Inbox} title="Belum ada RSVP">
+                                Distribusi muncul setelah tamu mengisi Buku
+                                Tamu.
+                            </EmptyState>
+                        ) : (
+                            <div
+                                className="h-64 p-2"
+                                role="img"
+                                aria-label={`Hadir ${rsvp.attending}, tidak hadir ${rsvp.notAttending}, belum memastikan ${rsvp.undecided} jawaban.`}
+                            >
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <PieChart>
+                                        <Pie
+                                            data={distribution}
+                                            dataKey="value"
+                                            nameKey="name"
+                                            innerRadius="55%"
+                                            outerRadius="80%"
+                                            paddingAngle={2}
+                                            stroke="var(--card)"
+                                            isAnimationActive={false}
+                                        >
+                                            {distribution.map((entry, i) => (
+                                                <Cell
+                                                    key={entry.name}
+                                                    fill={PIE_COLORS[i]}
+                                                />
+                                            ))}
+                                        </Pie>
+                                        <Tooltip
+                                            contentStyle={tooltipStyle}
+                                            formatter={(v) => [
+                                                `${numberFormat.format(Number(v))} jawaban (${percent(Number(v), rsvp.responses)})`,
+                                                '',
+                                            ]}
+                                        />
+                                        <Legend
+                                            iconType="circle"
+                                            wrapperStyle={{ fontSize: 12 }}
+                                        />
+                                    </PieChart>
+                                </ResponsiveContainer>
+                            </div>
+                        )}
+                    </Panel>
+                </div>
+
+                <Panel
+                    title={`Tren ${PERIOD_LABELS[metrics.period]} terakhir`}
+                    description="Profil baru dan pembaruan RSVP per hari (WIB)."
+                >
+                    {trendTotal.profiles + trendTotal.rsvps === 0 ? (
+                        <EmptyState
+                            icon={CalendarRange}
+                            title="Tidak ada aktivitas di periode ini"
+                        />
+                    ) : (
+                        <div
+                            className="h-72 p-2 pr-4"
+                            role="img"
+                            aria-label={`${trendTotal.profiles} profil baru dan ${trendTotal.rsvps} pembaruan RSVP dalam ${PERIOD_LABELS[metrics.period]} terakhir.`}
+                        >
+                            <ResponsiveContainer width="100%" height="100%">
+                                <ComposedChart
+                                    data={metrics.trend}
+                                    margin={{
+                                        top: 8,
+                                        right: 4,
+                                        left: -16,
+                                        bottom: 0,
+                                    }}
+                                >
+                                    <CartesianGrid
+                                        vertical={false}
+                                        stroke="var(--border)"
+                                    />
+                                    <XAxis
+                                        dataKey="date"
+                                        tickFormatter={formatDay}
+                                        tick={{
+                                            fontSize: 11,
+                                            fill: 'var(--muted-foreground)',
+                                        }}
+                                        tickLine={false}
+                                        axisLine={false}
+                                        minTickGap={24}
+                                    />
+                                    <YAxis
+                                        allowDecimals={false}
+                                        tick={{
+                                            fontSize: 11,
+                                            fill: 'var(--muted-foreground)',
+                                        }}
+                                        tickLine={false}
+                                        axisLine={false}
+                                        width={40}
+                                    />
+                                    <Tooltip
+                                        contentStyle={tooltipStyle}
+                                        labelFormatter={(d) =>
+                                            typeof d === 'string'
+                                                ? formatDay(d)
+                                                : ''
+                                        }
+                                        cursor={{ fill: 'var(--muted)' }}
+                                    />
+                                    <Legend
+                                        iconType="circle"
+                                        wrapperStyle={{ fontSize: 12 }}
+                                    />
+                                    <Bar
+                                        dataKey="profiles"
+                                        name="Profil baru"
+                                        fill="var(--chart-1)"
+                                        radius={[3, 3, 0, 0]}
+                                        maxBarSize={28}
+                                        isAnimationActive={false}
+                                    />
+                                    <Line
+                                        dataKey="rsvps"
+                                        name="Pembaruan RSVP"
+                                        stroke="var(--chart-2)"
+                                        strokeWidth={2}
+                                        dot={false}
+                                        type="monotone"
+                                        isAnimationActive={false}
+                                    />
+                                </ComposedChart>
+                            </ResponsiveContainer>
+                        </div>
+                    )}
+                </Panel>
+
+                <Panel title="Aktivitas tamu terbaru">
+                    {metrics.recentGuestActivity.length === 0 ? (
+                        <EmptyState
+                            icon={Inbox}
+                            title="Belum ada aktivitas tamu"
+                        />
+                    ) : (
+                        <ul className="divide-y divide-border">
+                            {metrics.recentGuestActivity.map((a) => (
+                                <li
+                                    key={a.id}
+                                    className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2.5 text-sm"
+                                >
+                                    <span className="flex min-w-0 items-center gap-2">
+                                        {a.profileId && a.profileName ? (
+                                            <Link
+                                                href={guestShow(a.profileId)}
+                                                className="truncate font-medium underline-offset-4 hover:underline"
+                                            >
+                                                {a.profileName}
+                                            </Link>
+                                        ) : (
+                                            <span className="text-muted-foreground">
+                                                Tamu
+                                            </span>
+                                        )}
+                                        <span className="text-muted-foreground">
+                                            {actionLabel(a.action)}
+                                        </span>
+                                        {a.status && (
+                                            <RsvpBadge status={a.status} />
+                                        )}
+                                    </span>
+                                    <time
+                                        dateTime={a.createdAt}
+                                        className="text-xs text-muted-foreground tabular-nums"
+                                    >
+                                        {formatDateTime(a.createdAt)}
+                                    </time>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </Panel>
             </div>
         </>
     );

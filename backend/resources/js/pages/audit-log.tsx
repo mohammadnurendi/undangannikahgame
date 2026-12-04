@@ -1,210 +1,314 @@
-import { Form, Head, Link } from '@inertiajs/react';
-import { Search } from 'lucide-react';
+import { Head } from '@inertiajs/react';
+import { Eye, ScrollText } from 'lucide-react';
+import { useState } from 'react';
+import { DataPagination } from '@/components/data-pagination';
+import { DateRange } from '@/components/date-range';
+import { EmptyState } from '@/components/empty-state';
+import { ExportMenu } from '@/components/export-menu';
+import { FilterToolbar } from '@/components/filter-toolbar';
+import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
-    actionLabel,
-    ACTOR_LABELS,
-    formatDateTime,
-    numberFormat,
-} from '@/lib/format';
-import { index as auditLog } from '@/routes/audit-log';
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { NativeSelect } from '@/components/ui/native-select';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { useQueryFilters } from '@/hooks/use-query-filters';
+import { actionLabel, ACTOR_LABELS, formatDateTime } from '@/lib/format';
+import type { Paginated } from '@/lib/labels';
+import { index } from '@/routes/audit-log';
+import { auditLog as exportAuditLog } from '@/routes/exports';
 
-type LogEntry = {
+type Log = {
     id: number;
-    actor_type: string;
-    actor_id: string | null;
+    actorType: string;
+    actorId: string | null;
+    adminName: string | null;
     action: string;
-    target_type: string | null;
-    target_id: string | null;
-    ip_address: string | null;
-    created_at: string;
+    targetType: string | null;
+    targetId: string | null;
+    ipAddress: string | null;
+    requestId: string | null;
+    metadata: Record<string, unknown> | null;
+    createdAt: string;
+};
+type Filters = {
+    q?: string;
+    action?: string;
+    actor_type?: string;
+    admin_id?: string;
+    from?: string;
+    to?: string;
+    per_page?: string;
 };
 
-type Props = {
-    logs: {
-        data: LogEntry[];
-        current_page: number;
-        last_page: number;
-        total: number;
-        prev_page_url: string | null;
-        next_page_url: string | null;
-    };
-    filters: { action: string };
-};
+const ACTION_GROUPS: Array<[string, string]> = [
+    ['admin.login', 'Login admin'],
+    ['admin.2fa', '2FA admin'],
+    ['admin.export', 'Export data'],
+    ['admin.rsvp', 'RSVP oleh admin'],
+    ['admin.settings', 'Pengaturan'],
+    ['admin.profile_blocked', 'Blokir profil'],
+    ['admin.session_blocked', 'Blokir sesi'],
+    ['guest.', 'Semua aktivitas tamu'],
+    ['system.', 'Sistem'],
+];
 
-export default function AuditLog({ logs, filters }: Props) {
+function actor(log: Log): string {
+    if (log.actorType === 'admin') {
+        return log.adminName ?? `Admin #${log.actorId}`;
+    }
+
+    return ACTOR_LABELS[log.actorType] ?? log.actorType;
+}
+
+export default function AuditLog({
+    logs,
+    filters,
+    admins,
+}: {
+    logs: Paginated<Log>;
+    filters: Filters;
+    admins: Array<{ id: number; name: string }>;
+}) {
+    const apply = useQueryFilters(index().url, filters);
+    const [selected, setSelected] = useState<Log | null>(null);
+    const active = [
+        'q',
+        'action',
+        'actor_type',
+        'admin_id',
+        'from',
+        'to',
+    ].filter((k) => filters[k as keyof Filters]).length;
+
     return (
         <>
             <Head title="Audit Log" />
             <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
-                <div>
-                    <h1 className="text-xl font-semibold">Audit Log</h1>
-                    <p className="text-sm text-muted-foreground">
-                        Catatan permanen aktivitas penting. Tidak dapat diubah
-                        atau dihapus dari aplikasi.
-                    </p>
-                </div>
-
-                <Form
-                    {...auditLog.form()}
-                    options={{ preserveState: true }}
-                    className="flex flex-wrap items-end gap-2"
-                >
-                    <div className="grid gap-1.5">
-                        <Label htmlFor="action">Filter aksi</Label>
-                        <Input
-                            id="action"
-                            name="action"
-                            defaultValue={filters.action}
-                            placeholder="contoh: admin.login"
-                            className="w-64"
+                <PageHeader
+                    title="Audit Log"
+                    description="Catatan aktivitas penting. Aplikasi hanya bisa menambah catatan, tidak mengubah atau menghapus. Pemilik akses database/VPS tetap mampu mengubah data secara teknis."
+                    actions={
+                        <ExportMenu
+                            url={exportAuditLog().url}
+                            query={filters}
                         />
-                    </div>
-                    <Button type="submit" variant="secondary">
-                        <Search />
-                        Terapkan
-                    </Button>
-                    {filters.action !== '' && (
-                        <Button variant="ghost" asChild>
-                            <Link href={auditLog()}>Hapus filter</Link>
-                        </Button>
-                    )}
-                </Form>
+                    }
+                />
 
-                <div className="overflow-x-auto rounded-lg border border-border">
-                    <table className="w-full min-w-[720px] text-left text-sm">
-                        <caption className="sr-only">
-                            Daftar audit log, terbaru di atas
-                        </caption>
-                        <thead className="bg-muted text-xs text-muted-foreground">
-                            <tr>
-                                <th
-                                    scope="col"
-                                    className="px-3 py-2 font-medium"
-                                >
-                                    Waktu
-                                </th>
-                                <th
-                                    scope="col"
-                                    className="px-3 py-2 font-medium"
-                                >
-                                    Aktor
-                                </th>
-                                <th
-                                    scope="col"
-                                    className="px-3 py-2 font-medium"
-                                >
-                                    Aksi
-                                </th>
-                                <th
-                                    scope="col"
-                                    className="px-3 py-2 font-medium"
-                                >
-                                    Target
-                                </th>
-                                <th
-                                    scope="col"
-                                    className="px-3 py-2 font-medium"
-                                >
-                                    IP
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border">
-                            {logs.data.length === 0 ? (
-                                <tr>
-                                    <td
-                                        colSpan={5}
-                                        className="px-3 py-10 text-center text-muted-foreground"
-                                    >
-                                        Tidak ada catatan yang cocok.
-                                    </td>
-                                </tr>
-                            ) : (
-                                logs.data.map((log) => (
-                                    <tr key={log.id}>
-                                        <td className="px-3 py-2 whitespace-nowrap tabular-nums">
-                                            <time dateTime={log.created_at}>
-                                                {formatDateTime(log.created_at)}
-                                            </time>
-                                        </td>
-                                        <td className="px-3 py-2">
-                                            {ACTOR_LABELS[log.actor_type] ??
-                                                log.actor_type}
-                                            {log.actor_id && (
-                                                <span className="text-muted-foreground">
-                                                    {' '}
-                                                    #{log.actor_id}
-                                                </span>
+                <FilterToolbar
+                    search={filters.q ?? ''}
+                    onSearch={(q) => apply({ q }, { replace: true })}
+                    placeholder="Cari aksi, ID target, IP, request ID"
+                    activeCount={active}
+                    onClear={() =>
+                        apply({
+                            q: undefined,
+                            action: undefined,
+                            actor_type: undefined,
+                            admin_id: undefined,
+                            from: undefined,
+                            to: undefined,
+                        })
+                    }
+                >
+                    <NativeSelect
+                        aria-label="Jenis aktivitas"
+                        value={filters.action ?? ''}
+                        onChange={(e) => apply({ action: e.target.value })}
+                    >
+                        <option value="">Semua aktivitas</option>
+                        {ACTION_GROUPS.map(([value, label]) => (
+                            <option key={value} value={value}>
+                                {label}
+                            </option>
+                        ))}
+                    </NativeSelect>
+                    <NativeSelect
+                        aria-label="Jenis aktor"
+                        value={filters.actor_type ?? ''}
+                        onChange={(e) => apply({ actor_type: e.target.value })}
+                    >
+                        <option value="">Semua aktor</option>
+                        <option value="admin">Admin</option>
+                        <option value="guest">Tamu</option>
+                        <option value="system">Sistem</option>
+                    </NativeSelect>
+                    <NativeSelect
+                        aria-label="Admin"
+                        value={filters.admin_id ?? ''}
+                        onChange={(e) => apply({ admin_id: e.target.value })}
+                    >
+                        <option value="">Semua admin</option>
+                        {admins.map((a) => (
+                            <option key={a.id} value={a.id}>
+                                {a.name}
+                            </option>
+                        ))}
+                    </NativeSelect>
+                    <DateRange
+                        label="Tanggal"
+                        from={filters.from}
+                        to={filters.to}
+                        onChange={(c) => apply(c)}
+                    />
+                </FilterToolbar>
+
+                <div className="rounded-lg border border-border bg-card">
+                    {logs.data.length === 0 ? (
+                        <EmptyState
+                            icon={ScrollText}
+                            title="Tidak ada catatan yang cocok"
+                        />
+                    ) : (
+                        <Table className="min-w-[760px]">
+                            <caption className="sr-only">
+                                Audit log, terbaru di atas
+                            </caption>
+                            <TableHeader>
+                                <TableRow className="hover:bg-transparent">
+                                    <TableHead scope="col">
+                                        Waktu (WIB)
+                                    </TableHead>
+                                    <TableHead scope="col">Aktor</TableHead>
+                                    <TableHead scope="col">Aktivitas</TableHead>
+                                    <TableHead scope="col">Target</TableHead>
+                                    <TableHead scope="col">IP</TableHead>
+                                    <TableHead scope="col">
+                                        <span className="sr-only">Detail</span>
+                                    </TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {logs.data.map((log) => (
+                                    <TableRow key={log.id}>
+                                        <TableCell className="whitespace-nowrap tabular-nums">
+                                            {formatDateTime(
+                                                log.createdAt,
+                                                true,
                                             )}
-                                        </td>
-                                        <td className="px-3 py-2">
+                                        </TableCell>
+                                        <TableCell className="whitespace-nowrap">
+                                            {actor(log)}
+                                        </TableCell>
+                                        <TableCell>
                                             {actionLabel(log.action)}
-                                            <span className="block font-mono text-xs text-muted-foreground">
+                                            <span className="block font-mono text-[11px] text-muted-foreground">
                                                 {log.action}
                                             </span>
-                                        </td>
-                                        <td className="px-3 py-2 text-muted-foreground">
-                                            {log.target_type
-                                                ? `${log.target_type} #${log.target_id}`
+                                        </TableCell>
+                                        <TableCell className="text-muted-foreground">
+                                            {log.targetType
+                                                ? `${log.targetType} ${(log.targetId ?? '').length > 12 ? `${log.targetId?.slice(0, 10)}…` : (log.targetId ?? '')}`
                                                 : '—'}
-                                        </td>
-                                        <td className="px-3 py-2 font-mono text-xs">
-                                            {log.ip_address ?? '—'}
-                                        </td>
-                                    </tr>
-                                ))
-                            )}
-                        </tbody>
-                    </table>
+                                        </TableCell>
+                                        <TableCell className="font-mono text-xs">
+                                            {log.ipAddress ?? '—'}
+                                        </TableCell>
+                                        <TableCell className="text-right">
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => setSelected(log)}
+                                                aria-label={`Detail aktivitas ${log.id}`}
+                                            >
+                                                <Eye />
+                                                Detail
+                                            </Button>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    )}
                 </div>
 
-                <nav
-                    className="flex items-center justify-between text-sm"
-                    aria-label="Halaman audit log"
-                >
-                    <span className="text-muted-foreground">
-                        {numberFormat.format(logs.total)} catatan · halaman{' '}
-                        {logs.current_page} dari {Math.max(1, logs.last_page)}
-                    </span>
-                    <div className="flex gap-2">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            asChild={logs.prev_page_url !== null}
-                            disabled={logs.prev_page_url === null}
-                        >
-                            {logs.prev_page_url ? (
-                                <Link href={logs.prev_page_url} preserveScroll>
-                                    Sebelumnya
-                                </Link>
-                            ) : (
-                                <span>Sebelumnya</span>
-                            )}
-                        </Button>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            asChild={logs.next_page_url !== null}
-                            disabled={logs.next_page_url === null}
-                        >
-                            {logs.next_page_url ? (
-                                <Link href={logs.next_page_url} preserveScroll>
-                                    Berikutnya
-                                </Link>
-                            ) : (
-                                <span>Berikutnya</span>
-                            )}
-                        </Button>
-                    </div>
-                </nav>
+                <DataPagination
+                    page={logs}
+                    label="catatan"
+                    onPerPage={(per_page) =>
+                        apply({ per_page: String(per_page) })
+                    }
+                />
             </div>
+
+            <Dialog
+                open={selected !== null}
+                onOpenChange={(open) => !open && setSelected(null)}
+            >
+                <DialogContent className="sm:max-w-lg">
+                    {selected && (
+                        <>
+                            <DialogTitle>
+                                {actionLabel(selected.action)}
+                            </DialogTitle>
+                            <DialogDescription>
+                                Catatan #{selected.id}. Metadata yang berisi
+                                rahasia sudah disamarkan saat dicatat.
+                            </DialogDescription>
+                            <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1.5 text-sm">
+                                <dt className="text-muted-foreground">Waktu</dt>
+                                <dd>
+                                    {formatDateTime(selected.createdAt, true)}
+                                </dd>
+                                <dt className="text-muted-foreground">Aktor</dt>
+                                <dd>{actor(selected)}</dd>
+                                <dt className="text-muted-foreground">Aksi</dt>
+                                <dd className="font-mono text-xs break-all">
+                                    {selected.action}
+                                </dd>
+                                <dt className="text-muted-foreground">
+                                    Target
+                                </dt>
+                                <dd className="font-mono text-xs break-all">
+                                    {selected.targetType
+                                        ? `${selected.targetType} ${selected.targetId}`
+                                        : '—'}
+                                </dd>
+                                <dt className="text-muted-foreground">IP</dt>
+                                <dd className="font-mono text-xs">
+                                    {selected.ipAddress ?? '—'}
+                                </dd>
+                                <dt className="text-muted-foreground">
+                                    Request ID
+                                </dt>
+                                <dd className="font-mono text-xs break-all">
+                                    {selected.requestId ?? '—'}
+                                </dd>
+                            </dl>
+                            <div>
+                                <p className="mb-1 text-xs text-muted-foreground">
+                                    Metadata
+                                </p>
+                                <pre className="max-h-64 overflow-auto rounded-md bg-muted p-3 text-xs">
+                                    {selected.metadata
+                                        ? JSON.stringify(
+                                              selected.metadata,
+                                              null,
+                                              2,
+                                          )
+                                        : '—'}
+                                </pre>
+                            </div>
+                        </>
+                    )}
+                </DialogContent>
+            </Dialog>
         </>
     );
 }
 
 AuditLog.layout = {
-    breadcrumbs: [{ title: 'Audit Log', href: auditLog() }],
+    breadcrumbs: [{ title: 'Audit Log', href: index() }],
 };

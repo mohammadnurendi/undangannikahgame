@@ -15,7 +15,7 @@ function isPlanned(item: NavItem | PlannedNavItem): item is PlannedNavItem {
 }
 
 export function NavMain({ groups }: { groups: NavGroup[] }) {
-    const { isCurrentUrl } = useCurrentUrl();
+    const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
 
     return (
         <>
@@ -30,21 +30,27 @@ export function NavMain({ groups }: { groups: NavGroup[] }) {
                                         aria-disabled="true"
                                         className="cursor-not-allowed opacity-55 hover:bg-transparent"
                                         tooltip={{
-                                            children: `${item.title} — dikerjakan di Phase ${item.phase}`,
+                                            children: `${item.title} belum tersedia (${item.phase === 'Opsi' ? 'fitur opsional, belum dijadwalkan' : `Phase ${item.phase.slice(1)}`})`,
                                         }}
                                     >
                                         <item.icon />
                                         <span>{item.title}</span>
                                     </SidebarMenuButton>
                                     <SidebarMenuBadge className="text-[10px] font-normal text-muted-foreground">
-                                        P{item.phase}
+                                        {item.phase}
                                     </SidebarMenuBadge>
                                 </SidebarMenuItem>
                             ) : (
                                 <SidebarMenuItem key={item.title}>
                                     <SidebarMenuButton
                                         asChild
-                                        isActive={isCurrentUrl(item.href)}
+                                        isActive={
+                                            item.exact
+                                                ? isCurrentUrl(item.href)
+                                                : isCurrentOrParentUrl(
+                                                      item.href,
+                                                  )
+                                        }
                                         tooltip={{ children: item.title }}
                                     >
                                         <Link href={item.href} prefetch>

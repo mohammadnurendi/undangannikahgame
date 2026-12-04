@@ -1,6 +1,16 @@
 /** Timestamps are stored in UTC; people read them in Asia/Jakarta (WIB). */
+const TZ = 'Asia/Jakarta';
+
 const dateTime = new Intl.DateTimeFormat('id-ID', {
-    timeZone: 'Asia/Jakarta',
+    timeZone: TZ,
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+});
+const dateTimeSeconds = new Intl.DateTimeFormat('id-ID', {
+    timeZone: TZ,
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -8,12 +18,43 @@ const dateTime = new Intl.DateTimeFormat('id-ID', {
     minute: '2-digit',
     second: '2-digit',
 });
+const dateOnly = new Intl.DateTimeFormat('id-ID', {
+    timeZone: TZ,
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+});
+const dayMonth = new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'UTC',
+    day: 'numeric',
+    month: 'short',
+});
 
-export function formatDateTime(iso: string): string {
-    return `${dateTime.format(new Date(iso))} WIB`;
+export function formatDateTime(
+    iso: string | null | undefined,
+    withSeconds = false,
+): string {
+    if (!iso) {
+        return '—';
+    }
+
+    return `${(withSeconds ? dateTimeSeconds : dateTime).format(new Date(iso))} WIB`;
+}
+
+export function formatDate(iso: string | null | undefined): string {
+    return iso ? dateOnly.format(new Date(iso)) : '—';
+}
+
+/** "2026-12-04" (already a Jakarta calendar day) → "4 Des". */
+export function formatDay(day: string): string {
+    return dayMonth.format(new Date(`${day}T00:00:00Z`));
 }
 
 export const numberFormat = new Intl.NumberFormat('id-ID');
+
+export function percent(part: number, whole: number): string {
+    return whole > 0 ? `${Math.round((part / whole) * 100)}%` : '0%';
+}
 
 const ACTION_LABELS: Record<string, string> = {
     'admin.login': 'Admin masuk',
@@ -33,8 +74,19 @@ const ACTION_LABELS: Record<string, string> = {
     'admin.2fa_reset': '2FA direset (CLI)',
     'admin.recovery_codes_generated': 'Kode pemulihan dibuat',
     'admin.recovery_code_used': 'Kode pemulihan dipakai',
+    'admin.profile_blocked': 'Profil tamu diblokir',
+    'admin.profile_unblocked': 'Blokir profil dibuka',
+    'admin.session_blocked': 'Sesi browser diblokir',
+    'admin.session_unblocked': 'Blokir sesi dibuka',
+    'admin.rsvp_updated': 'RSVP diubah admin',
+    'admin.settings_updated': 'Pengaturan diubah',
+    'admin.export': 'Data diekspor',
     'guest.profile_created': 'Profil tamu dibuat',
+    'guest.profile_updated': 'Profil tamu diubah',
+    'guest.rsvp_saved': 'RSVP dikirim tamu',
     'system.database_backup': 'Backup database',
+    'system.demo_data_generated': 'Data demo dibuat',
+    'system.demo_data_cleared': 'Data demo dihapus',
 };
 
 export function actionLabel(action: string): string {
