@@ -5,6 +5,8 @@ Single event Rifqi Iyadul Husni & Nadzhifah Syarifah Rahmani; ~2,000 people incl
 
 Owner decisions 2026-12-04: (Q2) no public wish wall — a guest sees only their own wishes/recordings; bride, groom and developer see everything in the dashboard. (Q3) the opening film always autoplays and is skippable; the couple's greeting (sambutan) autoplays only on a profile's first play, then a replay button is offered; returning guests resume progress. One recipient bank account; changing it needs bride/groom approval + reauthentication. RSVP max party size is a dashboard setting. Backend is Laravel (DECISIONS.md ADR-007).
 
+Owner decision 2026-12-05 (Phase 2.1): admins sign in with **Login with Google**; only the three whitelisted Google accounts (Rifqi, Nadzhifah, developer) are accepted, no extra TOTP after Google sign-in. Password + TOTP remains an optional fallback. A local-only test account may log in without TOTP during development only.
+
 ## Guest flow
 1. Existing auto film (~56s), skip/replay and sound toggle. Resume guest choice after film or skip; do not autoplay recording permissions.
 2. Name, avatar, guest session from server. Returning visitor selects existing profile or creates new (max 3); replay same profile clears only play progress, not submitted data. Reuse prior RSVP; explicit switch. Guest identity not determined by IP/name. Server rate limits profile creation per session and network with shared-IP tolerance; challenge new/suspicious traffic. Handle expired session honestly; admin can review duplicates, never merge on name alone.

@@ -22,11 +22,14 @@ docker compose up -d                       # app (http://127.0.0.1:8000), queue,
 ```
 Database `wedding_testing` dan `wedding_restore_drill` serta user khusus test `wedding_test` (hanya berhak atas dua database itu; user app `wedding` tidak berhak atasnya) dibuat otomatis saat volume MariaDB pertama kali dibuat (`docker/dev/mariadb-init`). Volume lama: jalankan isi script itu sekali sebagai root MariaDB. Vite dev server (HMR) opsional: `docker compose --profile frontend up -d vite`.
 
-## Akun admin (tanpa password default)
+## Akun admin
 ```bash
-docker compose exec app php artisan admin:create rifqi@example.test --name="Rifqi" --role=owner
+docker compose exec app php artisan admin:create <email-google> --name="Rifqi" --role=owner
 ```
-Password sementara acak (24 karakter) **hanya tampil sekali**. Serahkan lewat saluran aman. Saat login pertama di `http://127.0.0.1:8000/admin/login` admin wajib: (1) mengganti password, (2) mendaftarkan TOTP (Google Authenticator/Aegis/2FAS) dan menyimpan recovery code. Sebelum itu tidak ada halaman dashboard yang bisa dibuka. Maksimal 3 akun.
+Login utama: **Masuk dengan Google** di `http://localhost:8000/admin/login` setelah OAuth dikonfigurasi (`docs/wedding/GOOGLE_OAUTH.md`). Maksimal 3 akun. Login cadangan password + 2FA: tambahkan `--with-password`.
+
+### Akun testing lokal tanpa TOTP (development saja)
+Di `backend/.env` (lokal): `WEDDING_DEV_LOGIN=true` dan `WEDDING_DEV_LOGIN_EMAIL=dev@jalanberdua.test`, lalu `docker compose exec app php artisan config:clear` dan `admin:create dev@jalanberdua.test --name="Akun Testing Lokal" --role=developer`. Tombol "Masuk sebagai akun testing" muncul di halaman login. Hanya aktif bila `APP_ENV=local`; production menolak boot bila variabel ini diisi. Akun ini tidak memakai slot 3 admin.
 
 Pemulihan (tidak ada reset lewat email) adalah tindakan sensitif: ikuti `docs/wedding/ADMIN_RUNBOOK.md` (`admin:reset-password`, `admin:reset-2fa`).
 
@@ -51,7 +54,7 @@ docker compose exec app sh -c 'composer audit && npm audit'
 # Browser (host, Docker app harus jalan): regresi game 4 ukuran, login pertama admin, review visual dashboard
 cd e2e && npm ci && npx playwright test
 ```
-Test admin membuat/mereset sendiri akun sekali pakai `e2e-first-login@example.test` dan `e2e-review@example.test` lewat Artisan (memakai 2 dari 3 slot admin di DB dev; hapus bila slot dibutuhkan), tidak pernah mencetak password/secret, tidak merekam trace, dan tidak memotret QR 2FA. Review visual mengosongkan lalu membuat 2.000 profil demo, memotret 7 halaman × 5 ukuran × terang/gelap dan gagal bila ada horizontal overflow. Screenshot di `e2e/artifacts/` (di-gitignore). Di Windows Playwright memakai Microsoft Edge yang terpasang; di Linux jalankan `npx playwright install chromium` sekali.
+Test admin memakai akun testing lokal (review visual) dan membuat/mereset sendiri akun `e2e-first-login@example.test` (jalur cadangan password + 2FA) lewat Artisan (memakai 1 slot admin di DB dev; hapus bila slot dibutuhkan), tidak pernah mencetak password/secret, tidak merekam trace, dan tidak memotret QR 2FA. Review visual mengosongkan lalu membuat 2.000 profil demo, memotret 7 halaman × 5 ukuran × terang/gelap dan gagal bila ada horizontal overflow. Screenshot di `e2e/artifacts/` (di-gitignore). Di Windows Playwright memakai Microsoft Edge yang terpasang; di Linux jalankan `npx playwright install chromium` sekali.
 
 ## Backup lokal
 `docker compose exec app php artisan wedding:backup-database` → `backend/storage/app/private/backups/*.sql.gz` (izin 0600, di-gitignore). Enkripsi + salinan off-site dikerjakan di Phase 7/8.

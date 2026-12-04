@@ -8,13 +8,22 @@ Tindakan berikut mengubah akses akun admin. Lakukan hanya oleh developer yang be
 - Jangan menjalankan perintah ini untuk akun orang lain tanpa permintaan pemilik akun.
 - Catat di luar sistem siapa yang meminta, siapa yang memverifikasi, dan kapan (audit log mencatat waktu dan aksi, bukan alasan).
 
-## Membuat akun admin (maks. 3)
+## Mendaftarkan admin ke whitelist Google (maks. 3)
 ```bash
-docker compose exec app php artisan admin:create <email> --name="<Nama>" --role=owner|developer
+docker compose exec app php artisan admin:create <email-google> --name="<Nama>" --role=owner|developer
 ```
-Akun wajib mengganti password dan mendaftarkan 2FA saat login pertama; sebelum itu tidak ada data dashboard yang bisa dibuka.
+Admin masuk dengan **Masuk dengan Google** memakai akun Google dengan email itu (email harus terverifikasi). Login pertama menautkan akun ke ID Google (`sub`); akun Google lain tidak bisa masuk. Tidak ada password yang dibuat.
 
-## Lupa password
+Opsional, login cadangan: tambahkan `--with-password` (password sementara tampil sekali; login password tetap wajib ganti password + 2FA).
+
+## Akun Google admin hilang atau diganti
+```bash
+docker compose exec app php artisan admin:unlink-google <email>
+```
+Efek: tautan Google dihapus dan semua sesi diakhiri; login Google berikutnya dengan email terdaftar (terverifikasi) menautkan ulang. Bila email-nya juga berubah, hapus akun lama dan buat ulang dengan email baru (butuh akses database; catat alasannya).
+
+## Lupa password (login cadangan)
+Juga dipakai untuk **mengaktifkan** login cadangan pada akun yang hanya memakai Google.
 ```bash
 docker compose exec app php artisan admin:reset-password <email>
 ```
@@ -29,8 +38,9 @@ Efek: secret TOTP dan recovery code dihapus, semua sesi diakhiri; akun harus men
 
 ## Dugaan akun dibobol
 1. Pemilik akun (atau developer) memilih **Keamanan → Keluar dari semua perangkat**.
-2. Developer menjalankan `admin:reset-password` dan `admin:reset-2fa` untuk akun tersebut.
-3. Periksa **Audit Log** (filter admin + rentang tanggal) untuk login, export, blokir dan perubahan pengaturan yang mencurigakan.
+2. Developer menjalankan `admin:unlink-google` (bila akun Google yang dibobol), `admin:reset-password` dan `admin:reset-2fa` untuk akun tersebut.
+3. Pemilik mengamankan akun Google-nya (ganti password Google, aktifkan verifikasi 2 langkah Google, cek perangkat di myaccount.google.com).
+4. Periksa **Audit Log** (filter admin + rentang tanggal) untuk login, export, blokir dan perubahan pengaturan yang mencurigakan.
 
 ## Batas kemampuan audit log
 Aplikasi hanya menambah catatan audit (tidak ada fitur ubah/hapus, dan model menolak update/delete). Namun siapa pun dengan akses langsung ke database atau VPS tetap mampu mengubah data secara teknis. Audit log **bukan** bukti tak terubah sampai ada mekanisme tambahan (mis. salinan append-only di luar server), yang direncanakan bersama backup off-site di Phase 7/8.

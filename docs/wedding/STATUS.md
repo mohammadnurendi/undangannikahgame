@@ -1,5 +1,14 @@
 # Development status
 
+## 2026-12-05 · Phase 2.1 (Login with Google) selesai · menunggu review gate
+- Login admin utama: Google (Socialite 5.33, scope openid/email/profile, whitelist `admin:create`, tautan `sub` sekali via email terverifikasi, token tidak disimpan, tanpa TOTP). Cadangan password + TOTP dan semua command pemulihan tetap ada; baru: `admin:unlink-google`, `admin:create --with-password`.
+- Akun testing lokal tanpa TOTP (`WEDDING_DEV_LOGIN`, hanya APP_ENV=local; production menolak boot). Autentikasi ulang: Google `sub` sama / password / akun testing lokal.
+- Hasil: Pint PASS, Larastan PASS, PHPUnit **170 passed** (19 test Google baru), TypeScript/lint/build PASS, composer & npm audit 0 kerentanan, Playwright 7/7 PASS (game 4 ukuran, cadangan password+2FA, review visual 8 halaman × 5 ukuran × 2 tema).
+- **Belum diuji:** login Google sungguhan end-to-end (belum ada OAuth client; diuji dengan `Socialite::fake` + validasi state asli). Screenshot login dengan tombol Google diambil memakai client ID dummy sementara, lalu dikembalikan kosong.
+- Keterbatasan: Google tidak bisa dipaksa meminta password ulang saat konfirmasi (ADR-025).
+- Panduan: `GOOGLE_OAUTH.md`. Keputusan: ADR-023..025.
+- Keputusan diperlukan: setujui Phase 2.1; buat OAuth client Google (lihat panduan) agar login Google bisa diuji langsung.
+
 ## 2026-12-05 · Phase 2 (Wedding Management Dashboard) selesai · menunggu review gate
 - **Branch:** `RendiGantengBanget/jalan-berdua-project-setup` (worktree). Tidak ada push/merge/deploy. Game, `assets/`, `_arsip/` tidak diubah.
 - **Catatan Phase 1 diselesaikan:** user MariaDB khusus test `wedding_test` (ADR-019; dibuktikan ERROR 1044 dua arah), pengaman TestCase env+DB+user, artefak sensitif lokal dihapus (screenshot QR/secret TOTP, trace, akun uji lama, dump backup sisa), trace Playwright admin dimatikan, runbook tindakan sensitif (`ADMIN_RUNBOOK.md`), `admin:reset-password` kini meminta konfirmasi.
