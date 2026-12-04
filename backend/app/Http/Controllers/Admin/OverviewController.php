@@ -2,28 +2,18 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Admin\OverviewMetrics;
 use App\Http\Controllers\Controller;
-use App\Models\AuditLog;
-use App\Models\BrowserSession;
-use App\Models\GuestProfile;
-use App\Models\User;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Phase 1 overview: only counts that already exist in the database. */
 class OverviewController extends Controller
 {
-    public function __invoke(): Response
+    public function __invoke(Request $request): Response
     {
-        return Inertia::render('dashboard', [
-            'stats' => [
-                'guestProfiles' => GuestProfile::count(),
-                'browserSessions' => BrowserSession::count(),
-                'profilesLast24h' => GuestProfile::where('created_at', '>=', now()->subDay())->count(),
-                'admins' => User::count(),
-                'adminsWithTwoFactor' => User::whereNotNull('two_factor_confirmed_at')->count(),
-            ],
-            'recentActivity' => AuditLog::latest('id')->limit(8)->get(['id', 'actor_type', 'action', 'created_at']),
-        ]);
+        $period = $request->validate(['period' => ['nullable', 'in:'.implode(',', array_keys(OverviewMetrics::PERIODS))]])['period'] ?? '30d';
+
+        return Inertia::render('dashboard', ['metrics' => OverviewMetrics::build($period)]);
     }
 }

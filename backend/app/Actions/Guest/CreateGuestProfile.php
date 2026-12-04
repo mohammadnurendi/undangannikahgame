@@ -6,6 +6,7 @@ use App\Exceptions\ApiException;
 use App\Models\BrowserSession;
 use App\Models\GuestProfile;
 use App\Support\Audit;
+use App\Support\WeddingSettings;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -19,12 +20,13 @@ class CreateGuestProfile
         return DB::transaction(function () use ($session, $displayName, $avatar) {
             $locked = BrowserSession::whereKey($session->getKey())->lockForUpdate()->firstOrFail();
 
-            $max = config('wedding.guest.max_profiles');
+            $max = WeddingSettings::int('guest.max_profiles');
             if ($locked->profiles_created >= $max) {
                 throw new ApiException(409, 'PROFILE_LIMIT_REACHED', "Browser ini sudah memakai batas {$max} profil tamu. Silakan pilih profil yang sudah ada.");
             }
 
             $profile = $locked->profiles()->create(['display_name' => $displayName, 'avatar' => $avatar]);
+            $profile->forceFill(['last_seen_at' => now()])->save();
             $locked->forceFill([
                 'profiles_created' => $locked->profiles_created + 1,
                 'active_profile_id' => $profile->getKey(),

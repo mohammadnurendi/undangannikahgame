@@ -28,6 +28,11 @@ class SecurityHeaders
             $headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         }
 
+        // Admin pages, exports and the guest API are private: never stored by a CDN, proxy or browser cache.
+        if ($request->is('admin', 'admin/*', 'api/*')) {
+            $headers->set('Cache-Control', 'no-store, private');
+        }
+
         $isHtml = str_contains((string) $headers->get('Content-Type'), 'text/html');
         $headers->set('Content-Security-Policy', $isHtml ? $this->htmlPolicy($nonce) : "default-src 'none'; frame-ancestors 'none'");
 

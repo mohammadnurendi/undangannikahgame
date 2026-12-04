@@ -19,8 +19,6 @@ return [
 
     'guest' => [
         'session_days' => (int) env('GUEST_SESSION_DAYS', 365),
-        // Compiled ceiling: the setting may lower the limit but never raise it above 3.
-        'max_profiles' => min(3, (int) env('GUEST_MAX_PROFILES', 3)),
         'cookie' => env('SESSION_SECURE_COOKIE', false) ? '__Host-jb_guest' : 'jb_guest',
         'secure_cookie' => (bool) env('SESSION_SECURE_COOKIE', false),
         // Minimum seconds between last_seen_at writes, to avoid a DB write per request.

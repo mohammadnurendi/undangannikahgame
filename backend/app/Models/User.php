@@ -39,6 +39,12 @@ class User extends Authenticatable
      *
      * @return array<string, string>
      */
+    /** Every admin account (bride, groom, developer); finer roles apply to payments in Phase 5. */
+    public function isAdmin(): bool
+    {
+        return in_array($this->role, ['owner', 'developer'], true);
+    }
+
     protected function casts(): array
     {
         return [

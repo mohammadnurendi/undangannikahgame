@@ -4,6 +4,7 @@ namespace App\Guest;
 
 use App\Exceptions\ApiException;
 use App\Models\BrowserSession;
+use App\Models\GuestProfile;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Cookie;
@@ -31,6 +32,9 @@ class GuestSessions
 
         if ($session->last_seen_at->lt(now()->subSeconds(config('wedding.guest.touch_interval_seconds')))) {
             $session->forceFill(['last_seen_at' => now(), 'expires_at' => $this->expiry()])->save();
+            if ($session->active_profile_id !== null) {
+                GuestProfile::whereKey($session->active_profile_id)->update(['last_seen_at' => now()]);
+            }
         }
 
         return $session;

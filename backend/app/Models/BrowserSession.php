@@ -22,6 +22,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon $last_seen_at
  * @property Carbon $expires_at
  * @property Carbon|null $blocked_at
+ * @property int|null $blocked_by
+ * @property string|null $block_reason
+ * @property bool $is_demo
  */
 #[Fillable(['token_hash', 'last_seen_at', 'expires_at'])]
 class BrowserSession extends Model implements Authenticatable
@@ -42,6 +45,7 @@ class BrowserSession extends Model implements Authenticatable
             'last_seen_at' => 'datetime',
             'expires_at' => 'datetime',
             'blocked_at' => 'datetime',
+            'is_demo' => 'boolean',
         ];
     }
 

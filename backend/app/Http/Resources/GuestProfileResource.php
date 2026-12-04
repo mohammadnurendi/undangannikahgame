@@ -16,6 +16,7 @@ class GuestProfileResource extends JsonResource
             'id' => $this->id,
             'displayName' => $this->display_name,
             'avatar' => $this->avatar,
+            'isBlocked' => $this->isBlocked(),
             'createdAt' => $this->created_at->toIso8601ZuluString(),
         ];
     }

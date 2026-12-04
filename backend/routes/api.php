@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\GuestProfileController;
+use App\Http\Controllers\Api\V1\GuestRsvpController;
 use App\Http\Controllers\Api\V1\GuestSessionController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MeController;
@@ -26,5 +27,7 @@ Route::name('api.v1.')->group(function () {
             ->name('profiles.select');
         Route::get('me', [MeController::class, 'show'])->name('me.show');
         Route::patch('me', [MeController::class, 'update'])->name('me.update');
+        Route::get('me/rsvp', [GuestRsvpController::class, 'show'])->name('me.rsvp.show');
+        Route::put('me/rsvp', [GuestRsvpController::class, 'update'])->middleware(EnsureIdempotency::class)->name('me.rsvp.update');
     });
 });

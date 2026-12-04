@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Guest\GuestSessions;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\GuestProfileResource;
+use App\Support\WeddingSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -22,7 +23,7 @@ class GuestSessionController extends Controller
         }
 
         $profiles = $session->profiles()->get();
-        $max = config('wedding.guest.max_profiles');
+        $max = WeddingSettings::int('guest.max_profiles');
 
         return (new JsonResponse(['data' => [
             'csrfToken' => $sessions->csrfToken($token),

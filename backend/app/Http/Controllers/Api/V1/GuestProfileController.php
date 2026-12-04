@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Guest\CreateGuestProfile;
+use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Guest\GuestProfileRequest;
 use App\Http\Resources\GuestProfileResource;
@@ -33,6 +34,9 @@ class GuestProfileController extends Controller
     {
         $session = $this->session($request);
         $found = $session->profiles()->whereKey($profile)->firstOrFail();
+        if ($found->isBlocked()) {
+            throw new ApiException(403, 'PROFILE_BLOCKED', 'Profil ini dinonaktifkan oleh pengelola undangan.');
+        }
         $session->forceFill(['active_profile_id' => $found->getKey()])->save();
 
         return new GuestProfileResource($found);
