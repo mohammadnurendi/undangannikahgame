@@ -1,34 +1,43 @@
 import { expect, test } from '@playwright/test';
+import { skipFilm, skipIntro, watchErrors } from '../support/game';
 
-// Phase 0 baseline made permanent: the unmodified game must keep working at every size.
-const GAME = 'http://127.0.0.1:8765/';
-
-test('film → judul → sambutan → game → pos berurutan → RSVP lokal → refresh', async ({ page }, info) => {
-    const errors: string[] = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    page.on('requestfailed', (r) => errors.push(`failed: ${r.url()}`));
+// The original game must keep working at every size, now backed by the real Laravel API (same origin).
+test('film → judul → profil server → sambutan → game → pos berurutan → RSVP → refresh', async ({ page }, info) => {
+    const errors = watchErrors(page);
     const shot = (name: string) => page.screenshot({ path: `artifacts/${info.project.name}-${name}.png` });
 
-    await page.goto(GAME);
+    await page.goto('/');
     await expect(page.locator('#film-screen')).toBeVisible();
     await page.waitForTimeout(3000);
     await shot('01-film');
 
-    await page.click('#film-skip');
-    await expect(page.locator('#welcome-screen')).toBeVisible();
+    await skipFilm(page);
+    await expect(page.locator('#welcome-form')).toBeVisible();
+    await page.waitForTimeout(1200); // title card entrance animation
     await shot('02-title');
 
     await page.click('#start-button');
     await expect(page.locator('#guest-name-error')).toHaveText('Isi namamu agar kami bisa menyambutmu.');
 
-    await page.fill('#guest-name', 'Tamu Uji');
+    await page.fill('#guest-name', `Uji E2E Regresi ${info.project.name}`);
     await page.click('#start-button');
     await expect(page.locator('#intro-scene')).toBeVisible();
-    await page.click('#intro-skip');
-    const enter = page.locator('#intro-enter');
-    if (await enter.isVisible()) await enter.click();
+    await skipIntro(page);
     await page.waitForTimeout(2500);
     await shot('03-game');
+
+    // Original controls still work: keyboard walking moves the journey marker, sound toggle flips.
+    const marker = page.locator('#journey-menu .journey-marker');
+    const before = await marker.evaluate((el) => parseFloat((el as HTMLElement).style.left));
+    await page.keyboard.down('ArrowRight');
+    await page.waitForTimeout(1200);
+    await page.keyboard.up('ArrowRight');
+    expect(await marker.evaluate((el) => parseFloat((el as HTMLElement).style.left))).toBeGreaterThan(before);
+    const sound = page.locator('.game-hud .js-sound-toggle');
+    const pressed = await sound.getAttribute('aria-pressed');
+    await sound.click();
+    await expect(sound).not.toHaveAttribute('aria-pressed', pressed ?? '');
+    await sound.click();
 
     // Sequential guard: choosing a locked station redirects to the first unfinished one.
     await page.locator('#journey-menu [data-station="event"]').click({ force: true });
@@ -36,19 +45,28 @@ test('film → judul → sambutan → game → pos berurutan → RSVP lokal → 
     await expect(page.locator('#station-dialog')).toHaveAttribute('open', '', { timeout: 15_000 });
     await expect(page.locator('#dialog-title')).toHaveText('Konfirmasi kehadiran');
 
-    await page.selectOption('#station-dialog select[name="status"]', 'hadir');
-    await page.selectOption('#station-dialog select[name="guestCount"]', '2');
+    await page.selectOption('#station-dialog select[name="status"]', 'attending');
+    await page.selectOption('#station-dialog select[name="partySize"]', '2');
     await page.click('#station-dialog button[type="submit"]');
-    await expect(page.locator('#station-dialog .notice[role="status"]')).toHaveText('Tersimpan di perangkat ini. Belum dikirim ke mempelai.');
+    await expect(page.locator('#station-dialog .notice[role="status"]')).toHaveText('Konfirmasi kehadiran terkirim ke mempelai. Hatur nuhun!');
+    await expect(page.locator('#station-dialog .notice[role="status"]')).toBeInViewport();
     await shot('04-rsvp-saved');
     await page.click('#dialog-close');
     await expect(page.locator('#progress-label')).toHaveText('1/6');
+    await expect(page.locator('#sync-status')).toHaveText('Progres tersimpan');
 
+    // Returning guest: the server remembers the profile and its progress; the greeting is not forced again.
     await page.reload();
     await expect(page.locator('#film-screen')).toBeVisible();
+    await skipFilm(page);
+    await expect(page.locator('#profile-picker')).toBeVisible();
+    await expect(page.locator('.profile-option')).toHaveCount(1);
+    await expect(page.locator('.profile-progress')).toHaveText('1/6 pos');
+    await page.waitForTimeout(1200);
+    await shot('05-returning');
+    await page.click('#continue-button');
+    await expect(page.locator('#intro-scene')).toBeHidden();
     await expect(page.locator('#progress-label')).toHaveText('1/6');
-    await page.click('#film-skip');
-    await expect(page.locator('#guest-name')).toHaveValue('Tamu Uji');
 
     expect(errors).toEqual([]);
 });

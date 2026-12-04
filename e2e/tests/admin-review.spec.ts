@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { artisan, devLogin } from '../support/admin';
+import { cleanupE2eGuests } from '../support/game';
 
 // Visual review of every Phase 2 page: 5 viewports x light/dark, real data (empty DB, then 2,000 demo profiles).
 // Fails on unintended horizontal page overflow. Screenshots hold only simulated demo data.
@@ -26,6 +27,7 @@ async function setTheme(page: Page, theme: 'light' | 'dark') {
 test('dashboard pages at every size, light and dark', async ({ page }) => {
     test.setTimeout(15 * 60_000);
     artisan('wedding:demo-data', '--clear');
+    cleanupE2eGuests(); // game tests in the same run leave "Uji E2E" guests until teardown
     // Local test account (no TOTP); see docs/wedding/LOCAL_DEV.md.
     await devLogin(page);
 
