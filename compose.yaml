@@ -1,0 +1,64 @@
+# Local development only. Production compose lives in deployment/ (Phase 8).
+# Secrets come from the root .env (copy .env.example). Nothing is exposed beyond 127.0.0.1.
+name: jalan-berdua-dev
+
+x-app: &app
+  build: { context: ., dockerfile: docker/dev/php.Dockerfile }
+  image: jalan-berdua-dev-php:8.5
+  working_dir: /app
+  volumes:
+    - ./backend:/app
+    - vendor:/app/vendor
+    - node_modules:/app/node_modules
+  environment:
+    DB_CONNECTION: mariadb
+    DB_HOST: mariadb
+    DB_PORT: "3306"
+    DB_DATABASE: wedding
+    DB_USERNAME: wedding
+    DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env (see .env.example)}
+    PHP_CLI_SERVER_WORKERS: "4"
+  depends_on:
+    mariadb: { condition: service_healthy }
+
+services:
+  mariadb:
+    image: mariadb:11.4
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in the root .env}
+      MARIADB_DATABASE: wedding
+      MARIADB_USER: wedding
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--default-time-zone=+00:00", "--sql-mode=STRICT_ALL_TABLES,NO_ZERO_DATE,NO_ZERO_IN_DATE,ERROR_FOR_DIVISION_BY_ZERO"]
+    volumes:
+      - mariadb:/var/lib/mysql
+      - ./docker/dev/mariadb-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    <<: *app
+    command: ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
+    ports: ["127.0.0.1:8000:8000"]
+
+  vite:
+    <<: *app
+    command: ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+    ports: ["127.0.0.1:5173:5173"]
+    profiles: ["frontend"]
+
+  queue:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "--tries=3", "--max-time=3600", "--memory=128"]
+
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+
+volumes:
+  mariadb:
+  vendor:
+  node_modules:

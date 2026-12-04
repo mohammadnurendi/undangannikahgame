@@ -1,0 +1,32 @@
+# Secrets and local environment (only *.example files are committed)
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Dependencies and build output
+node_modules/
+/backend/vendor/
+/backend/public/build/
+/backend/public/hot
+
+# Runtime data: databases, guest media, backups, logs (never commit real data)
+*.sql
+*.sql.gz
+*.sqlite
+*.sqlite-journal
+/backups/
+/backend/storage/app/private/
+/backend/storage/logs/*.log
+
+# Test output
+/e2e/test-results/
+/e2e/playwright-report/
+/backend/.phpunit.cache/
+/backend/.phpunit.result.cache
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
