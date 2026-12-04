@@ -1,0 +1,16 @@
+{
+    "name": "jalan-berdua-e2e",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "test": "playwright test",
+        "test:game": "playwright test tests/game-regression.spec.ts",
+        "test:admin": "playwright test tests/admin-foundation.spec.ts"
+    },
+    "devDependencies": {
+        "@playwright/test": "1.65.1"
+    },
+    "engines": {
+        "node": ">=24"
+    }
+}
