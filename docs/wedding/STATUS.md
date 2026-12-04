@@ -1,5 +1,55 @@
 # Development status
 
+## 2026-12-05 · Phase 3 (Game Integration) selesai · menunggu review gate
+Phase 2.1 disetujui (Google OAuth sungguhan tetap wajib diuji sebelum production). Branch sama, tanpa push/merge/deploy. `assets/`, `_arsip/`, `film.js`, `musik.js`, `seni.js`, `pemutar-sambutan.js` tidak diubah; `game.js` hanya +19 baris (dua hook).
+
+### Implementasi
+- **Game (vanilla, tanpa library):** `js/api.js` (fetch, timeout 12 s, CSRF di memori, retry ≤3 dengan backoff hanya untuk GET/idempoten/Idempotency-Key, `X-Guest-Profile`), `js/tamu.js` (sesi, profil, antrean kunjungan pos per profil, draf per profil TTL 24 jam, Turnstile lazy-load), `js/app.js` (layar judul 3 keadaan: memuat/galat → daftar profil → formulir; Buku Tamu ke API; Ucapan = draf lokal berlabel belum terkirim; indikator simpan di HUD; tombol "Ganti profil" di HUD), `game.js` (`setProgress`, `init({resumeAt})`), CSS untuk pemilih profil & indikator.
+- **Alur tamu:** film tetap autoplay & bisa dilewati → tamu baru: nama + karakter → profil server (Idempotency-Key, tombol terkunci saat proses) → sambutan otomatis (pertama kali saja) → taman. Tamu kembali: daftar profil sesi ini (maks. sesuai pengaturan) dengan progres, **Lanjutkan perjalanan** (langsung ke pos berikutnya), **Main ulang dari awal** (konfirmasi; hanya progres), **Putar ulang sambutan**, **Putar kisah**, **+ Buat profil tamu baru** / pesan ramah bila batas tercapai. Tidak pernah membuat profil otomatis.
+- **Server:** migrasi `2026_12_06_000001_create_station_visits_table` (kolom perjalanan di `guest_profiles` + tabel `station_visits`), `App\Guest\GameProgress` (aturan prefix sama dengan `wall()`, kunci baris profil, Buku Tamu butuh RSVP kecuali RSVP ditutup), endpoint `GET /me/progress`, `POST /me/progress/visit`, `POST /me/progress/intro`, `POST /me/replay`; profil membawa `progress`; `POST /session` membawa `turnstileSiteKey`; `X-Guest-Profile` → 409 PROFILE_CHANGED; Idempotency sebelum Turnstile pada `POST /profiles` (ADR-026..031).
+- **Dashboard:** Overview panel "Perjalanan game" (mulai, sampai Pelaminan, jumlah profil per pos; data asli), aktivitas terbaru + "Tamu menyelesaikan perjalanan"; Data Tamu kolom & filter Perjalanan (belum mulai/sedang berjalan/sampai Pelaminan), export CSV +2 kolom; Detail Tamu bagian "Perjalanan game" (6 pos + waktu, main ke-n, mulai, selesai pertama, sambutan). "Progres game · Phase 3" dihapus dari "Segera hadir". Data demo kini berisi perjalanan sesuai aturan.
+- **Dev:** `docker/dev/game-router.php` menyajikan game di `/` (satu origin dengan `/api/v1` dan `/admin`, CSP rencana Nginx); worker queue `restart: unless-stopped`.
+- **Perbaikan mobile (R7/R8 Phase 0):** batas jumlah orang dari server; tombol Tutup tidak lagi menutupi formulir di 360×640; pesan hasil kirim di-scroll ke dalam layar (diuji `toBeInViewport` di 844×390); "Laki-laki" tidak terpotong; tombol judul tidak menimpa kartu di lanskap; indikator simpan tidak tertutup peta di layar sempit; `interactive-widget=resizes-content` agar keyboard virtual Android mengecilkan layout, bukan menutupi dialog.
+
+### Perintah & hasil (putaran final, dijalankan)
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Pint / Larastan level 7 | PASS / PASS (0 error) |
+| PHPUnit (MariaDB, user `wedding_test`) | PASS **192 test / 1437 assertion** (170 lama + 22 baru: progres 14, paralel 2, dashboard 5, Turnstile-replay 1) |
+| TypeScript / lint+format / build dashboard | PASS / PASS / PASS |
+| composer audit, npm audit (backend, e2e) | PASS (0 kerentanan) |
+| Playwright regresi game 360×640, 390×844, 844×390, desktop | PASS 4/4 (film, judul, profil server, sambutan, kontrol keyboard, tombol suara, guard berurutan, RSVP, refresh → tamu kembali; tanpa error konsol/CSP) |
+| Playwright integrasi game↔API↔dashboard, desktop + 360×640 | PASS 20/20 (10 skenario × 2) |
+| Playwright ukuran unduhan awal | PASS (≤1,5 MB) |
+| Playwright admin (login pertama + review visual 8 halaman × 5 ukuran × 2 tema) | PASS 3/3 |
+
+Skenario integrasi: perjalanan lengkap tanpa hadiah/kenangan → tampil di Data Tamu/Detail/RSVP dashboard; tiga profil + ganti profil + batas (UI & API langsung 409) + draf tidak bocor; main ulang tanpa kehilangan RSVP; RSVP gagal → input & draf bertahan setelah refresh → berhasil; respons hilang setelah server menyimpan → retry otomatis tanpa duplikat; koneksi lambat + klik ganda (profil & RSVP) tanpa duplikat; offline saat berjalan → status jelas → terkirim saat online; sesi diblokir → ditolak di dialog & layar judul; cookie hilang → sesi baru jujur; manipulasi progres (lompat pos, tanpa RSVP, tanpa CSRF, profil lain) ditolak; RSVP ditutup → tetap bisa lanjut.
+
+**Ukuran unduhan awal** (sampai layar judul, tanpa gzip, server statis yang sama): sebelum 1.311.882 B / 29 request → sesudah 1.346.436 B / 32 request (+34,5 KB mentah ≈ +10 KB gzip: `api.js` 2,3 KB, `tamu.js` 2,8 KB, `app.js` +3,3 KB gzip). Disajikan same-origin lewat Docker: 1.325.608 B. Tidak ada bundle dashboard, polling, atau request per frame; sinkronisasi hanya saat pos pertama kali dibuka.
+
+Screenshot (lokal, gitignore, data demo/uji): `e2e/artifacts/game-{360x640,390x844,844x390,desktop}-{01-film,02-title,03-game,04-rsvp-saved,05-returning}.png`, `game-integration-{desktop,360}-{10-buku-tamu,11-rsvp-berhasil,12-progres,13-pelaminan,14-pilih-profil-batas,15-rsvp-gagal,16-rsvp-mengirim,17-koneksi-terputus,18-sesi-diblokir,19-rsvp-ditutup,20-dashboard-data-tamu,21-dashboard-detail-tamu,22-dashboard-rsvp-dari-game}.png`, `review/*` (dashboard).
+
+### Temuan selama Phase 3 (sudah ditangani)
+- Python di Windows menulis CRLF → semua file dinormalkan ke LF (index git LF).
+- Bundle dashboard basi saat E2E pertama → `npm run build` termasuk di checklist.
+- Klik peta saat layar masih memudar hanya mengantar tanpa membuka pos (perilaku game asli) → test menunggu toast "Wilujeng sumping"; engine tidak diubah.
+- Review visual admin mengharapkan DB kosong → kini membersihkan tamu "Uji E2E" lebih dulu.
+
+### Risiko & keterbatasan
+- Profil/sesi tetap bukan identitas orang/HP; hapus cookie = sesi baru. Turnstile sudah didukung di game & server tetapi **belum diuji dengan kunci Cloudflare** (hanya PHPUnit dengan HTTP palsu).
+- Progres pos ditampilkan terbuka di layar sebelum server mengonfirmasi agar tamu tidak terkunci saat offline; statusnya jujur di HUD dan antrean dikirim ulang. Bila tamu menutup tab saat offline, antrean dikirim saat profil itu dibuka lagi di browser yang sama.
+- Pos Ucapan & Amplop belum mengirim apa pun (Phase 4/5); Ucapan hanya draf lokal berlabel.
+- Ganti profil di tengah permainan memuat ulang halaman (film dilewati otomatis).
+- FPS/perangkat nyata, Safari/iOS, WebView WhatsApp/Instagram belum diuji (hanya emulasi Edge). `interactive-widget` belum diverifikasi di Android sungguhan.
+- Google Fonts masih eksternal (R11, Phase 7).
+
+### Keputusan diperlukan
+1. Setujui Phase 3 dan lanjut Phase 4 (Ucapan: teks, voice note 10 s/100 KB, video 5 s/500 KB, draf IndexedDB, kuota & ganti versi, ZIP).
+2. Kunci Turnstile (boleh kunci uji Cloudflare dulu) bila ingin diuji sebelum production.
+
+### Rollback
+Commit Phase 3 terpisah (`git revert` per commit). Migrasi: `php artisan migrate:rollback --step=1` (menghapus `station_visits` & kolom perjalanan; RSVP/profil tetap). Compose: kembalikan perintah `app` ke router Laravel bawaan.
+
 ## 2026-12-05 · Phase 2.1 (Login with Google) selesai · menunggu review gate
 - Login admin utama: Google (Socialite 5.33, scope openid/email/profile, whitelist `admin:create`, tautan `sub` sekali via email terverifikasi, token tidak disimpan, tanpa TOTP). Cadangan password + TOTP dan semua command pemulihan tetap ada; baru: `admin:unlink-google`, `admin:create --with-password`.
 - Akun testing lokal tanpa TOTP (`WEDDING_DEV_LOGIN`, hanya APP_ENV=local; production menolak boot). Autentikasi ulang: Google `sub` sama / password / akun testing lokal.
