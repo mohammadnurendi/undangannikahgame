@@ -10,7 +10,7 @@ use Tests\TestCase;
 /** Runs real DDL on MariaDB, so it cannot sit inside a RefreshDatabase transaction. */
 class MigrationTest extends TestCase
 {
-    private const PHASE1_TABLES = ['users', 'sessions', 'cache', 'jobs', 'failed_jobs', 'browser_sessions', 'guest_profiles', 'audit_logs', 'idempotency_keys', 'wedding_settings'];
+    private const PHASE1_TABLES = ['users', 'sessions', 'cache', 'jobs', 'failed_jobs', 'browser_sessions', 'guest_profiles', 'audit_logs', 'idempotency_keys', 'wedding_settings', 'rsvps', 'rsvp_history'];
 
     public function test_fresh_migration_rollback_and_reapply_on_mariadb(): void
     {
@@ -19,14 +19,16 @@ class MigrationTest extends TestCase
             $this->assertTrue(Schema::hasTable($table), "missing table {$table}");
         }
 
-        // Roll back the five project migrations, then apply them again.
-        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 5, '--force' => true]));
-        $this->assertFalse(Schema::hasTable('guest_profiles'));
-        $this->assertFalse(Schema::hasColumn('users', 'role'));
+        // Every down() must work: roll back all migrations, then apply them again.
+        $this->assertSame(0, Artisan::call('migrate:reset', ['--force' => true]));
+        foreach (self::PHASE1_TABLES as $table) {
+            $this->assertFalse(Schema::hasTable($table), "{$table} survived rollback");
+        }
 
         $this->assertSame(0, Artisan::call('migrate', ['--force' => true]));
-        $this->assertTrue(Schema::hasTable('guest_profiles'));
+        $this->assertTrue(Schema::hasTable('rsvp_history'));
         $this->assertTrue(Schema::hasColumn('users', 'must_change_password'));
+        $this->assertTrue(Schema::hasColumn('guest_profiles', 'name_key'));
     }
 
     public function test_tables_are_innodb_utf8mb4_and_connection_is_utc(): void

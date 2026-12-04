@@ -2,6 +2,9 @@
 
 namespace Tests;
 
+use App\Models\BrowserSession;
+use App\Models\GuestProfile;
+use App\Models\Rsvp;
 use App\Models\User;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
@@ -29,6 +32,8 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
         // Laravel's JSON test helpers drop cookies unless credentials are enabled; browsers send them same-origin.
         $this->withCredentials();
+        // Backend tests must not depend on a frontend build being present.
+        $this->withoutVite();
     }
 
     /** Signed-in admin with confirmed 2FA and a fresh session clock, as after a real login. */
@@ -80,6 +85,27 @@ abstract class TestCase extends BaseTestCase
 
         return $this->withUnencryptedCookie(config('wedding.guest.cookie'), $guest['token'])
             ->withHeader('X-CSRF-Token', $guest['csrf']);
+    }
+
+    /**
+     * Inserts a guest directly (own browser session unless one is given), optionally with an RSVP.
+     *
+     * @param  array<string, mixed>  $profile  extra profile columns (e.g. blocked_at, created_at)
+     * @param  array<string, mixed>  $session  extra session columns (e.g. is_demo, blocked_at)
+     */
+    protected function seedGuest(string $name, ?string $status = null, int $partySize = 1, array $profile = [], array $session = [], ?BrowserSession $in = null): GuestProfile
+    {
+        $in ??= BrowserSession::forceCreate(['token_hash' => hash('sha256', random_bytes(16)), 'last_seen_at' => now(), 'expires_at' => now()->addYear(), 'profiles_created' => 1, ...$session]);
+        $guest = (new GuestProfile)->forceFill(['browser_session_id' => $in->id, 'display_name' => $name, 'avatar' => 'female', ...$profile]);
+        $guest->save();
+        if ($status !== null) {
+            (new Rsvp)->forceFill([
+                'guest_profile_id' => $guest->id, 'respondent_name' => $name, 'status' => $status,
+                'party_size' => $status === 'not_attending' ? 0 : $partySize, 'last_updated_by' => 'guest',
+            ])->save();
+        }
+
+        return $guest;
     }
 
     protected function createProfile(array $guest, string $name = 'Tamu Uji', string $avatar = 'female'): TestResponse

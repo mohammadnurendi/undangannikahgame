@@ -153,9 +153,8 @@ class AdminSessionSecurityTest extends TestCase
         $this->actingAsAdmin();
 
         $this->get('/admin')->assertInertia(fn ($page) => $page->component('dashboard')
-            ->where('stats.guestProfiles', 2)
-            ->where('stats.browserSessions', 1)
-            ->where('stats.adminsWithTwoFactor', 1));
+            ->where('metrics.profiles.total', 2)
+            ->where('metrics.profiles.sessions', 1));
 
         $this->get('/admin/audit-log?action=guest.')->assertInertia(fn ($page) => $page->component('audit-log')
             ->where('logs.total', 2)
