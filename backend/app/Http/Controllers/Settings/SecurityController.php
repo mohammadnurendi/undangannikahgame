@@ -5,7 +5,12 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\PasswordUpdateRequest;
 use App\Http\Requests\Settings\TwoFactorAuthenticationRequest;
+use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -21,6 +26,7 @@ class SecurityController extends Controller
         $props = [
             'canManageTwoFactor' => Features::canManageTwoFactorAuthentication(),
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
+            'mustChangePassword' => $request->user()->must_change_password,
         ];
 
         if (Features::canManageTwoFactorAuthentication()) {
@@ -38,12 +44,33 @@ class SecurityController extends Controller
      */
     public function update(PasswordUpdateRequest $request): RedirectResponse
     {
-        $request->user()->update([
-            'password' => $request->password,
-        ]);
+        $user = $request->user();
+        $user->forceFill(['password' => $request->password, 'must_change_password' => false])->save();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);
+        // A new password ends every other session of this admin.
+        DB::table('sessions')->where('user_id', $user->id)->where('id', '!=', $request->session()->getId())->delete();
+        Audit::record('admin.password_changed', $user, $user);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Kata sandi diperbarui. Sesi di perangkat lain telah diakhiri.']);
 
         return back();
+    }
+
+    /**
+     * Sign this admin out everywhere, including the current browser.
+     */
+    public function destroySessions(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        DB::table('sessions')->where('user_id', $user->id)->delete();
+        $user->forceFill(['remember_token' => Str::random(60)])->save();
+        Audit::record('admin.sessions_revoked', $user, $user);
+
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login')->with('status', 'Semua sesi telah diakhiri. Silakan masuk kembali.');
     }
 }

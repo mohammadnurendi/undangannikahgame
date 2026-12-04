@@ -42,6 +42,11 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // Anonymous guests of the public game (opaque cookie, see App\Guest\GuestSessions).
+        'guest_session' => [
+            'driver' => 'guest-cookie',
+        ],
     ],
 
     /*

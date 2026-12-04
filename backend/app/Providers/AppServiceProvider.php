@@ -2,49 +2,88 @@
 
 namespace App\Providers;
 
+use App\Guest\GuestSessions;
+use App\Models\BrowserSession;
+use App\Support\EnvironmentGuard;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Middleware\TrustProxies;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use RuntimeException;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
-    public function register(): void
-    {
-        //
-    }
-
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
+        $this->guardProductionEnvironment();
         $this->configureDefaults();
+        $this->configureGuestGuard();
+        $this->configureRateLimiting();
     }
 
-    /**
-     * Configure default behaviors for production-ready applications.
-     */
-    protected function configureDefaults(): void
+    private function guardProductionEnvironment(): void
+    {
+        if (! $this->app->isProduction()) {
+            return;
+        }
+
+        $problems = EnvironmentGuard::problems([
+            'app.key' => config('app.key'),
+            'app.debug' => config('app.debug'),
+            'app.url' => config('app.url'),
+            'session.secure' => config('session.secure'),
+            'session.http_only' => config('session.http_only'),
+            'session.encrypt' => config('session.encrypt'),
+            'hashing.driver' => config('hashing.driver'),
+            'database.password' => config('database.connections.'.config('database.default').'.password'),
+        ]);
+
+        if ($problems !== []) {
+            throw new RuntimeException('Unsafe production configuration: '.implode('; ', $problems));
+        }
+    }
+
+    private function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);
 
-        DB::prohibitDestructiveCommands(
-            app()->isProduction(),
-        );
+        DB::prohibitDestructiveCommands($this->app->isProduction());
 
-        Password::defaults(fn (): ?Password => app()->isProduction()
-            ? Password::min(12)
-                ->mixedCase()
-                ->letters()
-                ->numbers()
-                ->symbols()
-                ->uncompromised()
-            : null,
-        );
+        Model::preventLazyLoading(! $this->app->isProduction());
+
+        $proxies = array_values(array_filter(array_map('trim', explode(',', (string) config('wedding.trusted_proxies')))));
+        if ($proxies !== []) {
+            TrustProxies::at($proxies);
+        }
+
+        Password::defaults(fn (): Password => $this->app->isProduction()
+            ? Password::min(12)->mixedCase()->letters()->numbers()->symbols()->uncompromised()
+            : Password::min(12));
+    }
+
+    /** Guest API guard: authenticated by the opaque guest cookie, never by the admin session. */
+    private function configureGuestGuard(): void
+    {
+        Auth::viaRequest('guest-cookie', fn (Request $request): ?BrowserSession => app(GuestSessions::class)->fromRequest($request));
+    }
+
+    private function configureRateLimiting(): void
+    {
+        RateLimiter::for('guest-session', fn (Request $request) => Limit::perMinute(config('wedding.guest.rate_limits.session_per_ip_per_minute'))
+            ->by('guest-session|'.$request->ip()));
+
+        RateLimiter::for('guest-api', fn (Request $request) => [
+            Limit::perMinute(config('wedding.guest.rate_limits.api_per_session_per_minute'))
+                ->by('guest-api|'.$request->user('guest_session')?->getAuthIdentifier()),
+            Limit::perMinute(config('wedding.guest.rate_limits.api_per_ip_per_minute'))
+                ->by('guest-api-ip|'.$request->ip()),
+        ]);
     }
 }
