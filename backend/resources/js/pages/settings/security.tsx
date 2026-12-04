@@ -1,43 +1,69 @@
 import { Form, Head } from '@inertiajs/react';
+import { LogOut, TriangleAlert } from 'lucide-react';
 import { useRef } from 'react';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
-import PasswordInput from '@/components/password-input';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { edit } from '@/routes/security';
 import type { Props as ManageTwoFactorProps } from '@/components/manage-two-factor';
 import ManageTwoFactor from '@/components/manage-two-factor';
+import PasswordInput from '@/components/password-input';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { edit } from '@/routes/security';
 
 // oxfmt-ignore
 type Props = {
     passwordRules: string;
+    mustChangePassword: boolean;
 } &
     ManageTwoFactorProps;
 
 export default function Security(props: Props) {
     const passwordInput = useRef<HTMLInputElement>(null);
     const currentPasswordInput = useRef<HTMLInputElement>(null);
+    const pending = props.mustChangePassword
+        ? 'Ganti kata sandi sementara terlebih dahulu.'
+        : !props.twoFactorEnabled
+          ? 'Aktifkan autentikasi dua faktor untuk membuka dashboard.'
+          : null;
 
     return (
         <>
-            <Head title="Security settings" />
+            <Head title="Keamanan" />
 
-            <h1 className="sr-only">Security settings</h1>
+            <h1 className="sr-only">Keamanan</h1>
+
+            {pending && (
+                <Alert>
+                    <TriangleAlert aria-hidden="true" />
+                    <AlertTitle>Langkah keamanan wajib</AlertTitle>
+                    <AlertDescription>
+                        {pending} Menu lain terbuka setelah kata sandi diganti
+                        dan 2FA aktif.
+                    </AlertDescription>
+                </Alert>
+            )}
 
             <div className="space-y-6">
                 <Heading
                     variant="small"
-                    title="Update password"
-                    description="Ensure your account is using a long, random password to stay secure"
+                    title="Ganti kata sandi"
+                    description="Minimal 12 karakter. Gunakan kata sandi panjang dan acak dari pengelola kata sandi."
                 />
 
                 <Form
                     {...SecurityController.update.form()}
-                    options={{
-                        preserveScroll: true,
-                    }}
+                    options={{ preserveScroll: true }}
                     resetOnError={[
                         'password',
                         'password_confirmation',
@@ -59,83 +85,113 @@ export default function Security(props: Props) {
                         <>
                             <div className="grid gap-2">
                                 <Label htmlFor="current_password">
-                                    Current password
+                                    Kata sandi saat ini
                                 </Label>
-
                                 <PasswordInput
                                     id="current_password"
                                     ref={currentPasswordInput}
                                     name="current_password"
                                     className="mt-1 block w-full"
                                     autoComplete="current-password"
-                                    placeholder="Current password"
                                 />
-
                                 <InputError message={errors.current_password} />
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="password">New password</Label>
-
+                                <Label htmlFor="password">
+                                    Kata sandi baru
+                                </Label>
                                 <PasswordInput
                                     id="password"
                                     ref={passwordInput}
                                     name="password"
                                     className="mt-1 block w-full"
                                     autoComplete="new-password"
-                                    placeholder="New password"
                                     passwordrules={props.passwordRules}
                                 />
-
                                 <InputError message={errors.password} />
                             </div>
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password_confirmation">
-                                    Confirm password
+                                    Ulangi kata sandi baru
                                 </Label>
-
                                 <PasswordInput
                                     id="password_confirmation"
                                     name="password_confirmation"
                                     className="mt-1 block w-full"
                                     autoComplete="new-password"
-                                    placeholder="Confirm password"
                                     passwordrules={props.passwordRules}
                                 />
-
                                 <InputError
                                     message={errors.password_confirmation}
                                 />
                             </div>
 
-                            <div className="flex items-center gap-4">
-                                <Button
-                                    disabled={processing}
-                                    data-test="update-password-button"
-                                >
-                                    Save
-                                </Button>
-                            </div>
+                            <Button
+                                disabled={processing}
+                                data-test="update-password-button"
+                            >
+                                Simpan kata sandi
+                            </Button>
                         </>
                     )}
                 </Form>
             </div>
 
-            <ManageTwoFactor
-                canManageTwoFactor={props.canManageTwoFactor}
-                requiresConfirmation={props.requiresConfirmation}
-                twoFactorEnabled={props.twoFactorEnabled}
-            />
+            {!props.mustChangePassword && (
+                <ManageTwoFactor
+                    canManageTwoFactor={props.canManageTwoFactor}
+                    requiresConfirmation={props.requiresConfirmation}
+                    twoFactorEnabled={props.twoFactorEnabled}
+                />
+            )}
+
+            <div className="space-y-4">
+                <Heading
+                    variant="small"
+                    title="Sesi aktif"
+                    description="Akhiri semua sesi bila perangkat hilang atau kamu curiga akun dipakai orang lain."
+                />
+                <Dialog>
+                    <DialogTrigger asChild>
+                        <Button variant="outline">
+                            <LogOut />
+                            Keluar dari semua perangkat
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogTitle>Keluar dari semua perangkat?</DialogTitle>
+                        <DialogDescription>
+                            Semua sesi admin milikmu, termasuk di browser ini,
+                            akan diakhiri. Kamu perlu masuk lagi dengan kata
+                            sandi dan kode 2FA.
+                        </DialogDescription>
+                        <DialogFooter className="gap-2">
+                            <DialogClose asChild>
+                                <Button variant="secondary">Batal</Button>
+                            </DialogClose>
+                            <Form
+                                {...SecurityController.destroySessions.form()}
+                            >
+                                {({ processing }) => (
+                                    <Button
+                                        variant="destructive"
+                                        disabled={processing}
+                                        data-test="revoke-sessions-button"
+                                    >
+                                        Ya, keluar dari semua
+                                    </Button>
+                                )}
+                            </Form>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            </div>
         </>
     );
 }
 
 Security.layout = {
-    breadcrumbs: [
-        {
-            title: 'Security settings',
-            href: edit(),
-        },
-    ],
+    breadcrumbs: [{ title: 'Keamanan', href: edit() }],
 };

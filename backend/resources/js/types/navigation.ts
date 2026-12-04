@@ -12,3 +12,15 @@ export type NavItem = {
     icon?: LucideIcon | null;
     isActive?: boolean;
 };
+
+/** A menu entry whose feature is planned for a later phase: shown disabled, never as a link. */
+export type PlannedNavItem = {
+    title: string;
+    icon: LucideIcon;
+    phase: number;
+};
+
+export type NavGroup = {
+    label: string;
+    items: Array<NavItem | PlannedNavItem>;
+};

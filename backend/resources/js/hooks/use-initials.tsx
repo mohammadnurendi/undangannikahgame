@@ -8,7 +8,12 @@ function getInitial(name: string): string {
 
 export function useInitials(): GetInitialsFn {
     return useCallback((fullName: string): string => {
-        const names = fullName.trim().split(/\s+/u).filter(Boolean);
+        // Ignore leading punctuation so "Developer (E2E)" gives "DE", not "D(".
+        const names = fullName
+            .trim()
+            .split(/\s+/u)
+            .map((word) => word.replace(/^[^\p{L}\p{N}]+/u, ''))
+            .filter(Boolean);
 
         if (names.length === 0) {
             return '';
