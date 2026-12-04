@@ -49,7 +49,7 @@ class AdminCommandsTest extends TestCase
         $user = User::factory()->withTwoFactor()->create();
         DB::table('sessions')->insert(['id' => 'device-1', 'user_id' => $user->id, 'payload' => '', 'last_activity' => time()]);
 
-        $this->assertSame(0, Artisan::call('admin:reset-password', ['email' => $user->email]));
+        $this->assertSame(0, Artisan::call('admin:reset-password', ['email' => $user->email, '--force' => true]));
         $this->assertTrue($user->refresh()->must_change_password);
         $this->assertSame(0, DB::table('sessions')->count());
 

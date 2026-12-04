@@ -15,9 +15,10 @@ abstract class TestCase extends BaseTestCase
     public function createApplication(): Application
     {
         $app = parent::createApplication();
-        $database = $app['config']->get('database.connections.'.$app['config']->get('database.default').'.database');
-        if ($database !== 'wedding_testing') {
-            throw new RuntimeException("Refusing to run tests against database [{$database}]; expected wedding_testing.");
+        $connection = $app['config']->get('database.connections.'.$app['config']->get('database.default'));
+        // Three independent locks: environment, database name and a DB user that has no rights elsewhere.
+        if ($app->environment() !== 'testing' || $connection['database'] !== 'wedding_testing' || $connection['username'] !== 'wedding_test') {
+            throw new RuntimeException("Refusing to run tests: env [{$app->environment()}], database [{$connection['database']}], user [{$connection['username']}]; expected testing / wedding_testing / wedding_test.");
         }
 
         return $app;

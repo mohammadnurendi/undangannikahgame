@@ -17,6 +17,9 @@ x-app: &app
     DB_DATABASE: wedding
     DB_USERNAME: wedding
     DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env (see .env.example)}
+    # Separate MariaDB user for automated tests; it can only reach wedding_testing/wedding_restore_drill.
+    DB_TEST_USERNAME: wedding_test
+    DB_TEST_PASSWORD: ${DB_TEST_PASSWORD:?Set DB_TEST_PASSWORD in the root .env}
     PHP_CLI_SERVER_WORKERS: "4"
   depends_on:
     mariadb: { condition: service_healthy }
@@ -29,6 +32,7 @@ services:
       MARIADB_DATABASE: wedding
       MARIADB_USER: wedding
       MARIADB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env}
+      DB_TEST_PASSWORD: ${DB_TEST_PASSWORD:?Set DB_TEST_PASSWORD in the root .env}
     command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--default-time-zone=+00:00", "--sql-mode=STRICT_ALL_TABLES,NO_ZERO_DATE,NO_ZERO_IN_DATE,ERROR_FOR_DIVISION_BY_ZERO"]
     volumes:
       - mariadb:/var/lib/mysql

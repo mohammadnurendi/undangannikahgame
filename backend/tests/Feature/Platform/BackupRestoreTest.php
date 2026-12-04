@@ -38,6 +38,7 @@ class BackupRestoreTest extends TestCase
         $exit = Artisan::call('wedding:backup-database', ['--database' => 'wedding_testing']);
         $file = trim(Artisan::output()); // fetch() empties the buffer, so read it once
         $this->assertSame(0, $exit, $file);
+        $this->beforeApplicationDestroyed(fn () => is_file($file) && unlink($file)); // always remove the dump, even on failure
         $this->assertFileExists($file);
         $this->assertSame('0600', substr(sprintf('%o', fileperms($file)), -4));
 
@@ -54,6 +55,5 @@ class BackupRestoreTest extends TestCase
         $this->assertSame(1, DB::table('audit_logs')->where('action', 'system.database_backup')->count());
         $this->assertSame(2, DB::connection('drill')->table('guest_profiles')->count());
 
-        unlink($file);
     }
 }

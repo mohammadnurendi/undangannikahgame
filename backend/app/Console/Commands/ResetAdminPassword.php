@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 /** Replaces e-mail password reset: issues a new one-time password and ends all sessions. */
 class ResetAdminPassword extends Command
 {
-    protected $signature = 'admin:reset-password {email}';
+    protected $signature = 'admin:reset-password {email} {--force : Skip the confirmation prompt}';
 
     protected $description = 'Issue a new one-time password for an admin and sign them out everywhere';
 
@@ -21,6 +21,10 @@ class ResetAdminPassword extends Command
         if ($user === null) {
             $this->error('Admin tidak ditemukan.');
 
+            return self::FAILURE;
+        }
+
+        if (! $this->option('force') && ! $this->confirm("Reset kata sandi {$user->email}? Semua sesinya akan diakhiri. Pastikan identitasnya sudah diverifikasi langsung.")) {
             return self::FAILURE;
         }
 

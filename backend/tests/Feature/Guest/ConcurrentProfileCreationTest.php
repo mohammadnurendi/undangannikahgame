@@ -31,7 +31,8 @@ class ConcurrentProfileCreationTest extends TestCase
     {
         [$session] = app(GuestSessions::class)->start();
         $script = base_path('tests/Support/create-profile.php');
-        $env = ['APP_ENV' => 'testing', 'DB_CONNECTION' => 'mariadb', 'DB_DATABASE' => 'wedding_testing', 'CACHE_STORE' => 'array', 'LOG_CHANNEL' => 'null'];
+        $db = config('database.connections.mariadb');
+        $env = ['APP_ENV' => 'testing', 'DB_CONNECTION' => 'mariadb', 'DB_DATABASE' => 'wedding_testing', 'DB_USERNAME' => $db['username'], 'DB_PASSWORD' => $db['password'], 'CACHE_STORE' => 'array', 'LOG_CHANNEL' => 'null'];
 
         $results = Process::concurrently(function (Pool $pool) use ($script, $session, $env) {
             foreach (range(1, 8) as $i) {
