@@ -68,6 +68,8 @@ Screenshot tersimpan di scratchpad sesi (`…/scratchpad/baseline/shots/`). Kare
 
 ## 5. Keputusan arsitektur (ADR ringkas)
 
+> **Superseded 2026-12-04:** ADR-1…6 di bawah (Node/Fastify/SQLite) digantikan oleh Laravel + MariaDB atas keputusan Product Owner. Lihat `DECISIONS.md` ADR-007 dst. ADR-5 (aturan progresi server) tetap berlaku isinya. Temuan audit, risiko dan baseline tetap berlaku.
+
 - **ADR-1 Runtime:** Node.js 24 LTS (v24.22.0 terpasang). Dipin lewat `.nvmrc` dan `engines`. Status LTS dan EOL diverifikasi ulang di nodejs.org saat Phase 1.
 - **ADR-2 Struktur:** npm workspaces dengan satu lockfile.
   ```

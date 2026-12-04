@@ -1,0 +1,16 @@
+# Architecture Decision Records
+
+Status values: Accepted · Superseded · Proposed. Newer records win.
+
+| ID | Date | Status | Decision |
+| --- | --- | --- | --- |
+| ADR-001…006 | 2026-12-04 | **Superseded by ADR-007** | Phase 0 proposal: Node 24 + Fastify + TypeScript + Drizzle + SQLite + separate Vite dashboard (`PHASE0-AUDIT.md` §5). Kept for history only. |
+| ADR-007 | 2026-12-04 | Accepted | **Laravel modular monolith.** Product owner decision. One Laravel app in `backend/` serves the guest JSON API, the Inertia dashboard, auth, queue and scheduler. Game stays a separate static app. |
+| ADR-008 | 2026-12-04 | Accepted | **Versions** (verified 2026-12-04 from laravel/docs 13.x `releases.md`, php.net supported-versions, endoflife.date/mariadb, laravel/react-starter-kit `composer.json`): Laravel 13 (security fixes to 2028-03-17), PHP 8.5 (active support to 2027-12-31; 8.2 security ends 2026-12-31, 8.6 is 2 weeks old and outside Laravel 13's 8.3–8.5 range), MariaDB 11.4 LTS (community support to 2029-05-29; chosen over 12.3 LTS for maturity with the same horizon). Exact patch versions are pinned by Docker image tags and lockfiles. |
+| ADR-009 | 2026-12-04 | Accepted | **Official React starter kit** (Inertia 3, React 19, TypeScript, Tailwind 4, shadcn/ui, Fortify, PHPUnit). Registration, passkeys and email-verification features disabled for admins; only login, password reset by admin command, password confirmation and TOTP 2FA remain. Tests use PHPUnit as shipped (no Pest migration). |
+| ADR-010 | 2026-12-04 | Accepted | **Development runs in Docker** (root `compose.yaml`: PHP 8.5 CLI image with Composer + Node, MariaDB 11.4). Host PHP 8.2 is unsupported for Laravel 13; nothing is installed globally. `vendor/` and `node_modules/` live in named volumes for Windows bind-mount performance. Playwright runs on the host against the published port. |
+| ADR-011 | 2026-12-04 | Accepted | **Guest identity**: opaque `jb_guest` cookie (random 256-bit, SHA-256 hash in DB), separate from the Laravel admin session; CSRF via Origin check + HMAC-derived double-submit header; 3-profile quota enforced with `SELECT … FOR UPDATE` on the session row inside a transaction. Not device identity; layered anti-spam (rate limits now, Turnstile when configured). |
+| ADR-012 | 2026-12-04 | Accepted | **TOTP and crypto from mature libraries** only: Fortify uses `pragmarx/google2fa`; secrets/recovery codes encrypted with Laravel's encrypter (APP_KEY). Replay protection and single-use recovery codes are verified by tests against the actual vendor code, not assumed. Argon2id via PHP `password_hash` (`HASH_DRIVER=argon2id`). |
+| ADR-013 | 2026-12-04 | Accepted | **Database drivers for cache/session/queue/rate-limiter**; no Redis. Revisit only with load-test evidence. |
+| ADR-014 | 2026-12-04 | Accepted | **Concurrency tests run against MariaDB** using real parallel PHP processes; SQLite is not used to prove locking behavior. Tests run on a separate `wedding_testing` database. |
+| ADR-015 | 2026-12-04 | Accepted | **Laravel Boost: evaluated, not installed in Phase 1.** It adds an MCP server, generated guideline blocks in CLAUDE.md and a docs-search tool that calls an external API; our CLAUDE.md + skills already cover conventions. Revisit if it measurably helps. |

@@ -1,8 +1,8 @@
 ---
 name: wedding-qa
-description: Run functional regression, integration, browser and abuse-case tests and gate releases.
+description: Run PHPUnit, Playwright, security and regression tests and gate releases.
 ---
 
 # wedding-qa
 
-Read ROADMAP.md. Build test matrix with normal and edge cases; use Node test/Vitest and Playwright where appropriate, fake data and isolated DB/storage. Include admin MFA, guest quota, sequential game, RSVP, recording permissions, actual MIME/size/duration, retry/idempotency, private stream, zip, payments, CMS and accessibility. Verify UI against actual API, no fake success. Test mobile emulation and disclose real-device coverage. Execute tests and record commands, pass/fail/not-run, screenshots and defects. Block release on unresolved critical/high risks. Never test live money or load-test production without authorization.
+Read ROADMAP.md. Build a test matrix with normal and edge cases. Backend: PHPUnit (`php artisan test`) against the MariaDB testing database in Docker, never production; real parallel processes for concurrency/locking; fake data only. Frontend: `npm run types`, lint, build. Browser: Playwright for the game regression (360×640, 390×844, 844×390, desktop) and dashboard flows. Static checks: Pint, Larastan/PHPStan, `composer audit`, `npm audit`. Cover admin 2FA (enroll, wrong/expired/replayed TOTP, single-use recovery), session fixation/rotation/revocation, CSRF, rate limits, guest quota, IDOR, sequential game, RSVP, recording permissions, actual MIME/size/duration, retry/idempotency, private stream, ZIP, payments, CMS and accessibility. Verify UI against the actual API, no fake success. Disclose real-device coverage. Record commands and PASS/FAIL/SKIPPED, screenshots and defects. Block release on unresolved critical/high risks. Never test live money or load-test production without authorization.

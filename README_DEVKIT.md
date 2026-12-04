@@ -1,15 +1,11 @@
 # Jalan Berdua — Claude Code Dev Kit
 
-This is a planning/handoff kit, not an implemented website. Extract CONTENTS into the root of the existing `undangannikahgame` repository (alongside `sites`, `assets`, `_arsip`). Include hidden `.claude` directory. If files already exist, compare and merge deliberately; do not blindly overwrite CLAUDE.md. No credentials, domain or VPS changes needed now. Open terminal at repo root, run `git status`, then `claude`. Paste the text from `START_CLAUDE.md`. Phase 0 only; approve later phases explicitly. Skills are local Markdown instructions, not external plugins or executable software. Claude may load on demand or invoke `/wedding-audit`, `/wedding-ui`, etc. No automatic hooks or remote execution configured. If CLI does not discover them, ask it to read the matching SKILL.md directly.
+Planning/handoff kit for the `undangannikahgame` repository, now versioned on branch `RendiGantengBanget/jalan-berdua-project-setup`. Contents: `CLAUDE.md` (engineering contract), `START_CLAUDE.md` (resume prompt), `docs/wedding/` (product, architecture, decisions, design, roadmap, status, local dev) and `.claude/skills/` (local Markdown skills — not external plugins or executable software; no hooks or remote execution configured).
 
-Suggested Windows PowerShell for existing checkout:
-```powershell
-cd "F:\path\to\undangannikahgame" # replace with actual path
- git status
- claude
-```
-If repository not cloned: `git clone https://github.com/mohammadnurendi/undangannikahgame.git` then `cd undangannikahgame`, extract kit there and launch. Do not clone over existing checkout.
+Stack (DECISIONS.md): Laravel 13 + PHP 8.5 + MariaDB 11.4 LTS, official React starter kit (Inertia/React/TypeScript/Tailwind/shadcn), Fortify 2FA, database queue, PHPUnit, Playwright, Docker Compose. The game stays static in `sites/rifqi-nadzhifah-game/dist/`.
 
-Reference docs to verify during implementation: https://code.claude.com/docs/en/skills ; https://code.claude.com/docs/en/memory ; https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder ; https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API ; https://developers.cloudflare.com/turnstile/get-started/server-side-validation/ ; https://cheatsheetseries.owasp.org/ ; https://sqlite.org/wal.html ; https://docs.midtrans.com/docs/bagaimana-cara-mendaftar-menjadi-merchant-midtrans ; https://docs.midtrans.com/docs/hal-yang-perlu-diperhatikan-untuk-menghindari-kendala-saat-proses-aktivasi-akun ; https://docs.midtrans.com/ . Official provider requirements and APIs may change; confirm before live payment. Merchant owner name and payout account must match per current Midtrans individual guidance; gift eligibility not confirmed.
+Start: open a terminal at the repo root, run `git status`, start Docker Desktop, then `claude` and paste `START_CLAUDE.md`. Local run instructions: `docs/wedding/LOCAL_DEV.md`. If the CLI does not discover a skill, ask it to read the matching `SKILL.md` directly.
 
-Proposed defaults requiring confirmation before launch: retention/privacy notice, storage 5GB, app budget 1 vCPU/2GB RAM, draft TTL 24h, default RSVP limit 5, gift merchant approval, actual domain and infrastructure. No real tests were executed by this planning kit.
+Reference docs to verify during implementation: https://laravel.com/docs (or github.com/laravel/docs 13.x) ; https://github.com/laravel/react-starter-kit ; https://github.com/laravel/fortify ; https://www.php.net/supported-versions.php ; https://mariadb.org/about/#maintenance-policy ; https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder ; https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API ; https://developers.cloudflare.com/turnstile/get-started/server-side-validation/ ; https://cheatsheetseries.owasp.org/ ; https://owasp.org/www-project-application-security-verification-standard/ ; https://docs.midtrans.com/ . Official provider requirements and APIs may change; confirm before live payment. Merchant owner name and payout account must match current Midtrans individual guidance; gift eligibility not confirmed.
+
+Proposed defaults requiring confirmation before launch: retention/privacy notice, storage 5–10 GB, app budget ≈1 vCPU/2 GB RAM, draft TTL 24 h, default RSVP limit 5, gift merchant approval, actual domain and VPS audit.

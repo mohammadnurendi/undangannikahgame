@@ -1,5 +1,8 @@
 # Development status
 
+## 2026-12-04 · Phase 0 disetujui · stack direvisi ke Laravel · Phase 1 berjalan
+- Product Owner menyetujui Phase 0 (Q1–Q4) dan mengganti backend ke Laravel 13 + PHP 8.5 + MariaDB 11.4 LTS (DECISIONS.md ADR-007…015). Dev kit, ARCHITECTURE, ROADMAP, PRODUCT, DESIGN dan 9 skill diperbarui.
+
 ## 2026-12-04 · Phase 0 selesai · menunggu persetujuan
 - **Branch:** `RendiGantengBanget/jalan-berdua-project-setup` (worktree `orca/workspaces/forwedding/mullet`), HEAD `30aa4e6` (commit lokal terverifikasi). Belum ada commit baru.
 - **File yang berubah (belum di-commit):** dev kit disalin dari `F:\forwedding` (untracked di `main`) ke branch ini: `CLAUDE.md`, `START_CLAUDE.md`, `README_DEVKIT.md`, `docs/wedding/*`, `.claude/skills/*`. File baru: `docs/wedding/PHASE0-AUDIT.md`. File ini sudah diperbarui. **Kode game tidak diubah.**

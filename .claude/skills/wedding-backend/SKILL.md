@@ -1,8 +1,8 @@
 ---
 name: wedding-backend
-description: Implement Fastify/TypeScript APIs, SQLite schema and guest state correctly.
+description: Implement Laravel APIs, Eloquent models, MariaDB migrations and guest state correctly.
 ---
 
 # wedding-backend
 
-Read ARCHITECTURE.md and PRODUCT.md. Verify supported dependencies, strict schema, migration and rollback plan; foreign keys/WAL/short transactions, atomic 3-profile quota and guest-scoped access. Use typed errors, CSRF, request limits, idempotency and unique constraints. Server authoritative for progression and quotas. Test concurrent requests, cross-guest IDOR, malformed input, replay and database busy handling. No global guest list to public, no secrets in logs. Implement vertical slice with tests, OpenAPI and STATUS update.
+Read ARCHITECTURE.md, DECISIONS.md and PRODUCT.md. Laravel 13 / PHP 8.5 / MariaDB 11.4 (InnoDB, utf8mb4, UTC). Thin controllers under `Api/V1`; validate with Form Requests, shape output with API Resources, authorize with Policies/middleware; put multi-step transactional logic in small action classes, nothing more. Migrations with foreign keys, unique constraints and indexes for real queries; reversible `down()`. Use `DB::transaction()` + `lockForUpdate()` for invariants (3-profile quota, one active memory, payment transitions); short transactions, retry on deadlock. Server authoritative for progression and quotas; guest data always scoped through the guest session → owned profile (no IDs from the client as authority). Consistent error envelope `{code,message,requestId,fieldErrors}`, Idempotency-Key for retryable writes, rate limiters, CSRF. Money unsigned BIGINT rupiah. Test with PHPUnit against MariaDB (separate testing DB): concurrency with real parallel processes, cross-guest IDOR, malformed input, replay, lock waits. No global guest list to the public, no secrets in logs. Deliver a vertical slice with tests and a STATUS update.
