@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Admin\GuestDirectory;
+use App\Guest\GameProgress;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\GuestFilters;
 use App\Models\AuditLog;
@@ -10,6 +11,7 @@ use App\Models\GuestProfile;
 use App\Support\Audit;
 use App\Support\Csv;
 use App\Support\WeddingSettings;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -75,6 +77,7 @@ class GuestController extends Controller
                 ]),
             ] : null,
             'maxPartySize' => WeddingSettings::int('rsvp.max_party_size'),
+            'journey' => self::journey($profile),
             'activity' => $activity->map(fn (AuditLog $a) => [
                 'id' => $a->id, 'actorType' => $a->actor_type, 'action' => $a->action,
                 'status' => $a->metadata['to']['status'] ?? null, 'createdAt' => $a->created_at->toIso8601ZuluString(),
@@ -90,10 +93,33 @@ class GuestController extends Controller
 
             return [$r['id'], $r['displayName'], $r['avatar'] === 'female' ? 'Perempuan' : 'Laki-laki', self::wib($r['createdAt']), self::wib($r['lastSeenAt']),
                 $r['profileBlocked'] || $r['sessionBlocked'] ? 'diblokir' : 'aktif', RsvpController::LABELS[$r['rsvpStatus']] ?? 'Belum RSVP', $r['rsvpPartySize'],
+                $r['stationsVisited'].'/'.count(GameProgress::STATIONS), self::wib($r['gameCompletedAt']),
                 $r['possibleDuplicate'], $r['isDemo'] ? 'demo' : 'nyata', $r['sessionId']];
         });
 
-        return Csv::download(Csv::filename('tamu'), ['Guest ID', 'Nama (diisi tamu)', 'Karakter', 'Dibuat (WIB)', 'Terakhir aktif (WIB)', 'Status profil', 'Status RSVP', 'Jumlah orang', 'Kemungkinan duplikat', 'Sumber data', 'ID sesi browser'], $rows, $request->delimiter());
+        return Csv::download(Csv::filename('tamu'), ['Guest ID', 'Nama (diisi tamu)', 'Karakter', 'Dibuat (WIB)', 'Terakhir aktif (WIB)', 'Status profil', 'Status RSVP', 'Jumlah orang', 'Pos (perjalanan saat ini)', 'Pertama selesai (WIB)', 'Kemungkinan duplikat', 'Sumber data', 'ID sesi browser'], $rows, $request->delimiter());
+    }
+
+    /**
+     * Journey facts for the detail page: current run per station, plus first start/completion.
+     *
+     * @return array<string, mixed>
+     */
+    private static function journey(GuestProfile $profile): array
+    {
+        $visits = DB::table('station_visits')->where('guest_profile_id', $profile->id)->where('game_run', $profile->game_run)->pluck('created_at', 'station');
+
+        return [
+            'run' => $profile->game_run,
+            'stationsVisited' => $profile->stations_visited,
+            'introSeenAt' => $profile->intro_seen_at?->toIso8601ZuluString(),
+            'startedAt' => $profile->game_started_at?->toIso8601ZuluString(),
+            'completedAt' => $profile->game_completed_at?->toIso8601ZuluString(),
+            'stations' => array_map(fn (string $station) => [
+                'id' => $station,
+                'visitedAt' => isset($visits[$station]) ? now()->parse($visits[$station], 'UTC')->toIso8601ZuluString() : null,
+            ], GameProgress::STATIONS),
+        ];
     }
 
     public static function wib(?string $iso): string

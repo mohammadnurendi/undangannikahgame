@@ -15,6 +15,7 @@ class GuestFilters extends ListFilters
             'rsvp' => ['nullable', 'in:none,attending,not_attending,undecided'],
             'duplicates' => ['nullable', 'boolean'],
             'source' => ['nullable', 'in:real,demo'],
+            'progress' => ['nullable', 'in:not_started,playing,completed'],
             'sort' => ['nullable', 'in:'.implode(',', self::SORTS)],
         ];
     }

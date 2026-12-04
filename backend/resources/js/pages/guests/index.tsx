@@ -23,7 +23,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { useQueryFilters } from '@/hooks/use-query-filters';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, STATIONS } from '@/lib/format';
 import type { Paginated, RsvpStatus } from '@/lib/labels';
 import { guests as exportGuests } from '@/routes/exports';
 import { index, show } from '@/routes/guests';
@@ -40,6 +40,9 @@ type Guest = {
     possibleDuplicate: boolean;
     rsvpStatus: RsvpStatus | null;
     rsvpPartySize: number | null;
+    stationsVisited: number;
+    gameStartedAt: string | null;
+    gameCompletedAt: string | null;
 };
 
 type Filters = {
@@ -47,12 +50,32 @@ type Filters = {
     status?: string;
     rsvp?: string;
     source?: string;
+    progress?: string;
     duplicates?: string;
     from?: string;
     to?: string;
     sort?: string;
     per_page?: string;
 };
+
+/** Current run in "n/6"; "Selesai" once the guest has ever reached the Pelaminan. */
+function Journey({ g }: { g: Guest }) {
+    if (g.gameCompletedAt) {
+        return (
+            <span className="inline-flex items-center rounded-md bg-emerald-600/10 px-1.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                Selesai
+            </span>
+        );
+    }
+
+    return (
+        <span className="text-xs text-muted-foreground tabular-nums">
+            {g.gameStartedAt
+                ? `${g.stationsVisited}/${STATIONS.length} pos`
+                : 'Belum mulai'}
+        </span>
+    );
+}
 
 function Badges({ g }: { g: Guest }) {
     return (
@@ -81,6 +104,7 @@ export default function GuestsIndex({
         'status',
         'rsvp',
         'source',
+        'progress',
         'duplicates',
         'from',
         'to',
@@ -109,6 +133,7 @@ export default function GuestsIndex({
                             status: undefined,
                             rsvp: undefined,
                             source: undefined,
+                            progress: undefined,
                             duplicates: undefined,
                             from: undefined,
                             to: undefined,
@@ -134,6 +159,16 @@ export default function GuestsIndex({
                         <option value="attending">Hadir</option>
                         <option value="not_attending">Tidak hadir</option>
                         <option value="undecided">Belum memastikan</option>
+                    </NativeSelect>
+                    <NativeSelect
+                        aria-label="Perjalanan game"
+                        value={filters.progress ?? ''}
+                        onChange={(e) => apply({ progress: e.target.value })}
+                    >
+                        <option value="">Semua perjalanan</option>
+                        <option value="not_started">Belum mulai</option>
+                        <option value="playing">Sedang berjalan</option>
+                        <option value="completed">Sampai Pelaminan</option>
                     </NativeSelect>
                     <NativeSelect
                         aria-label="Sumber data"
@@ -213,6 +248,9 @@ export default function GuestsIndex({
                                                 Orang
                                             </TableHead>
                                             <TableHead scope="col">
+                                                Perjalanan
+                                            </TableHead>
+                                            <TableHead scope="col">
                                                 Dibuat
                                             </TableHead>
                                             <TableHead scope="col">
@@ -260,6 +298,9 @@ export default function GuestsIndex({
                                                     {g.rsvpStatus
                                                         ? g.rsvpPartySize
                                                         : '—'}
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Journey g={g} />
                                                 </TableCell>
                                                 <TableCell className="whitespace-nowrap text-muted-foreground tabular-nums">
                                                     {formatDateTime(
@@ -310,6 +351,7 @@ export default function GuestsIndex({
                                                         )}
                                                     <Badges g={g} />
                                                 </div>
+                                                <Journey g={g} />
                                                 <p className="text-xs text-muted-foreground">
                                                     Dibuat{' '}
                                                     {formatDateTime(

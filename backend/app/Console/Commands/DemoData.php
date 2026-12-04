@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Guest\GameProgress;
 use App\Models\GuestProfile;
 use App\Support\Audit;
 use Carbon\CarbonImmutable;
@@ -41,7 +42,7 @@ class DemoData extends Command
     {
         mt_srand((int) $this->option('seed'));
         $now = CarbonImmutable::now('UTC');
-        $sessions = $profiles = $rsvps = [];
+        $sessions = $profiles = $rsvps = $visits = [];
 
         while (count($profiles) < $target) {
             $created = $now->subMinutes(mt_rand(10, 45 * 24 * 60));
@@ -55,7 +56,7 @@ class DemoData extends Command
                 $profileCreated = $created->addMinutes($i * mt_rand(1, 30));
                 // About 4% reuse an earlier name on purpose, so "same name" hints look like a real invitation.
                 $name = $profiles !== [] && mt_rand(1, 100) <= 4
-                    ? $profiles[mt_rand(0, count($profiles) - 1)]['display_name']
+                    ? (string) $profiles[mt_rand(0, count($profiles) - 1)]['display_name']
                     : trim((string) preg_replace('/\s+/', ' ', implode(' ', [$this->any(self::FIRST), $this->any(self::MIDDLE), $this->any(self::LAST)])));
                 $lastProfile = strtolower((string) Str::ulid($profileCreated));
                 $profiles[] = [
@@ -76,6 +77,20 @@ class DemoData extends Command
                         },
                         'last_updated_by' => 'guest', 'created_at' => $answered, 'updated_at' => $answered,
                     ];
+
+                    // Journey follows the real rule: Buku Tamu needs the RSVP, then stations in order.
+                    $reached = (int) $this->pick([1 => 10, 2 => 7, 3 => 7, 4 => 7, 5 => 9, 6 => 60]);
+                    $at = $answered;
+                    foreach (array_slice(GameProgress::STATIONS, 0, $reached) as $station) {
+                        $visits[] = ['guest_profile_id' => $lastProfile, 'game_run' => 1, 'station' => $station, 'created_at' => $at];
+                        $at = $at->addSeconds(mt_rand(20, 240))->min($now);
+                    }
+                    $profiles[array_key_last($profiles)] = [...end($profiles),
+                        'stations_visited' => $reached, 'intro_seen_at' => $profileCreated, 'game_started_at' => $answered,
+                        'game_completed_at' => $reached === count(GameProgress::STATIONS) ? $at : null,
+                    ];
+                } else {
+                    $profiles[array_key_last($profiles)] = [...end($profiles), 'stations_visited' => 0, 'intro_seen_at' => mt_rand(0, 1) ? $profileCreated : null, 'game_started_at' => null, 'game_completed_at' => null];
                 }
             }
 
@@ -87,7 +102,7 @@ class DemoData extends Command
             ];
         }
 
-        DB::transaction(function () use ($sessions, $profiles, $rsvps) {
+        DB::transaction(function () use ($sessions, $profiles, $rsvps, $visits) {
             foreach (array_chunk($sessions, 500) as $chunk) {
                 DB::table('browser_sessions')->insert(array_map(fn ($s) => array_diff_key($s, ['_active' => 1]), $chunk));
             }
@@ -104,6 +119,9 @@ class DemoData extends Command
                     'rsvp_id' => $ids[$r['guest_profile_id']], 'actor_type' => 'guest', 'actor_id' => null,
                     'respondent_name' => $r['respondent_name'], 'status' => $r['status'], 'party_size' => $r['party_size'], 'created_at' => $r['created_at'],
                 ], $chunk));
+            }
+            foreach (array_chunk($visits, 1000) as $chunk) {
+                DB::table('station_visits')->insert($chunk);
             }
         });
 
@@ -125,6 +143,7 @@ class DemoData extends Command
             $rsvps = DB::table('rsvps')->whereIn('id', DB::query()->fromSub($demoRsvps, 'x')->select('id'))->delete();
             DB::table('browser_sessions')->where('is_demo', true)->update(['active_profile_id' => null]);
             $profiles = DB::table('guest_profiles')->whereIn('browser_session_id', DB::table('browser_sessions')->where('is_demo', true)->select('id'))->delete();
+            // station_visits of these profiles go with them (foreign key cascade).
             $sessions = DB::table('browser_sessions')->where('is_demo', true)->delete();
 
             return compact('sessions', 'profiles', 'rsvps');

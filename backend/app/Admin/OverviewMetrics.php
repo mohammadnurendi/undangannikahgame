@@ -2,6 +2,7 @@
 
 namespace App\Admin;
 
+use App\Guest\GameProgress;
 use App\Models\BrowserSession;
 use App\Support\WeddingSettings;
 use Carbon\CarbonImmutable;
@@ -40,10 +41,30 @@ class OverviewMetrics
                 'sessions' => BrowserSession::count(),
             ],
             'rsvp' => RsvpDirectory::summary(),
+            'journey' => self::journey(),
             'expectedGuests' => WeddingSettings::int('event.expected_guests'),
             'rsvpEnabled' => (bool) WeddingSettings::get('rsvp.enabled'),
             'trend' => self::trend($start, $days, $tz),
             'recentGuestActivity' => self::recentGuestActivity(),
+        ];
+    }
+
+    /**
+     * Game journey funnel: how many profiles ever started, finished, and reached each station (any run).
+     *
+     * @return array<string, mixed>
+     */
+    private static function journey(): array
+    {
+        $totals = DB::table('guest_profiles')
+            ->selectRaw('SUM(game_started_at IS NOT NULL) AS started, SUM(game_completed_at IS NOT NULL) AS completed')
+            ->first();
+        $reached = DB::table('station_visits')->groupBy('station')->selectRaw('station, COUNT(DISTINCT guest_profile_id) AS n')->pluck('n', 'station');
+
+        return [
+            'started' => (int) $totals->started,
+            'completed' => (int) $totals->completed,
+            'stations' => array_map(fn (string $s) => ['id' => $s, 'profiles' => (int) ($reached[$s] ?? 0)], GameProgress::STATIONS),
         ];
     }
 
@@ -71,7 +92,7 @@ class OverviewMetrics
     }
 
     /**
-     * Latest guest actions straight from the data (new profiles and guest RSVP answers),
+     * Latest guest actions straight from the data (new profiles, guest RSVP answers, finished journeys),
      * so it is always in sync with what is stored.
      *
      * @return array<int, array<string, mixed>>
@@ -86,7 +107,11 @@ class OverviewMetrics
             ->get(['h.id', 'p.id as profile_id', 'p.display_name', 'h.status', 'h.created_at'])
             ->map(fn ($h) => ['key' => 'r'.$h->id, 'action' => 'guest.rsvp_saved', 'profileId' => $h->profile_id, 'profileName' => $h->display_name, 'status' => $h->status, 'at' => $h->created_at]);
 
-        return $profiles->concat($answers)->sortByDesc('at')->take(8)->map(fn (array $a) => [
+        $finished = DB::table('guest_profiles')->whereNotNull('game_completed_at')->latest('game_completed_at')->limit(8)
+            ->get(['id', 'display_name', 'game_completed_at'])
+            ->map(fn ($p) => ['key' => 'g'.$p->id, 'action' => 'guest.game_completed', 'profileId' => $p->id, 'profileName' => $p->display_name, 'status' => null, 'at' => $p->game_completed_at]);
+
+        return $profiles->concat($answers)->concat($finished)->sortByDesc('at')->take(8)->map(fn (array $a) => [
             'id' => $a['key'],
             'action' => $a['action'],
             'profileId' => $a['profileId'],

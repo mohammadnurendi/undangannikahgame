@@ -24,6 +24,7 @@ import {
     formatDay,
     numberFormat,
     percent,
+    STATIONS,
 } from '@/lib/format';
 import type { RsvpStatus } from '@/lib/labels';
 import { PERIOD_LABELS } from '@/lib/labels';
@@ -47,6 +48,11 @@ type Metrics = {
         undecided: number;
         expectedPeople: number;
         undecidedPeople: number;
+    };
+    journey: {
+        started: number;
+        completed: number;
+        stations: Array<{ id: string; profiles: number }>;
     };
     expectedGuests: number;
     rsvpEnabled: boolean;
@@ -379,6 +385,75 @@ export default function Dashboard({ metrics }: { metrics: Metrics }) {
                         )}
                     </Panel>
                 </div>
+
+                <Panel
+                    title="Perjalanan game"
+                    description="Dari progres yang tersimpan di server. Main ulang tidak mengurangi angka ini."
+                >
+                    <div className="grid gap-px bg-border md:grid-cols-[minmax(0,14rem)_1fr]">
+                        <div className="grid grid-cols-2 gap-px md:grid-cols-1">
+                            <Stat
+                                label="Mulai berjalan"
+                                value={numberFormat.format(
+                                    metrics.journey.started,
+                                )}
+                                hint={`${percent(metrics.journey.started, profiles.total)} dari profil`}
+                            />
+                            <Stat
+                                label="Sampai Pelaminan"
+                                value={numberFormat.format(
+                                    metrics.journey.completed,
+                                )}
+                                hint={`${percent(metrics.journey.completed, profiles.total)} dari profil`}
+                            />
+                        </div>
+                        <ol
+                            className="space-y-2.5 bg-card px-4 py-3"
+                            aria-label="Jumlah profil yang mencapai tiap pos"
+                        >
+                            {metrics.journey.stations.map((s, i) => {
+                                const title =
+                                    STATIONS.find((x) => x.id === s.id)
+                                        ?.title ?? s.id;
+                                const width =
+                                    profiles.total > 0
+                                        ? (s.profiles / profiles.total) * 100
+                                        : 0;
+
+                                return (
+                                    <li key={s.id} className="text-sm">
+                                        <div className="flex justify-between gap-3">
+                                            <span>
+                                                <span className="mr-1.5 font-mono text-xs text-muted-foreground">
+                                                    {String(i + 1).padStart(
+                                                        2,
+                                                        '0',
+                                                    )}
+                                                </span>
+                                                {title}
+                                            </span>
+                                            <span className="text-muted-foreground tabular-nums">
+                                                {numberFormat.format(
+                                                    s.profiles,
+                                                )}{' '}
+                                                profil
+                                            </span>
+                                        </div>
+                                        <div
+                                            className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"
+                                            aria-hidden="true"
+                                        >
+                                            <div
+                                                className="h-full rounded-full bg-[var(--chart-1)]"
+                                                style={{ width: `${width}%` }}
+                                            />
+                                        </div>
+                                    </li>
+                                );
+                            })}
+                        </ol>
+                    </div>
+                </Panel>
 
                 <Panel
                     title={`Tren ${PERIOD_LABELS[metrics.period]} terakhir`}

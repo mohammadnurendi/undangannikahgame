@@ -56,6 +56,16 @@ export function percent(part: number, whole: number): string {
     return whole > 0 ? `${Math.round((part / whole) * 100)}%` : '0%';
 }
 
+/** Same IDs and order as the game's stations (js/data/stations.js) and App\Guest\GameProgress. */
+export const STATIONS: Array<{ id: string; title: string }> = [
+    { id: 'rsvp', title: 'Buku Tamu' },
+    { id: 'gallery', title: 'Galeri' },
+    { id: 'event', title: 'Acara' },
+    { id: 'gift', title: 'Amplop' },
+    { id: 'wishes', title: 'Ucapan' },
+    { id: 'couple', title: 'Pelaminan' },
+];
+
 const ACTION_LABELS: Record<string, string> = {
     'admin.login': 'Admin masuk',
     'admin.logout': 'Admin keluar',
@@ -95,6 +105,8 @@ const ACTION_LABELS: Record<string, string> = {
     'guest.profile_created': 'Profil tamu dibuat',
     'guest.profile_updated': 'Profil tamu diubah',
     'guest.rsvp_saved': 'RSVP dikirim tamu',
+    'guest.game_completed': 'Tamu menyelesaikan perjalanan',
+    'guest.game_replayed': 'Tamu main ulang dari awal',
     'system.database_backup': 'Backup database',
     'system.demo_data_generated': 'Data demo dibuat',
     'system.demo_data_cleared': 'Data demo dihapus',

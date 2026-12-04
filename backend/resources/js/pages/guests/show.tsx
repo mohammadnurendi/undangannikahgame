@@ -1,7 +1,8 @@
 import { Head, Link, setLayoutProps } from '@inertiajs/react';
 import {
     Ban,
-    Gamepad2,
+    Circle,
+    CircleCheck,
     Gift,
     History,
     LockOpen,
@@ -17,7 +18,12 @@ import { GuestAvatar } from '@/components/guest-avatar';
 import { RsvpEditDialog } from '@/components/rsvp-edit-dialog';
 import { BlockedBadge, DemoBadge, RsvpBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
-import { actionLabel, ACTOR_LABELS, formatDateTime } from '@/lib/format';
+import {
+    actionLabel,
+    ACTOR_LABELS,
+    formatDateTime,
+    STATIONS,
+} from '@/lib/format';
 import type { RsvpStatus } from '@/lib/labels';
 import { AVATAR_LABELS } from '@/lib/labels';
 import {
@@ -77,6 +83,14 @@ type Props = {
         }>;
     };
     maxPartySize: number;
+    journey: {
+        run: number;
+        stationsVisited: number;
+        introSeenAt: string | null;
+        startedAt: string | null;
+        completedAt: string | null;
+        stations: Array<{ id: string; visitedAt: string | null }>;
+    };
     activity: Array<{
         id: number;
         actorType: string;
@@ -116,7 +130,6 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 const UPCOMING = [
-    { icon: Gamepad2, title: 'Progres game', phase: 'Phase 3' },
     {
         icon: MessageSquareHeart,
         title: 'Ucapan, voice note & video',
@@ -131,6 +144,7 @@ export default function GuestShow({
     session,
     rsvp,
     maxPartySize,
+    journey,
     activity,
 }: Props) {
     const profileBlocked = profile.blockedAt !== null;
@@ -268,6 +282,88 @@ export default function GuestShow({
                                         )}
                                     </Field>
                                 )}
+                            </dl>
+                        </Section>
+
+                        <Section
+                            title="Perjalanan game"
+                            action={
+                                <span className="text-xs text-muted-foreground tabular-nums">
+                                    {journey.stationsVisited}/{STATIONS.length}{' '}
+                                    pos
+                                    {journey.run > 1 &&
+                                        ` · main ke-${journey.run}`}
+                                </span>
+                            }
+                        >
+                            <ol
+                                className="grid grid-cols-2 gap-px border-b border-border bg-border sm:grid-cols-3"
+                                aria-label="Pos pada perjalanan saat ini"
+                            >
+                                {STATIONS.map((s, i) => {
+                                    const visit = journey.stations.find(
+                                        (x) => x.id === s.id,
+                                    );
+                                    const done = Boolean(visit?.visitedAt);
+
+                                    return (
+                                        <li
+                                            key={s.id}
+                                            className="flex min-w-0 items-start gap-2 bg-card px-3 py-2.5 text-sm"
+                                        >
+                                            {done ? (
+                                                <CircleCheck
+                                                    className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                                                    aria-label="Sudah dikunjungi"
+                                                />
+                                            ) : (
+                                                <Circle
+                                                    className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                                                    aria-label="Belum dikunjungi"
+                                                />
+                                            )}
+                                            <span className="min-w-0">
+                                                <span className="block font-medium">
+                                                    {String(i + 1).padStart(
+                                                        2,
+                                                        '0',
+                                                    )}{' '}
+                                                    {s.title}
+                                                </span>
+                                                <span className="block text-xs text-muted-foreground">
+                                                    {done
+                                                        ? formatDateTime(
+                                                              visit?.visitedAt,
+                                                          )
+                                                        : 'Belum'}
+                                                </span>
+                                            </span>
+                                        </li>
+                                    );
+                                })}
+                            </ol>
+                            <dl className="divide-y divide-border">
+                                <Field label="Mulai berjalan">
+                                    {journey.startedAt
+                                        ? formatDateTime(journey.startedAt)
+                                        : 'Belum mulai'}
+                                </Field>
+                                <Field label="Sampai Pelaminan">
+                                    {journey.completedAt
+                                        ? formatDateTime(journey.completedAt)
+                                        : 'Belum'}
+                                    {journey.completedAt && journey.run > 1 && (
+                                        <span className="block text-xs text-muted-foreground">
+                                            Pertama kali selesai; tamu sedang
+                                            main ulang.
+                                        </span>
+                                    )}
+                                </Field>
+                                <Field label="Sambutan pengantin">
+                                    {journey.introSeenAt
+                                        ? `Sudah diputar (${formatDateTime(journey.introSeenAt)})`
+                                        : 'Belum diputar'}
+                                </Field>
                             </dl>
                         </Section>
 

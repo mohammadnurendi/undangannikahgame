@@ -29,6 +29,7 @@ class GuestDirectory
             ->select([
                 'guest_profiles.id', 'guest_profiles.browser_session_id', 'guest_profiles.display_name', 'guest_profiles.avatar',
                 'guest_profiles.created_at', 'guest_profiles.last_seen_at', 'guest_profiles.blocked_at',
+                'guest_profiles.stations_visited', 'guest_profiles.game_started_at', 'guest_profiles.game_completed_at',
                 's.blocked_at as session_blocked_at', 's.is_demo', 's.last_seen_at as session_last_seen_at',
                 'r.status as rsvp_status', 'r.party_size as rsvp_party_size', 'r.updated_at as rsvp_updated_at',
                 DB::raw('dup.name_key IS NOT NULL AS possible_duplicate'),
@@ -51,6 +52,13 @@ class GuestDirectory
             null => null,
             'none' => $query->whereNull('r.id'),
             default => $query->where('r.status', $f['rsvp']),
+        };
+        // Journey filter looks at the whole history: "completed" stays true after a replay.
+        match ($f['progress'] ?? null) {
+            'not_started' => $query->whereNull('guest_profiles.game_started_at'),
+            'playing' => $query->whereNotNull('guest_profiles.game_started_at')->whereNull('guest_profiles.game_completed_at'),
+            'completed' => $query->whereNotNull('guest_profiles.game_completed_at'),
+            default => null,
         };
         if (! empty($f['duplicates'])) {
             $query->whereNotNull('dup.name_key');
@@ -85,6 +93,9 @@ class GuestDirectory
             'possibleDuplicate' => (bool) $p->getAttribute('possible_duplicate'),
             'rsvpStatus' => $p->getAttribute('rsvp_status'),
             'rsvpPartySize' => $p->getAttribute('rsvp_party_size') === null ? null : (int) $p->getAttribute('rsvp_party_size'),
+            'stationsVisited' => $p->stations_visited,
+            'gameStartedAt' => $p->game_started_at?->toIso8601ZuluString(),
+            'gameCompletedAt' => $p->game_completed_at?->toIso8601ZuluString(),
         ];
     }
 }
