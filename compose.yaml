@@ -48,8 +48,15 @@ services:
     # PHP's built-in server with Laravel's router (what `artisan serve` runs), started directly
     # because `artisan serve` does not pass container env vars (DB_PASSWORD) to its workers.
     # Laravel's router resolves public/ from the current directory, so start it from there.
-    command: ["sh", "-c", "cd public && exec php -S 0.0.0.0:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php"]
+    # docker/dev/game-router.php serves the static game at "/" (like Nginx in production) and hands the rest to Laravel's router.
+    command: ["sh", "-c", "cd public && exec php -S 0.0.0.0:8000 /dev/game-router.php"]
     ports: ["127.0.0.1:8000:8000"]
+    volumes:
+      - ./backend:/app
+      - vendor:/app/vendor
+      - node_modules:/app/node_modules
+      - ./sites/rifqi-nadzhifah-game/dist:/game:ro
+      - ./docker/dev/game-router.php:/dev/game-router.php:ro
 
   vite:
     <<: *app
@@ -59,6 +66,8 @@ services:
 
   queue:
     <<: *app
+    # The worker exits after --max-time on purpose; restart it like a supervisor would.
+    restart: unless-stopped
     command: ["php", "artisan", "queue:work", "--tries=3", "--max-time=3600", "--memory=128"]
 
   scheduler:

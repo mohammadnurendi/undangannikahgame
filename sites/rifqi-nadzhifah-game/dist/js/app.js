@@ -1,10 +1,12 @@
-// Alur aplikasi: layar pembuka → kisah → layar judul (buat karakter) → sambutan → game,
-// ditambah progres pos dan isi dialog tiap pos.
+// Alur aplikasi: film pembuka → layar judul (profil tamu dari server) → sambutan → game,
+// ditambah progres pos (disimpan di server) dan isi dialog tiap pos.
 (function () {
   'use strict';
 
   const config = window.WEDDING_CONFIG || {};
   const STATION_LIST = window.WEDDING_STATIONS || [];
+  const Api = window.WeddingApi;
+  const Guest = window.WeddingGuest;
   const RENDERERS = {
     rsvp: renderRsvp,
     gallery: renderGallery,
@@ -13,21 +15,22 @@
     wishes: renderWishes,
     couple: renderCouple
   };
-  const STORAGE = {
-    profile: 'rifqi-nadzhifah:profile:v1',
-    progress: 'rifqi-nadzhifah:progress:v1',
-    rsvp: 'rifqi-nadzhifah:rsvp:v1',
-    wishes: 'rifqi-nadzhifah:wishes:v1'
-  };
-  const SAVED_LOCALLY = 'Tersimpan di perangkat ini. Belum dikirim ke mempelai.';
+  const RSVP_STATUSES = [['attending', 'Insyaallah hadir'], ['not_attending', 'Belum bisa hadir'], ['undecided', 'Masih menyesuaikan']];
+  const SKIP_FILM_KEY = 'jalan-berdua:lewati-film';
 
-  let profile = { name: '', avatar: 'male' };
-  const visited = new Set();
+  let profile = null;
+  let visited = new Set();
   let dialog;
   let dialogContent;
   let dialogOpener;
   let started = false;
+  let busy = false;
   let uid = 0;
+  let renderSeq = 0;
+  let chosenId = null;
+  let createAttempt = null;
+  let rsvpAttempt = null;
+  const ui = {};
 
   /* ---------- Utilitas ---------- */
 
@@ -54,34 +57,12 @@
     return typeof value === 'string' ? value.trim().slice(0, limit || 500) : '';
   }
 
-  function readStorage(key, fallback) {
-    try {
-      const raw = window.localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : fallback;
-    } catch (error) {
-      return fallback;
-    }
-  }
-
-  function writeStorage(key, value) {
-    try {
-      window.localStorage.setItem(key, JSON.stringify(value));
-      return true;
-    } catch (error) {
-      return false;
-    }
-  }
-
   function isPlainObject(value) {
     return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
   }
 
   function note(message, type) {
     return element('p', { className: 'notice' + (type ? ' notice--' + type : ''), text: message });
-  }
-
-  function localNotice() {
-    return note('Mode pratinjau: data hanya disimpan di perangkat ini dan belum terhubung ke mempelai.', 'warning');
   }
 
   function feedbackNode() {
@@ -92,6 +73,8 @@
     node.hidden = false;
     node.className = 'notice notice--' + (success ? 'success' : 'warning');
     node.textContent = message;
+    // Pastikan pesan terlihat walau layar pendek (lanskap) atau keyboard virtual terbuka.
+    window.requestAnimationFrame(() => node.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
   }
 
   function button(label, extraClass) {
@@ -102,6 +85,25 @@
     const node = button(label, 'button--primary');
     node.type = 'submit';
     return node;
+  }
+
+  // Pesan dari server sudah berbahasa Indonesia dan selalu ditampilkan sebagai teks biasa.
+  function errorText(error) {
+    return error && error.message ? error.message : 'Terjadi kesalahan. Coba lagi sebentar lagi.';
+  }
+
+  function setBusy(node, label) {
+    if (!node) return;
+    if (label) {
+      node.dataset.label = node.textContent;
+      node.textContent = label;
+      node.disabled = true;
+      node.setAttribute('aria-busy', 'true');
+    } else {
+      if (node.dataset.label) node.textContent = node.dataset.label;
+      node.disabled = false;
+      node.removeAttribute('aria-busy');
+    }
   }
 
   /* ---------- Field formulir & pesan galat ---------- */
@@ -182,12 +184,48 @@
     });
   }
 
+  // Pos terbuka di layar langsung (agar tamu tidak tertahan saat koneksi putus); penyimpanan ke server
+  // berjalan di belakang dan statusnya terlihat di HUD (lihat showSyncStatus).
   function markVisited(id) {
     if (!visited.has(id) && window.WeddingMusic) window.WeddingMusic.sfx('visit');
     visited.add(id);
-    writeStorage(STORAGE.progress, Array.from(visited));
     updateProgress();
     document.dispatchEvent(new CustomEvent('station-visited', { detail: { id } }));
+    Guest.visit(id);
+  }
+
+  function applyServerProgress(progress) {
+    visited = new Set(progress.visited);
+    if (window.WeddingGame && typeof window.WeddingGame.setProgress === 'function') window.WeddingGame.setProgress(progress.visited);
+    updateProgress();
+  }
+
+  let syncHideTimer = 0;
+  function showSyncStatus(status) {
+    const pill = ui.sync;
+    if (!pill) return;
+    window.clearTimeout(syncHideTimer);
+    const show = (message, state, actionable) => {
+      pill.hidden = false;
+      pill.textContent = message;
+      pill.dataset.state = state;
+      pill.disabled = !actionable;
+    };
+    switch (status.state) {
+      case 'saving': show('Menyimpan progres…', 'saving', false); break;
+      case 'saved':
+        show('Progres tersimpan', 'ok', false);
+        syncHideTimer = window.setTimeout(() => { pill.hidden = true; }, 2500);
+        break;
+      case 'offline': show('Progres belum tersimpan · Coba lagi', 'warning', true); break;
+      case 'resync':
+        applyServerProgress(status.progress);
+        show('Progres disesuaikan dengan data server', 'warning', false);
+        syncHideTimer = window.setTimeout(() => { pill.hidden = true; }, 5000);
+        break;
+      case 'stopped': show(status.error.message + ' · Muat ulang', 'error', true); break;
+      default: pill.hidden = true;
+    }
   }
 
   /* ---------- Dialog pos ---------- */
@@ -200,9 +238,10 @@
     document.getElementById('dialog-title').textContent = station.dialogTitle;
     document.getElementById('dialog-eyebrow').textContent = 'Pos ' + number + ' · ' + station.title;
     dialogContent.replaceChildren();
+    renderSeq += 1;
     RENDERERS[id]();
     if (!dialog.open) dialog.showModal();
-    // Buku Tamu baru dihitung selesai setelah formulirnya disimpan (lihat renderRsvp).
+    // Buku Tamu baru dihitung selesai setelah server menyimpan konfirmasinya (lihat renderRsvp).
     if (id !== 'rsvp') markVisited(id);
     window.requestAnimationFrame(() => {
       const target = dialogContent.querySelector('input, select, textarea, button, a[href]') || document.getElementById('dialog-close');
@@ -210,49 +249,108 @@
     });
   }
 
-  /* Pos 01 — Buku Tamu */
+  /* Pos 01 — Buku Tamu (RSVP ke server) */
   function renderRsvp() {
-    const STATUSES = ['hadir', 'tidak', 'belum'];
-    let saved = readStorage(STORAGE.rsvp, null);
-    if (!isPlainObject(saved)) saved = {};
-    const savedCount = Number.isInteger(saved.guestCount) && saved.guestCount >= 1 && saved.guestCount <= 5 ? saved.guestCount : 1;
+    const seq = renderSeq;
+    const stack = element('div', { className: 'modal-stack' }, [
+      element('p', { className: 'notice notice--loading', role: 'status', text: 'Memuat konfirmasi kehadiranmu…' })
+    ]);
+    dialogContent.append(stack);
+    Api.get('/me/rsvp').then(result => {
+      if (seq === renderSeq) buildRsvp(stack, result.data, result.meta);
+    }).catch(error => {
+      if (seq !== renderSeq) return;
+      const retry = button('Coba lagi', 'button--secondary');
+      retry.addEventListener('click', () => { stack.remove(); renderSeq += 1; renderRsvp(); });
+      stack.replaceChildren(note(errorText(error), 'warning'), element('div', { className: 'form-actions' }, [retry]));
+      retry.focus();
+    });
+  }
 
+  function buildRsvp(stack, saved, meta) {
+    const lead = element('p', { className: 'modal-lead', text: 'Kehadiran dan doa baikmu sangat berarti bagi kami.' });
+    if (!meta.enabled) {
+      const next = button('Lanjutkan perjalanan', 'button--primary');
+      next.addEventListener('click', () => { markVisited('rsvp'); dialog.close(); });
+      stack.replaceChildren(lead, note('Konfirmasi kehadiran sedang ditutup oleh mempelai. Kamu tetap bisa melanjutkan perjalanan.', 'warning'));
+      if (saved) stack.append(note('Konfirmasi tersimpan: ' + saved.name + ' · ' + statusLabel(saved.status) + (saved.status === 'attending' ? ' · ' + saved.partySize + ' orang' : '') + '.'));
+      stack.append(element('div', { className: 'form-actions' }, [next]));
+      return;
+    }
+
+    const max = Math.max(1, Number(meta.maxPartySize) || 1);
+    const draft = Guest.readDraft('rsvp');
+    const start = isPlainObject(draft) ? draft : (saved || {});
     const form = element('form', { className: 'modal-stack', novalidate: true });
-    const name = element('input', { type: 'text', name: 'name', required: true, maxlength: 60, autocomplete: 'name', value: text(saved.name, 60) || profile.name });
-    const attendance = select('status', [
-      ['belum', 'Masih menyesuaikan'], ['hadir', 'Insyaallah hadir'], ['tidak', 'Belum bisa hadir']
-    ], STATUSES.includes(saved.status) ? saved.status : 'belum');
-    const guestCount = select('guestCount', [1, 2, 3, 4, 5].map(n => [String(n), n + ' orang']), String(savedCount));
+    const name = element('input', { type: 'text', name: 'name', required: true, maxlength: 60, autocomplete: 'name', value: text(start.name, 60) || profile.displayName });
+    const status = select('status', RSVP_STATUSES, RSVP_STATUSES.some(([value]) => value === start.status) ? start.status : 'undecided');
+    const sizes = Array.from({ length: max }, (_, i) => [String(i + 1), (i + 1) + ' orang']);
+    const startSize = Number.isInteger(start.partySize) && start.partySize >= 1 ? Math.min(start.partySize, max) : 1;
+    const partySize = select('partySize', sizes, String(startSize));
+    const submit = submitButton(saved ? 'Perbarui konfirmasi' : 'Kirim konfirmasi');
     const feedback = feedbackNode();
 
-    form.append(
-      element('p', { className: 'modal-lead', text: 'Kehadiran dan doa baikmu sangat berarti bagi kami.' }),
-      localNotice(),
-      field('Nama tamu', name),
-      element('div', { className: 'form-grid' }, [field('Rencana kehadiran', attendance), field('Jumlah tamu jika hadir', guestCount)]),
-      element('div', { className: 'form-actions' }, [submitButton('Simpan konfirmasi')]),
-      feedback
-    );
-    if (saved.savedAt) form.append(element('p', { className: 'modal-note', text: 'Konfirmasi sebelumnya dari perangkat ini sudah dimuat.' }));
-    if (!visited.has('rsvp')) form.firstChild.after(note('Tekan tombol "Simpan konfirmasi" di bawah agar bisa lanjut ke pos berikutnya.'));
+    const syncPartySize = () => { partySize.disabled = status.value === 'not_attending'; };
+    const values = () => ({ name: text(name.value, 60), status: status.value, partySize: Number(partySize.value) });
+    syncPartySize();
+    status.addEventListener('change', syncPartySize);
+    form.addEventListener('input', () => Guest.saveDraft('rsvp', values()));
+    form.addEventListener('change', () => Guest.saveDraft('rsvp', values()));
 
-    form.addEventListener('submit', event => {
+    form.append(lead);
+    if (!visited.has('rsvp')) form.append(note('Tekan tombol "' + submit.textContent + '" agar bisa lanjut ke pos berikutnya.'));
+    if (isPlainObject(draft)) form.append(note('Isian yang belum terkirim dimuat dari perangkat ini.', 'warning'));
+    else if (saved) form.append(note('Konfirmasimu sudah diterima mempelai. Kamu bisa mengubahnya kapan saja.', 'success'));
+    form.append(
+      field('Nama tamu', name),
+      element('div', { className: 'form-grid' }, [field('Rencana kehadiran', status), field('Jumlah orang (termasuk kamu)', partySize)]),
+      feedback,
+      element('div', { className: 'form-actions' }, [submit])
+    );
+
+    form.addEventListener('submit', async event => {
       event.preventDefault();
-      [name, attendance, guestCount].forEach(clearError);
-      const cleanName = text(name.value, 60);
-      const count = Number(guestCount.value);
+      if (busy) return;
+      [name, status, partySize].forEach(clearError);
+      const answer = values();
       let firstInvalid;
-      if (!cleanName) { setError(name, 'Isi nama tamu terlebih dahulu.'); firstInvalid = name; }
-      if (!STATUSES.includes(attendance.value)) { setError(attendance, 'Pilih rencana kehadiran.'); firstInvalid = firstInvalid || attendance; }
-      if (!Number.isInteger(count) || count < 1 || count > 5) { setError(guestCount, 'Pilih jumlah tamu antara 1 dan 5.'); firstInvalid = firstInvalid || guestCount; }
+      if (!answer.name) { setError(name, 'Isi nama tamu terlebih dahulu.'); firstInvalid = name; }
+      if (!RSVP_STATUSES.some(([value]) => value === answer.status)) { setError(status, 'Pilih rencana kehadiran.'); firstInvalid = firstInvalid || status; }
+      if (answer.status !== 'not_attending' && !(answer.partySize >= 1 && answer.partySize <= max)) { setError(partySize, 'Pilih jumlah orang antara 1 dan ' + max + '.'); firstInvalid = firstInvalid || partySize; }
       if (firstInvalid) { firstInvalid.focus(); return; }
-      name.value = cleanName;
-      const success = writeStorage(STORAGE.rsvp, { name: cleanName, status: attendance.value, guestCount: count, savedAt: new Date().toISOString() });
-      statusMessage(feedback, success ? SAVED_LOCALLY : 'Penyimpanan perangkat tidak tersedia. Konfirmasi belum disimpan atau dikirim.', success);
-      // Formulir sudah terisi dengan benar: buka jalan walau penyimpanan perangkat gagal, agar tamu tidak terkunci.
-      markVisited('rsvp');
+      name.value = answer.name;
+
+      const body = { name: answer.name, status: answer.status, partySize: answer.status === 'not_attending' ? null : answer.partySize };
+      const payload = JSON.stringify(body);
+      // Kirim ulang data yang sama memakai kunci yang sama: server tidak menggandakan RSVP.
+      if (!rsvpAttempt || rsvpAttempt.payload !== payload) rsvpAttempt = { payload, key: Api.newKey() };
+      busy = true;
+      setBusy(submit, 'Mengirim…');
+      feedback.hidden = true;
+      try {
+        await Api.put('/me/rsvp', body, { idempotencyKey: rsvpAttempt.key });
+        rsvpAttempt = null;
+        Guest.clearDraft('rsvp');
+        submit.dataset.label = 'Perbarui konfirmasi';
+        statusMessage(feedback, 'Konfirmasi kehadiran terkirim ke mempelai. Hatur nuhun!', true);
+        markVisited('rsvp');
+      } catch (error) {
+        Guest.saveDraft('rsvp', answer);
+        if (error.code === 'RSVP_CLOSED') { busy = false; renderSeq += 1; stack.remove(); renderRsvp(); return; }
+        const fields = { name, status, partySize };
+        Object.entries(error.fieldErrors).forEach(([key, message]) => { if (fields[key]) setError(fields[key], message); });
+        statusMessage(feedback, 'Belum terkirim. ' + errorText(error) + (error.retryable ? ' Isianmu tetap tersimpan di perangkat ini; tekan tombol di bawah untuk mencoba lagi.' : ''), false);
+      } finally {
+        busy = false;
+        setBusy(submit, null);
+      }
     });
-    dialogContent.append(form);
+    stack.replaceWith(form);
+  }
+
+  function statusLabel(value) {
+    const found = RSVP_STATUSES.find(([key]) => key === value);
+    return found ? found[1] : value;
   }
 
   /* Pos 02 — Galeri */
@@ -442,70 +540,24 @@
     dialogContent.append(stack);
   }
 
-  /* Pos 05 — Ucapan */
-  function wishesRecords() {
-    const records = readStorage(STORAGE.wishes, []);
-    if (!Array.isArray(records)) return [];
-    return records
-      .filter(record => isPlainObject(record) && text(record.name, 60) && text(record.message, 500))
-      .slice(0, 100)
-      .map(record => ({ name: text(record.name, 60), message: text(record.message, 500), createdAt: text(record.createdAt, 40) }));
-  }
-
-  function wishCard(record) {
-    const card = element('article', { className: 'wish-card' }, [
-      element('h4', { className: 'wish-author', text: record.name }),
-      element('p', { className: 'wish-message', text: record.message })
-    ]);
-    const date = new Date(record.createdAt);
-    if (Number.isFinite(date.getTime())) {
-      card.append(element('time', {
-        className: 'wish-time', datetime: date.toISOString(),
-        text: new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(date)
-      }));
-    }
-    return card;
-  }
-
+  /* Pos 05 — Ucapan: pengiriman ke mempelai dibuka pada tahap berikutnya. Sampai saat itu tulisan
+     hanya draf di perangkat ini (per profil) dan tidak pernah ditampilkan sebagai terkirim. */
   function renderWishes() {
-    let records = wishesRecords();
-    const form = element('form', { className: 'modal-stack', novalidate: true });
-    const name = element('input', { type: 'text', name: 'name', required: true, maxlength: 60, autocomplete: 'name', value: profile.name });
-    const message = element('textarea', { name: 'message', required: true, maxlength: 500, rows: 4, placeholder: 'Tuliskan doa atau ucapan baikmu…' });
-    const feedback = feedbackNode();
-    const list = element('div', { className: 'wish-list', 'aria-live': 'polite' });
-
-    function refreshList() {
-      if (!records.length) {
-        list.replaceChildren(element('p', { className: 'modal-note', text: 'Belum ada ucapan yang disimpan di perangkat ini.' }));
-        return;
-      }
-      list.replaceChildren(...records.map(wishCard));
-    }
-
-    form.append(localNotice(), field('Namamu', name), field('Doa dan ucapan', message), element('div', { className: 'form-actions' }, [submitButton('Simpan ucapan')]), feedback);
-    form.addEventListener('submit', event => {
-      event.preventDefault();
-      [name, message].forEach(clearError);
-      const cleanName = text(name.value, 60);
-      const cleanMessage = text(message.value, 500);
-      let firstInvalid;
-      if (!cleanName) { setError(name, 'Isi namamu terlebih dahulu.'); firstInvalid = name; }
-      if (!cleanMessage) { setError(message, 'Tuliskan doa atau ucapan terlebih dahulu.'); firstInvalid = firstInvalid || message; }
-      if (firstInvalid) { firstInvalid.focus(); return; }
-      const updated = [{ name: cleanName, message: cleanMessage, createdAt: new Date().toISOString() }].concat(wishesRecords()).slice(0, 100);
-      const success = writeStorage(STORAGE.wishes, updated);
-      statusMessage(feedback, success ? SAVED_LOCALLY : 'Penyimpanan perangkat tidak tersedia. Ucapan belum disimpan atau dikirim.', success);
-      if (success) {
-        records = updated;
-        name.value = cleanName;
-        message.value = '';
-        refreshList();
-      }
-    });
-    refreshList();
+    const draft = Guest.readDraft('ucapan');
+    const message = element('textarea', { name: 'message', maxlength: 500, rows: 4, placeholder: 'Tuliskan doa atau ucapan baikmu…' });
+    message.value = typeof draft === 'string' ? draft.slice(0, 500) : '';
+    const counter = element('p', { className: 'modal-note field-counter', 'aria-live': 'polite' });
+    const update = () => {
+      counter.textContent = message.value.length + '/500 karakter · ' + (Guest.saveDraft('ucapan', message.value) ? 'draf tersimpan di perangkat ini' : 'draf tidak dapat disimpan di perangkat ini');
+    };
+    message.addEventListener('input', update);
+    counter.textContent = message.value.length + '/500 karakter';
     dialogContent.append(element('div', { className: 'modal-stack' }, [
-      form, element('h3', { className: 'section-title', text: 'Ucapan di perangkat ini' }), list
+      element('p', { className: 'modal-lead', text: 'Titip doa untuk Rifqi dan Nadzhifah.' }),
+      note('Pengiriman ucapan, voice note, dan video ke mempelai segera dibuka. Untuk sementara tulisanmu hanya disimpan sebagai draf di perangkat ini dan belum terkirim.', 'warning'),
+      field('Doa dan ucapan (draf)', message),
+      counter,
+      element('p', { className: 'modal-note', text: 'Ucapan tidak wajib. Kamu tetap bisa lanjut ke Pelaminan.' })
     ]));
   }
 
@@ -523,52 +575,7 @@
     ]));
   }
 
-  /* ---------- Mulai ---------- */
-
-  function restoreState() {
-    const storedProfile = readStorage(STORAGE.profile, null);
-    if (isPlainObject(storedProfile)) {
-      profile.name = text(storedProfile.name, 60);
-      profile.avatar = storedProfile.avatar === 'female' ? 'female' : 'male';
-    }
-    const storedProgress = readStorage(STORAGE.progress, []);
-    if (Array.isArray(storedProgress)) storedProgress.filter(findStation).forEach(id => visited.add(id));
-  }
-
-  function startGame(welcomeScreen, gameRoot, startButton, nameInput) {
-    started = true;
-    startButton.disabled = true;
-    writeStorage(STORAGE.profile, profile);
-    document.getElementById('guest-label').textContent = profile.name;
-    document.getElementById('avatar-label').textContent = profile.avatar === 'female' ? 'Tamu perempuan' : 'Tamu laki-laki';
-    const portrait = document.getElementById('hud-portrait');
-    if (portrait) portrait.src = 'img/portrait-' + (profile.avatar === 'female' ? 'female' : 'male') + '.webp';
-    gameRoot.hidden = false;
-    const enterGame = () => {
-      if (!window.WeddingGame.init({ name: profile.name, avatar: profile.avatar })) throw new Error('init');
-      visited.forEach(id => document.dispatchEvent(new CustomEvent('station-visited', { detail: { id } })));
-    };
-    try {
-      // Layar judul memudar; lalu sambutan dari pengantin diputar sebelum permainan dimulai.
-      welcomeScreen.classList.add('is-leaving');
-      window.setTimeout(() => { welcomeScreen.hidden = true; }, 700);
-      const intro = window.WeddingIntro;
-      if (intro && typeof window.WeddingGame.cutscene === 'function' && window.WeddingGame.cutscene({ name: profile.name })) {
-        setMood('sambutan');
-        intro.play({ name: profile.name, onDone: () => { setMood('game'); enterGame(); } });
-      } else {
-        setMood('game');
-        enterGame();
-      }
-    } catch (error) {
-      started = false;
-      startButton.disabled = false;
-      welcomeScreen.classList.remove('is-leaving');
-      welcomeScreen.hidden = false;
-      setError(nameInput, 'Permainan belum dapat dibuka. Muat ulang halaman lalu coba lagi.');
-      nameInput.focus();
-    }
-  }
+  /* ---------- Layar penuh ---------- */
 
   // Di ponsel/tablet, minta layar penuh saat tamu menekan "Mulai" (harus dari gestur pengguna).
   function requestImmersive() {
@@ -583,39 +590,274 @@
     } catch (error) { /* abaikan: browser tidak mengizinkan */ }
   }
 
+  /* ---------- Layar judul: profil tamu ---------- */
+
+  function showGuestStatus(message, canRetry) {
+    ui.status.hidden = false;
+    ui.statusText.textContent = message;
+    ui.retry.hidden = !canRetry;
+    ui.picker.hidden = true;
+    ui.form.hidden = true;
+  }
+
+  function prepareTitle() {
+    showGuestStatus('Menyiapkan undanganmu…', false);
+    Guest.boot().then(renderTitleCard).catch(error => {
+      showGuestStatus(errorText(error), error.code !== 'SESSION_BLOCKED');
+    });
+  }
+
+  function renderTitleCard() {
+    const session = Guest.session();
+    if (session.profiles.length) renderPicker(); else showForm(false);
+  }
+
+  function progressText(item) {
+    if (item.isBlocked) return 'Dinonaktifkan pengelola';
+    if (item.progress.completed) return 'Perjalanan selesai';
+    return item.progress.visited.length ? item.progress.visited.length + '/' + STATION_LIST.length + ' pos' : 'Belum mulai';
+  }
+
+  function chosenProfile() {
+    const session = Guest.session();
+    return session ? session.profiles.find(item => item.id === chosenId && !item.isBlocked) || null : null;
+  }
+
+  function renderPicker(message) {
+    const session = Guest.session();
+    ui.status.hidden = true;
+    ui.form.hidden = true;
+    ui.picker.hidden = false;
+    ui.restartConfirm.hidden = true;
+    ui.pickerActions.hidden = false;
+    if (!session.profiles.some(item => item.id === chosenId && !item.isBlocked)) {
+      const preferred = session.profiles.find(item => item.id === session.activeProfileId && !item.isBlocked) || session.profiles.find(item => !item.isBlocked);
+      chosenId = preferred ? preferred.id : null;
+    }
+    ui.profileList.replaceChildren(...session.profiles.map(item => {
+      const input = element('input', { type: 'radio', name: 'guest-profile', value: item.id, disabled: item.isBlocked });
+      input.checked = item.id === chosenId;
+      input.addEventListener('change', () => { chosenId = item.id; ui.pickerError.hidden = true; updatePickerActions(); });
+      return element('label', { className: 'profile-option' + (item.isBlocked ? ' is-blocked' : '') }, [input,
+        element('span', { className: 'profile-option-body' }, [
+          element('img', { src: 'img/portrait-' + (item.avatar === 'female' ? 'female' : 'male') + '.webp', alt: '', width: 44, height: 44 }),
+          element('span', { className: 'profile-text' }, [
+            element('strong', { className: 'profile-name', text: item.displayName }),
+            element('small', { className: 'profile-progress', text: progressText(item) })
+          ])
+        ])
+      ]);
+    }));
+    const remaining = session.remainingProfiles;
+    ui.newProfile.hidden = remaining <= 0;
+    ui.profileLimit.hidden = false;
+    ui.profileLimit.textContent = remaining > 0
+      ? 'Datang bersama keluarga? Browser ini masih bisa menambah ' + remaining + ' profil tamu lagi.'
+      : 'Browser ini sudah memakai batas ' + session.maxProfiles + ' profil tamu. Pilih salah satu profil di atas untuk melanjutkan, ya.';
+    ui.pickerError.hidden = !message;
+    ui.pickerError.textContent = message || '';
+    updatePickerActions();
+  }
+
+  function updatePickerActions() {
+    const item = chosenProfile();
+    const count = item ? item.progress.visited.length : 0;
+    ui.continueButton.disabled = !item;
+    ui.continueButton.textContent = count ? 'Lanjutkan perjalanan' : 'Mulai perjalanan';
+    ui.restartButton.hidden = !item || count === 0;
+    ui.greetingButton.hidden = !item || !item.progress.introSeen;
+  }
+
+  function showForm(canGoBack) {
+    ui.status.hidden = true;
+    ui.picker.hidden = true;
+    ui.form.hidden = false;
+    ui.backButton.hidden = !canGoBack;
+    ui.formError.hidden = true;
+    const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    if (!coarse && !ui.welcome.hidden) window.setTimeout(() => ui.nameInput.focus({ preventScroll: true }), 100);
+  }
+
+  // Dipanggil langsung dari gestur tamu (klik/tekan), sebelum menunggu server: layar penuh & suara butuh gestur.
+  function gestureStart() {
+    requestImmersive();
+    if (window.WeddingMusic) { window.WeddingMusic.start(); window.WeddingMusic.sfx('start'); }
+    if (window.WeddingIntro) window.WeddingIntro.prime();
+  }
+
+  async function playProfile(id, introMode, restart, trigger) {
+    if (busy || started) return;
+    gestureStart();
+    busy = true;
+    setBusy(trigger, 'Menyiapkan…');
+    ui.pickerError.hidden = true;
+    try {
+      Guest.activate(await Guest.selectProfile(id));
+      if (restart) await Guest.replay();
+      beginGame(Guest.active(), introMode);
+    } catch (error) {
+      if (error.code === 'PROFILE_BLOCKED') {
+        const item = Guest.session().profiles.find(entry => entry.id === id);
+        if (item) item.isBlocked = true;
+      }
+      renderPicker(errorText(error));
+    } finally {
+      busy = false;
+      setBusy(trigger, null);
+    }
+  }
+
+  async function createProfile(event) {
+    event.preventDefault();
+    if (busy || started) return;
+    clearError(ui.nameInput);
+    ui.formError.hidden = true;
+    const name = text(ui.nameInput.value, 60);
+    if (!name) {
+      setError(ui.nameInput, 'Isi namamu agar kami bisa menyambutmu.');
+      ui.nameInput.focus();
+      return;
+    }
+    if (!window.WeddingGame || typeof window.WeddingGame.init !== 'function') {
+      setError(ui.nameInput, 'Permainan belum siap. Muat ulang halaman lalu coba lagi.');
+      return;
+    }
+    const chosen = ui.form.querySelector('input[name="avatar"]:checked');
+    const avatar = chosen && chosen.value === 'female' ? 'female' : 'male';
+    const payload = JSON.stringify([name, avatar]);
+    // Tekan "Mulai" lagi setelah gagal dengan isian yang sama → kunci yang sama → tidak ada profil ganda.
+    if (!createAttempt || createAttempt.payload !== payload) createAttempt = { payload, key: Api.newKey() };
+    gestureStart();
+    busy = true;
+    setBusy(ui.startButton, 'Menyiapkan…');
+    try {
+      const created = await Guest.createProfile(name, avatar, createAttempt.key, ui.turnstile);
+      createAttempt = null;
+      Guest.activate(created);
+      beginGame(created, 'auto');
+    } catch (error) {
+      if (error.code === 'PROFILE_LIMIT_REACHED') {
+        Guest.session().remainingProfiles = 0;
+        renderPicker(errorText(error));
+      } else if (error.fieldErrors && error.fieldErrors.displayName) {
+        setError(ui.nameInput, error.fieldErrors.displayName);
+        ui.nameInput.focus();
+      } else {
+        ui.formError.hidden = false;
+        ui.formError.textContent = errorText(error) + (error.retryable ? ' Tekan "Mulai" untuk mencoba lagi.' : '');
+      }
+    } finally {
+      busy = false;
+      setBusy(ui.startButton, null);
+    }
+  }
+
+  /* ---------- Mulai bermain ---------- */
+
+  function beginGame(selected, introMode) {
+    started = true;
+    profile = selected;
+    const progress = selected.progress;
+    visited = new Set(progress.visited);
+    updateProgress();
+    document.getElementById('guest-label').textContent = selected.displayName;
+    ui.hudPlayer.setAttribute('aria-label', 'Ganti profil tamu (sekarang: ' + selected.displayName + ')');
+    document.getElementById('avatar-label').textContent = selected.avatar === 'female' ? 'Tamu perempuan' : 'Tamu laki-laki';
+    const portrait = document.getElementById('hud-portrait');
+    if (portrait) portrait.src = 'img/portrait-' + (selected.avatar === 'female' ? 'female' : 'male') + '.webp';
+    ui.gameRoot.hidden = false;
+
+    // Tamu yang kembali langsung diantar ke pos berikutnya (atau Pelaminan bila sudah selesai).
+    const next = STATION_LIST.find(station => !visited.has(station.id));
+    const resumeAt = progress.visited.length ? (next || findStation('couple')).id : null;
+    const enterGame = () => {
+      window.WeddingGame.setProgress(progress.visited);
+      if (!window.WeddingGame.init({ name: selected.displayName, avatar: selected.avatar, resumeAt })) throw new Error('init');
+    };
+    try {
+      ui.welcome.classList.add('is-leaving');
+      window.setTimeout(() => { ui.welcome.hidden = true; }, 700);
+      const intro = window.WeddingIntro;
+      // Sambutan diputar otomatis hanya pada permainan pertama profil ini; sesudahnya lewat tombol "Putar ulang sambutan".
+      const playIntro = introMode === 'replay' || !progress.introSeen;
+      if (playIntro && intro && typeof window.WeddingGame.cutscene === 'function' && window.WeddingGame.cutscene({ name: selected.displayName })) {
+        setMood('sambutan');
+        intro.play({
+          name: selected.displayName,
+          onDone: () => {
+            if (!progress.introSeen) Guest.markIntroSeen().catch(() => { /* sambutan akan diputar lagi lain kali; tidak mengganggu permainan */ });
+            setMood('game');
+            enterGame();
+          }
+        });
+      } else {
+        setMood('game');
+        enterGame();
+      }
+    } catch (error) {
+      started = false;
+      ui.welcome.classList.remove('is-leaving');
+      ui.welcome.hidden = false;
+      renderPicker('Permainan belum dapat dibuka. Muat ulang halaman lalu coba lagi.');
+    }
+  }
+
+  // Ganti profil: kembali ke layar judul tanpa film. Antrean progres tersimpan per profil, jadi tidak hilang.
+  function switchProfile() {
+    if (!started) return;
+    const question = Guest.pendingCount()
+      ? 'Sebagian progres belum tersimpan ke server dan akan dikirim lagi saat profil ini dibuka kembali. Ganti profil tamu sekarang?'
+      : 'Kembali ke layar judul untuk mengganti profil tamu?';
+    if (!window.confirm(question)) return;
+    try { window.sessionStorage.setItem(SKIP_FILM_KEY, '1'); } catch (error) { /* film diputar lagi; tetap bisa dilewati */ }
+    window.location.reload();
+  }
+
+
   /* ---------- Film intro, musik & layar judul ---------- */
 
   function setMood(name) { if (window.WeddingMusic) window.WeddingMusic.setMood(name); }
 
-  function showTitle(welcomeScreen, nameInput) {
+  function showTitle() {
     setMood('menu');
-    welcomeScreen.classList.toggle('after-film', !!(window.WeddingFilm));
-    welcomeScreen.hidden = false;
+    ui.welcome.classList.toggle('after-film', !!(window.WeddingFilm));
+    ui.welcome.hidden = false;
     const game = window.WeddingGame;
     if (game && typeof game.attract === 'function') game.attract();
     if (game && typeof game.pause === 'function') game.pause(false);
     const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-    if (!coarse) window.setTimeout(() => nameInput.focus({ preventScroll: true }), 600);
+    if (!coarse && !ui.form.hidden) window.setTimeout(() => ui.nameInput.focus({ preventScroll: true }), 600);
   }
 
   // Film diputar begitu halaman dibuka (tanpa tombol), lalu mengalir ke layar judul.
   // Musik langsung disiapkan; bila browser belum mengizinkan suara, musik menyala pada sentuhan pertama.
-  function setupOpening(welcomeScreen, nameInput) {
+  // Pengecualian: tamu yang baru saja memilih "Ganti profil" langsung kembali ke layar judul.
+  function setupOpening() {
     if (window.WeddingMusic) { window.WeddingMusic.start(); window.WeddingMusic.setMood('story'); }
     const film = window.WeddingFilm;
     const replay = document.getElementById('replay-film');
+    let skipFilm = false;
+    try {
+      skipFilm = window.sessionStorage.getItem(SKIP_FILM_KEY) === '1';
+      window.sessionStorage.removeItem(SKIP_FILM_KEY);
+    } catch (error) { skipFilm = false; }
     if (!film) {
       if (replay) replay.hidden = true;
-      showTitle(welcomeScreen, nameInput);
+      showTitle();
       return;
     }
-    film.play(() => showTitle(welcomeScreen, nameInput));
+    if (skipFilm) {
+      document.getElementById('film-screen').hidden = true;
+      showTitle();
+    } else {
+      film.play(() => showTitle());
+    }
     if (replay) {
       replay.addEventListener('click', () => {
         if (film.isPlaying() || started) return;
         if (window.WeddingGame && typeof window.WeddingGame.pause === 'function') window.WeddingGame.pause(true);
         setMood('story');
-        film.play(() => showTitle(welcomeScreen, nameInput));
+        film.play(() => showTitle());
       });
     }
   }
@@ -623,44 +865,60 @@
   function initialise() {
     dialog = document.getElementById('station-dialog');
     dialogContent = document.getElementById('dialog-content');
-    const welcomeForm = document.getElementById('welcome-form');
-    const nameInput = document.getElementById('guest-name');
-    const welcomeScreen = document.getElementById('welcome-screen');
-    const gameRoot = document.getElementById('game-root');
-    const startButton = document.getElementById('start-button');
+    Object.assign(ui, {
+      welcome: document.getElementById('welcome-screen'),
+      gameRoot: document.getElementById('game-root'),
+      form: document.getElementById('welcome-form'),
+      nameInput: document.getElementById('guest-name'),
+      startButton: document.getElementById('start-button'),
+      formError: document.getElementById('welcome-error'),
+      turnstile: document.getElementById('turnstile-box'),
+      backButton: document.getElementById('back-to-profiles'),
+      status: document.getElementById('guest-status'),
+      statusText: document.getElementById('guest-status-text'),
+      retry: document.getElementById('guest-retry'),
+      picker: document.getElementById('profile-picker'),
+      profileList: document.getElementById('profile-list'),
+      pickerError: document.getElementById('picker-error'),
+      pickerActions: document.getElementById('picker-actions'),
+      continueButton: document.getElementById('continue-button'),
+      restartButton: document.getElementById('restart-button'),
+      greetingButton: document.getElementById('greeting-button'),
+      restartConfirm: document.getElementById('restart-confirm'),
+      newProfile: document.getElementById('new-profile-button'),
+      profileLimit: document.getElementById('profile-limit'),
+      hudPlayer: document.getElementById('hud-player'),
+      sync: document.getElementById('sync-status')
+    });
 
-    restoreState();
     buildJourneyMenu();
     updateProgress();
-    // Film intro → layar judul (dunia game hidup di belakangnya).
-    setupOpening(welcomeScreen, nameInput);
+    // Sesi tamu disiapkan bersamaan dengan film, sehingga layar judul biasanya langsung siap.
+    prepareTitle();
+    setupOpening();
 
-    nameInput.value = profile.name;
-    nameInput.addEventListener('input', () => clearError(nameInput));
-    const avatarRadio = welcomeForm.querySelector('input[name="avatar"][value="' + profile.avatar + '"]');
-    if (avatarRadio) avatarRadio.checked = true;
-
-    welcomeForm.addEventListener('submit', event => {
-      event.preventDefault();
-      if (started) return;
-      clearError(nameInput);
-      const cleanName = text(nameInput.value, 60);
-      if (!cleanName) {
-        setError(nameInput, 'Isi namamu agar kami bisa menyambutmu.');
-        nameInput.focus();
-        return;
-      }
-      if (!window.WeddingGame || typeof window.WeddingGame.init !== 'function') {
-        setError(nameInput, 'Permainan belum siap. Muat ulang halaman lalu coba lagi.');
-        return;
-      }
-      const chosen = welcomeForm.querySelector('input[name="avatar"]:checked');
-      profile = { name: cleanName, avatar: chosen && chosen.value === 'female' ? 'female' : 'male' };
-      requestImmersive();
-      if (window.WeddingMusic) { window.WeddingMusic.start(); window.WeddingMusic.sfx('start'); }
-      if (window.WeddingIntro) window.WeddingIntro.prime();
-      startGame(welcomeScreen, gameRoot, startButton, nameInput);
+    ui.nameInput.addEventListener('input', () => clearError(ui.nameInput));
+    ui.form.addEventListener('submit', createProfile);
+    ui.retry.addEventListener('click', prepareTitle);
+    ui.backButton.addEventListener('click', () => renderPicker());
+    ui.newProfile.addEventListener('click', () => showForm(true));
+    ui.continueButton.addEventListener('click', () => { if (chosenId) playProfile(chosenId, 'auto', false, ui.continueButton); });
+    ui.greetingButton.addEventListener('click', () => { if (chosenId) playProfile(chosenId, 'replay', false, ui.greetingButton); });
+    ui.restartButton.addEventListener('click', () => {
+      ui.pickerActions.hidden = true;
+      ui.restartConfirm.hidden = false;
+      document.getElementById('restart-yes').focus();
     });
+    document.getElementById('restart-no').addEventListener('click', () => renderPicker());
+    document.getElementById('restart-yes').addEventListener('click', event => {
+      if (chosenId) playProfile(chosenId, 'auto', true, event.currentTarget);
+    });
+    ui.hudPlayer.addEventListener('click', switchProfile);
+    ui.sync.addEventListener('click', () => {
+      if (ui.sync.dataset.state === 'error') window.location.reload();
+      else Guest.flush();
+    });
+    Guest.onStatus(showSyncStatus);
 
     document.addEventListener('open-station', event => {
       if (started && event.detail && typeof event.detail.id === 'string') openStation(event.detail.id, event.detail.opener);
@@ -674,6 +932,7 @@
       if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
     });
     dialog.addEventListener('close', () => {
+      renderSeq += 1;
       if (dialogOpener && dialogOpener.isConnected && typeof dialogOpener.focus === 'function') dialogOpener.focus({ preventScroll: true });
     });
   }

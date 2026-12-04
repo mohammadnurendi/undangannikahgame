@@ -1268,6 +1268,22 @@
     if (b && st) { b.classList.add('is-visited'); b.setAttribute('aria-label', 'Buka ' + st.title + ', sudah dikunjungi'); }
     if (S.armed && was < STATIONS.length && visited.size === STATIONS.length && !S.celebrated) celebrate();
   }
+  // Pulihkan progres dari server (lanjut perjalanan / main ulang): ganti seluruh daftar pos selesai tanpa kembang api.
+  function setProgress(ids) {
+    visited.clear();
+    S.celebrated = false;
+    NPCS.forEach(n => { if (n.guard) n.thanked = false; });
+    (D.signs || []).forEach(b => {
+      const st = STATIONS.find(item => item.id === b.dataset.station);
+      b.classList.remove('is-visited');
+      if (st) b.setAttribute('aria-label', 'Buka ' + st.title);
+    });
+    const armed = S.armed;
+    S.armed = false;
+    (ids || []).forEach(id => { if (STATIONS.some(st => st.id === id)) flagVisited(id); });
+    S.armed = armed;
+    S.celebrated = visited.size === STATIONS.length;
+  }
   function celebrate() {
     S.celebrated = true;
     if (window.WeddingMusic) window.WeddingMusic.sfx('celebrate');
@@ -1603,6 +1619,8 @@
     S.avatar = options.avatar === 'female' ? 'female' : 'male';
     loadSheet(S.avatar);
     S.speaker = null;
+    // Tamu yang kembali langsung dibawa ke pos berikutnya (dipakai oleh start() lewat pendingStation).
+    if (options.resumeAt && STATIONS.some(st => st.id === options.resumeAt)) S.pendingStation = options.resumeAt;
     D.root.classList.add('is-playing');
     if (D.marker) D.marker.remove();
     const menu = document.getElementById('journey-menu');
@@ -1659,5 +1677,5 @@
   // Hentikan sementara gambar dunia (misalnya saat film intro diputar ulang di atasnya).
   function pause(on) { S.paused = !!on; }
 
-  window.WeddingGame = { init, attract, cutscene, setSpeaker, focusStation, pause };
+  window.WeddingGame = { init, attract, cutscene, setSpeaker, focusStation, pause, setProgress };
 }());

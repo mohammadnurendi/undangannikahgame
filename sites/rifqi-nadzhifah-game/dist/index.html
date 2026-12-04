@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#1e0c06">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -37,7 +37,10 @@
   <script src="js/engine/film.js" defer></script>
   <script src="js/engine/game.js" defer></script>
   <script src="js/engine/pemutar-sambutan.js" defer></script>
-  <!-- 3. Alur aplikasi -->
+  <!-- 3. Koneksi ke server (sesi tamu, profil, progres) -->
+  <script src="js/api.js" defer></script>
+  <script src="js/tamu.js" defer></script>
+  <!-- 4. Alur aplikasi -->
   <script src="js/app.js" defer></script>
 </head>
 <body>
@@ -53,13 +56,13 @@
       </div>
 
       <header class="game-hud">
-        <div class="hud-player panel">
+        <button id="hud-player" class="hud-player panel" type="button" aria-label="Ganti profil tamu">
           <span class="hud-portrait"><img id="hud-portrait" src="img/portrait-male.webp" alt="" width="64" height="64"></span>
           <span class="hud-player-text">
             <strong id="guest-label">Tamu</strong>
-            <span>Tamu undangan<span id="avatar-label" class="visually-hidden">Karakter tamu</span></span>
+            <span>Ganti profil<span id="avatar-label" class="visually-hidden">Karakter tamu</span></span>
           </span>
-        </div>
+        </button>
 
         <div class="hud-location" aria-live="polite">
           <span id="location-label">Gerbang selamat datang</span>
@@ -72,6 +75,8 @@
               <span id="progress-pips" class="quest-pips" aria-hidden="true"></span>
               <span id="progress-label" class="quest-count">0/6</span>
             </span>
+            <!-- Status penyimpanan progres ke server; tersembunyi saat tidak ada yang perlu dilaporkan. -->
+            <button id="sync-status" class="sync-status" type="button" hidden></button>
             <span class="visually-hidden"><span id="progress-fill"></span></span>
           </div>
           <div class="hud-buttons">
@@ -142,7 +147,38 @@
       </div>
 
       <div class="welcome-card panel">
-        <form id="welcome-form" class="welcome-form" novalidate>
+        <div id="guest-status" class="guest-status" role="status" aria-live="polite">
+          <p id="guest-status-text" class="guest-status-text">Menyiapkan undanganmu…</p>
+          <button id="guest-retry" class="game-button game-button--wood" type="button" hidden>Coba lagi</button>
+        </div>
+
+        <!-- Tamu yang kembali: pilih profil di browser ini -->
+        <section id="profile-picker" class="profile-picker" aria-labelledby="picker-title" hidden>
+          <h2 id="picker-title" class="picker-title">Selamat datang kembali!</h2>
+          <fieldset class="profile-fieldset">
+            <legend class="picker-sub">Pilih profil tamu</legend>
+            <div id="profile-list" class="profile-list"></div>
+          </fieldset>
+          <p id="picker-error" class="field-error" role="alert" hidden></p>
+          <div id="picker-actions" class="picker-actions">
+            <button id="continue-button" class="game-button game-button--green" type="button">Lanjutkan perjalanan</button>
+            <div class="picker-secondary">
+              <button id="restart-button" class="chip-button" type="button">Main ulang dari awal</button>
+              <button id="greeting-button" class="chip-button" type="button">Putar ulang sambutan</button>
+            </div>
+          </div>
+          <div id="restart-confirm" class="picker-confirm" hidden>
+            <p>Progres pos diulang dari awal. Konfirmasi kehadiran dan data lainnya tetap tersimpan.</p>
+            <div class="picker-secondary">
+              <button id="restart-yes" class="chip-button chip-button--gold" type="button">Ya, main ulang</button>
+              <button id="restart-no" class="chip-button" type="button">Batal</button>
+            </div>
+          </div>
+          <button id="new-profile-button" class="link-button" type="button">+ Buat profil tamu baru</button>
+          <p id="profile-limit" class="picker-note" hidden></p>
+        </section>
+
+        <form id="welcome-form" class="welcome-form" novalidate hidden>
           <div class="field">
             <label for="guest-name">Siapa namamu?</label>
             <input id="guest-name" name="guestName" maxlength="60" required autocomplete="name"
@@ -171,7 +207,10 @@
             </div>
           </fieldset>
 
+          <div id="turnstile-box" class="turnstile-box" hidden></div>
+          <p id="welcome-error" class="field-error welcome-error" role="alert" hidden></p>
           <button id="start-button" class="game-button game-button--green start-button" type="submit">Mulai</button>
+          <button id="back-to-profiles" class="link-button" type="button" hidden>Kembali ke daftar profil</button>
         </form>
         <p class="welcome-footnote">Kedua mempelai punya pesan untukmu.</p>
       </div>

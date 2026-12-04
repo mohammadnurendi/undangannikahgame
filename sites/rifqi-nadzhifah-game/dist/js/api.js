@@ -1,0 +1,118 @@
+// Klien API tamu (fetch bawaan browser, tanpa pustaka). Satu origin dengan server.
+// - Cookie sesi tamu bersifat HttpOnly: tidak pernah dibaca atau disimpan oleh JavaScript.
+// - Token CSRF hanya disimpan di memori halaman, didapat dari POST /api/v1/session.
+// - Percobaan ulang otomatis hanya untuk permintaan yang aman diulang (GET, atau yang punya
+//   Idempotency-Key / memang idempoten di server), dengan batas dan jeda yang makin panjang.
+(function () {
+  'use strict';
+
+  const BASE = '/api/v1';
+  const TIMEOUT_MS = 12000;
+  const MAX_ATTEMPTS = 3;
+  const RETRY_STATUS = [408, 425, 429, 500, 502, 503, 504];
+
+  let csrfToken = null;
+  let profileId = null;
+
+  class ApiError extends Error {
+    constructor(status, code, message, extra) {
+      super(message);
+      this.status = status;
+      this.code = code;
+      this.fieldErrors = (extra && extra.fieldErrors) || {};
+      this.retryAfter = (extra && extra.retryAfter) || 0;
+      // Masalah jaringan/server sementara: aman dicoba lagi bila permintaannya idempoten.
+      this.retryable = status === 0 || RETRY_STATUS.includes(status) || code === 'IDEMPOTENCY_IN_PROGRESS';
+      // Tidak bisa dipulihkan dengan mencoba lagi: sesi/profil diblokir, berakhir, atau diganti di tab lain.
+      this.fatal = ['SESSION_BLOCKED', 'PROFILE_BLOCKED', 'GUEST_SESSION_REQUIRED', 'PROFILE_CHANGED', 'NO_PROFILE_SELECTED'].includes(code);
+    }
+  }
+
+  function sleep(ms) { return new Promise(resolve => window.setTimeout(resolve, ms)); }
+
+  function backoff(attempt, retryAfter) {
+    if (retryAfter > 0) return Math.min(retryAfter, 10) * 1000;
+    return 600 * Math.pow(2, attempt - 1) + Math.random() * 300;
+  }
+
+  /** Kunci acak untuk Idempotency-Key (format yang diterima server: [A-Za-z0-9_-]{8,64}). */
+  function newKey() {
+    const bytes = new Uint8Array(16);
+    window.crypto.getRandomValues(bytes);
+    return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  async function once(method, path, body, headers) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), TIMEOUT_MS);
+    let response;
+    try {
+      response = await window.fetch(BASE + path, {
+        method, headers, credentials: 'same-origin', cache: 'no-store', signal: controller.signal,
+        body: body === undefined ? undefined : JSON.stringify(body)
+      });
+    } catch (error) {
+      const offline = navigator.onLine === false;
+      throw new ApiError(0, offline ? 'OFFLINE' : 'NETWORK_ERROR', offline
+        ? 'Perangkatmu sedang offline. Periksa koneksi internet lalu coba lagi.'
+        : 'Koneksi ke server terputus atau terlalu lambat. Coba lagi sebentar lagi.');
+    } finally {
+      window.clearTimeout(timer);
+    }
+    let data = null;
+    try { data = await response.json(); } catch (error) { data = null; }
+    if (response.ok) return data;
+    throw new ApiError(response.status, (data && data.code) || 'HTTP_' + response.status,
+      (data && data.message) || 'Server sedang bermasalah. Coba lagi sebentar lagi.',
+      { fieldErrors: data && data.fieldErrors, retryAfter: Number(response.headers.get('Retry-After')) || 0 });
+  }
+
+  /**
+   * options.retry: boleh diulang otomatis (default: hanya GET).
+   * options.idempotencyKey: dikirim sebagai Idempotency-Key, sekaligus membuat permintaan boleh diulang.
+   */
+  async function request(method, path, body, options) {
+    options = options || {};
+    const canRetry = method === 'GET' || options.retry === true || Boolean(options.idempotencyKey);
+    let csrfRefreshed = false;
+    for (let attempt = 1; ; attempt++) {
+      const headers = { Accept: 'application/json' };
+      if (body !== undefined) headers['Content-Type'] = 'application/json';
+      if (csrfToken && method !== 'GET') headers['X-CSRF-Token'] = csrfToken;
+      if (profileId && path.indexOf('/me') === 0) headers['X-Guest-Profile'] = profileId;
+      if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
+      Object.assign(headers, options.headers || {});
+      try {
+        return await once(method, path, body, headers);
+      } catch (error) {
+        // Token CSRF kedaluwarsa (mis. halaman dibiarkan lama): ambil ulang sekali dari sesi yang sama.
+        if (error.code === 'CSRF_TOKEN_MISMATCH' && !csrfRefreshed) {
+          csrfRefreshed = true;
+          const session = await startSession();
+          if (!session.resumed) throw new ApiError(401, 'GUEST_SESSION_REQUIRED', 'Sesi tamu sudah berakhir. Muat ulang halaman untuk melanjutkan.');
+          attempt -= 1;
+          continue;
+        }
+        if (!canRetry || !error.retryable || attempt >= (options.attempts || MAX_ATTEMPTS)) throw error;
+        await sleep(backoff(attempt, error.retryAfter));
+      }
+    }
+  }
+
+  /** Membuat atau melanjutkan sesi tamu (cookie HttpOnly dari server). Aman diulang. */
+  async function startSession() {
+    const result = await request('POST', '/session', undefined, { retry: true });
+    csrfToken = result.data.csrfToken;
+    return result.data;
+  }
+
+  window.WeddingApi = {
+    ApiError,
+    newKey,
+    startSession,
+    setProfile(id) { profileId = id || null; },
+    get(path, options) { return request('GET', path, undefined, options); },
+    post(path, body, options) { return request('POST', path, body, options); },
+    put(path, body, options) { return request('PUT', path, body, options); }
+  };
+}());

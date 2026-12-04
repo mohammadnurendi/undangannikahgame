@@ -331,6 +331,8 @@ kbd.wide { min-width: 52px; }
   background-repeat: no-repeat;
   background-position: 66.666% 0;
 }
+/* "Laki-laki" tidak boleh terpotong di tanda hubung (R8, 360px). */
+.avatar-label { white-space: nowrap; }
 .avatar-swatch.male { background-image: url("../img/guest-male-walk.webp"); }
 .avatar-swatch.female { background-image: url("../img/guest-female-walk.webp"); }
 .avatar-option input:checked + .avatar-option-body {
@@ -369,6 +371,66 @@ kbd.wide { min-width: 52px; }
 @keyframes start-glow {
   50% { box-shadow: inset 0 3px 0 rgba(255, 255, 255, .45), inset 0 -5px 0 rgba(0, 0, 0, .16), 0 6px 0 var(--wood-dark), 0 0 0 6px rgba(242, 193, 78, .45), 0 14px 22px rgba(20, 10, 4, .3); }
 }
+
+/* ---------- Profil tamu di layar judul (sesi dari server) ---------- */
+.guest-status { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 18px 4px; text-align: center; }
+.guest-status-text { margin: 0; font: 600 16px/1.5 var(--ui); color: var(--muted); }
+.picker-title { margin: 0 0 4px; font: 400 26px/1.15 var(--display); letter-spacing: .02em; color: var(--wood-dark); text-align: center; }
+.profile-fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.picker-sub { margin: 0 auto 10px; padding: 0; font: 600 14px var(--ui); color: var(--muted); text-align: center; }
+.profile-list { display: flex; flex-direction: column; gap: 10px; }
+.profile-option { position: relative; display: block; cursor: pointer; }
+.profile-option input { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.profile-option-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 6px 14px 6px 6px;
+  border: 3px solid #c9a774;
+  border-radius: 14px;
+  background: #fffaf0;
+  box-shadow: 0 4px 0 #c9a774;
+  transition: border-color .12s, box-shadow .12s, background-color .12s;
+}
+.profile-option-body img { flex-shrink: 0; width: 44px; height: 44px; border: 2.5px solid var(--wood-dark); border-radius: 10px; background: radial-gradient(circle at 50% 35%, #e8f3cf, #a9c97e); object-fit: cover; }
+.profile-text { display: flex; flex-direction: column; min-width: 0; }
+.profile-name { overflow: hidden; font: 400 19px/1.2 var(--display); letter-spacing: .02em; color: var(--wood-dark); white-space: nowrap; text-overflow: ellipsis; }
+.profile-progress { font-size: 13px; font-weight: 600; color: var(--muted); }
+.profile-option input:checked + .profile-option-body {
+  border-color: var(--wood-dark);
+  background: linear-gradient(180deg, #fff3c9, #ffe08a);
+  box-shadow: 0 4px 0 var(--wood-dark), 0 0 0 4px rgba(242, 193, 78, .45);
+}
+.profile-option input:focus-visible + .profile-option-body { outline: 3px solid var(--gold); outline-offset: 3px; }
+.profile-option.is-blocked { cursor: not-allowed; opacity: .6; }
+.picker-actions { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.picker-actions .game-button { width: 100%; font-size: 24px; }
+.picker-secondary { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.picker-confirm { margin-top: 16px; text-align: center; }
+.picker-confirm p { margin: 0 0 12px; font-size: 14.5px; font-weight: 500; line-height: 1.55; color: var(--ink); }
+.chip-button--gold { border-color: var(--wood-dark); background: linear-gradient(180deg, #ffe08a, var(--gold)); color: #4a2a0c; }
+.chip-button--gold:hover { background: linear-gradient(180deg, #ffe9a6, #f5c95c); }
+.link-button {
+  display: block;
+  min-height: 44px;
+  margin: 12px auto 0;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: var(--green-dark);
+  font: 600 15px var(--ui);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.picker-note { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); text-align: center; }
+#picker-error { margin-top: 12px; text-align: center; }
+.welcome-error { margin: 0 0 12px; text-align: center; }
+.turnstile-box { display: flex; justify-content: center; margin: 0 0 12px; min-height: 65px; }
+.start-button[aria-busy=true], .game-button[aria-busy=true] { animation: none; }
+.notice--loading { border-style: solid; }
+.field-counter { padding: 0; border: 0; background: none; font-size: 13px; }
+.field select:disabled { opacity: .55; }
 
 /* ---------- Formulir ---------- */
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
@@ -549,6 +611,8 @@ dialog h2 {
 }
 @media (max-width: 380px) {
   .logo-title { font-size: 38px; }
+  .avatar-option-body { gap: 4px; padding-right: 8px; font-size: 14px; }
+  .avatar-swatch { width: 42px; height: 56px; }
 }
 /* Ponsel miring: logo di kiri, kartu di kanan */
 @media (max-height: 520px) and (min-width: 600px) {
@@ -561,6 +625,8 @@ dialog h2 {
     padding: calc(12px + var(--safe-t)) calc(16px + var(--safe-r)) calc(12px + var(--safe-b)) calc(16px + var(--safe-l));
   }
   .welcome-veil { background: rgba(26, 14, 8, .35); }
+  /* Tombol "Putar kisah"/"Suara" di atas kolom logo, agar tidak menimpa kartu profil di kanan. */
+  .welcome-actions { right: auto; left: calc(14px + var(--safe-l)); }
   .logo-title { font-size: 44px; }
   .logo-name, .logo-amp { display: block; }
   .logo-sub { font-size: 17px; margin-top: 8px; }
@@ -573,6 +639,11 @@ dialog h2 {
   .avatar-option-body { min-height: 58px; }
   .avatar-swatch { width: 40px; height: 53px; }
   .start-button { min-height: 48px; font-size: 22px; }
+  .picker-title { font-size: 22px; }
+  .profile-option-body { min-height: 50px; padding: 4px 12px 4px 4px; }
+  .profile-option-body img { width: 38px; height: 38px; }
+  .picker-actions { margin-top: 10px; gap: 8px; }
+  .picker-actions .game-button { min-height: 46px; font-size: 20px; }
   dialog { max-height: 94svh; }
   dialog h2 { font-size: 24px; }
   .dialog-header { padding: 8px 18px 10px; }
