@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Guest;
 
+use App\Models\GuestProfile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
@@ -36,6 +37,22 @@ class TurnstileTest extends TestCase
         $this->asGuest($guest)->withHeader('X-Turnstile-Token', 'tok')->postJson('/api/v1/profiles', self::BODY)->assertCreated();
 
         Http::assertSent(fn ($request) => $request['secret'] === 'test-secret-not-real' && $request['response'] === 'tok');
+    }
+
+    public function test_retry_after_lost_response_replays_without_a_new_challenge_but_new_profiles_still_need_one(): void
+    {
+        Http::fake(['challenges.cloudflare.com/*' => Http::response(['success' => true])]);
+        $guest = $this->startGuestSession();
+        $first = $this->asGuest($guest)->withHeaders(['X-Turnstile-Token' => 'tok', 'Idempotency-Key' => 'profil-hilang-01'])->postJson('/api/v1/profiles', self::BODY)->assertCreated();
+
+        // Turnstile tokens are single-use; the replay must not need (or spend) one.
+        $this->asGuest($guest)->withHeader('Idempotency-Key', 'profil-hilang-01')->postJson('/api/v1/profiles', self::BODY)
+            ->assertCreated()->assertHeader('Idempotent-Replayed', 'true')->assertJsonPath('data.id', $first->json('data.id'));
+        $this->asGuest($guest)->withHeader('Idempotency-Key', 'profil-baru-002')->postJson('/api/v1/profiles', self::BODY)
+            ->assertForbidden()->assertJsonPath('code', 'CHALLENGE_REQUIRED');
+
+        Http::assertSentCount(1);
+        $this->assertSame(1, GuestProfile::count());
     }
 
     public function test_rejected_token_is_refused(): void

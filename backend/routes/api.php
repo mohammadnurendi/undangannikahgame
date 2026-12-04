@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\GameProgressController;
 use App\Http\Controllers\Api\V1\GuestProfileController;
 use App\Http\Controllers\Api\V1\GuestRsvpController;
 use App\Http\Controllers\Api\V1\GuestSessionController;
@@ -20,7 +21,9 @@ Route::name('api.v1.')->group(function () {
     Route::middleware(['auth:guest_session', 'throttle:guest-api', 'guest.csrf'])->group(function () {
         Route::get('profiles', [GuestProfileController::class, 'index'])->name('profiles.index');
         Route::post('profiles', [GuestProfileController::class, 'store'])
-            ->middleware([VerifyTurnstile::class, EnsureIdempotency::class])
+            // Idempotency first: replaying an already-created profile (lost response) needs no new challenge
+            // and creates nothing; every request that can create a profile still passes Turnstile.
+            ->middleware([EnsureIdempotency::class, VerifyTurnstile::class])
             ->name('profiles.store');
         Route::post('profiles/{profile}/select', [GuestProfileController::class, 'select'])
             ->where('profile', '[0-9A-Za-z]{26}')
@@ -29,5 +32,9 @@ Route::name('api.v1.')->group(function () {
         Route::patch('me', [MeController::class, 'update'])->name('me.update');
         Route::get('me/rsvp', [GuestRsvpController::class, 'show'])->name('me.rsvp.show');
         Route::put('me/rsvp', [GuestRsvpController::class, 'update'])->middleware(EnsureIdempotency::class)->name('me.rsvp.update');
+        Route::get('me/progress', [GameProgressController::class, 'show'])->name('me.progress.show');
+        Route::post('me/progress/visit', [GameProgressController::class, 'visit'])->name('me.progress.visit');
+        Route::post('me/progress/intro', [GameProgressController::class, 'intro'])->name('me.progress.intro');
+        Route::post('me/replay', [GameProgressController::class, 'replay'])->name('me.replay');
     });
 });

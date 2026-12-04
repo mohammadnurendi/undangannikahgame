@@ -22,6 +22,11 @@ use Illuminate\Support\Str;
  * @property Carbon|null $blocked_at
  * @property int|null $blocked_by
  * @property string|null $block_reason
+ * @property int $game_run
+ * @property int $stations_visited
+ * @property Carbon|null $intro_seen_at
+ * @property Carbon|null $game_started_at
+ * @property Carbon|null $game_completed_at
  * @property Carbon $created_at
  * @property Carbon $updated_at
  */
@@ -30,9 +35,16 @@ class GuestProfile extends Model
 {
     use HasUlids;
 
+    /** Same defaults as the columns, so a freshly created model already has a valid journey state. */
+    protected $attributes = ['game_run' => 1, 'stations_visited' => 0];
+
     protected function casts(): array
     {
-        return ['last_seen_at' => 'datetime', 'blocked_at' => 'datetime'];
+        return [
+            'last_seen_at' => 'datetime', 'blocked_at' => 'datetime', 'intro_seen_at' => 'datetime',
+            'game_started_at' => 'datetime', 'game_completed_at' => 'datetime',
+            'game_run' => 'integer', 'stations_visited' => 'integer',
+        ];
     }
 
     protected static function booted(): void

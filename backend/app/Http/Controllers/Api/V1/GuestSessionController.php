@@ -33,6 +33,8 @@ class GuestSessionController extends Controller
             'maxProfiles' => $max,
             'remainingProfiles' => max(0, $max - $session->profiles_created),
             'expiresAt' => $session->expires_at->toIso8601ZuluString(),
+            // Public site key only; null while Turnstile is not configured.
+            'turnstileSiteKey' => config('wedding.turnstile.secret_key') !== '' ? (config('wedding.turnstile.site_key') ?: null) : null,
         ]], $created ? 201 : 200, ['Cache-Control' => 'no-store']))
             ->withCookie($sessions->cookie($token, $session->expires_at));
     }

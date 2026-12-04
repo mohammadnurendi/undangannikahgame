@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Guest\GameProgress;
 use App\Models\GuestProfile;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -18,6 +19,7 @@ class GuestProfileResource extends JsonResource
             'avatar' => $this->avatar,
             'isBlocked' => $this->isBlocked(),
             'createdAt' => $this->created_at->toIso8601ZuluString(),
+            'progress' => GameProgress::state($this->resource),
         ];
     }
 }
