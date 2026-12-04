@@ -1,0 +1,36 @@
+# Runbook: tindakan administratif sensitif
+
+Tindakan berikut mengubah akses akun admin. Lakukan hanya oleh developer yang berwenang, dari server/terminal yang dipercaya, **setelah identitas pemilik akun diverifikasi langsung** (tatap muka atau panggilan video, bukan chat/email saja). Setiap perintah tercatat di audit log (`admin.password_reset`, `admin.2fa_reset`, `admin.account_created`).
+
+## Aturan umum
+- Jangan menyalin password sementara, secret TOTP, recovery code, cookie atau token ke chat grup, tiket, screenshot, log, atau laporan. Serahkan password sementara lewat saluran privat yang aman dan minta pemilik segera menggantinya.
+- Password sementara hanya tampil sekali di terminal; tutup/bersihkan terminal setelah diserahkan.
+- Jangan menjalankan perintah ini untuk akun orang lain tanpa permintaan pemilik akun.
+- Catat di luar sistem siapa yang meminta, siapa yang memverifikasi, dan kapan (audit log mencatat waktu dan aksi, bukan alasan).
+
+## Membuat akun admin (maks. 3)
+```bash
+docker compose exec app php artisan admin:create <email> --name="<Nama>" --role=owner|developer
+```
+Akun wajib mengganti password dan mendaftarkan 2FA saat login pertama; sebelum itu tidak ada data dashboard yang bisa dibuka.
+
+## Lupa password
+```bash
+docker compose exec app php artisan admin:reset-password <email>
+```
+Meminta konfirmasi (atau `--force` untuk otomatisasi). Efek: password sementara baru, wajib ganti saat login, **semua sesi akun itu diakhiri**. 2FA tetap berlaku.
+
+## Kehilangan perangkat 2FA **dan** recovery code
+Coba recovery code dulu (setiap kode sekali pakai). Bila semuanya hilang:
+```bash
+docker compose exec app php artisan admin:reset-2fa <email>
+```
+Efek: secret TOTP dan recovery code dihapus, semua sesi diakhiri; akun harus mendaftarkan 2FA lagi sebelum bisa membuka dashboard. Pertimbangkan juga `admin:reset-password` bila password ikut diragukan.
+
+## Dugaan akun dibobol
+1. Pemilik akun (atau developer) memilih **Keamanan → Keluar dari semua perangkat**.
+2. Developer menjalankan `admin:reset-password` dan `admin:reset-2fa` untuk akun tersebut.
+3. Periksa **Audit Log** (filter admin + rentang tanggal) untuk login, export, blokir dan perubahan pengaturan yang mencurigakan.
+
+## Batas kemampuan audit log
+Aplikasi hanya menambah catatan audit (tidak ada fitur ubah/hapus, dan model menolak update/delete). Namun siapa pun dengan akses langsung ke database atau VPS tetap mampu mengubah data secara teknis. Audit log **bukan** bukti tak terubah sampai ada mekanisme tambahan (mis. salinan append-only di luar server), yang direncanakan bersama backup off-site di Phase 7/8.

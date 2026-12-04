@@ -1,5 +1,60 @@
 # Development status
 
+## 2026-12-05 · Phase 2 (Wedding Management Dashboard) selesai · menunggu review gate
+- **Branch:** `RendiGantengBanget/jalan-berdua-project-setup` (worktree). Tidak ada push/merge/deploy. Game, `assets/`, `_arsip/` tidak diubah.
+- **Catatan Phase 1 diselesaikan:** user MariaDB khusus test `wedding_test` (ADR-019; dibuktikan ERROR 1044 dua arah), pengaman TestCase env+DB+user, artefak sensitif lokal dihapus (screenshot QR/secret TOTP, trace, akun uji lama, dump backup sisa), trace Playwright admin dimatikan, runbook tindakan sensitif (`ADMIN_RUNBOOK.md`), `admin:reset-password` kini meminta konfirmasi.
+
+### Menu yang berfungsi
+Overview, Data Tamu (+ Detail Tamu), RSVP, Laporan & Export, Pengaturan, Keamanan, Audit Log. Menu lain tampil nonaktif berlabel P4/P5/P6/P7/Opsi (Check-in).
+
+### Implementasi
+- Migrasi `2026_12_05_000001_create_guest_management_tables`: `rsvps`, `rsvp_history` (append-only), kolom blokir profil/sesi, `name_key`, `last_seen_at`, `is_demo`, default setting baru. Rollback teruji (`migrate:reset`).
+- API tamu: `GET/PUT /api/v1/me/rsvp` (upsert idempoten, batas dari pengaturan, 409 RSVP_CLOSED, blokir ditegakkan server). Game belum memakainya (Phase 3).
+- Admin (Policy per route): overview metrik nyata + periode 7/30/90 hari, tren harian WIB, distribusi status; Data Tamu (cari nama/Guest ID, filter status/RSVP/sumber/nama sama/tanggal, sort, paginasi ≤100, kartu di HP/tablet); Detail Tamu (profil, RSVP + riwayat, sesi + dampak blokir, aktivitas, bagian phase berikutnya berlabel); blokir/buka profil & sesi dengan konfirmasi + alasan + audit; RSVP (ringkasan, filter, edit admin teraudit); Pengaturan (4 nilai bertipe, plafon aman, tampilan dampak, tidak mengubah data lama); Audit Log (cari, aksi, aktor, admin, tanggal, detail metadata, export, tanpa ubah/hapus); Laporan & Export (CSV UTF-8 BOM, pemisah koma/titik koma, anti formula injection, streaming, konfirmasi password, audit).
+- Data demo: `php artisan wedding:demo-data [--profiles=N] [--clear]`, ditolak di production, hanya menghapus data bertanda demo.
+- Keamanan tambahan: `Cache-Control: no-store, private` untuk `/admin` & `/api`, validasi allowlist filter/sort/per_page, mass-assignment `$guarded`, query tanpa N+1 (jumlah query konstan diuji).
+
+### Perintah & hasil (putaran final)
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Pint | PASS (129 file) |
+| Larastan level 7 | PASS (0 error) |
+| PHPUnit (MariaDB, user `wedding_test`) | PASS 151 test / 1063 assertion (97 Phase 1 + 54 Phase 2) |
+| TypeScript / lint+format / build | PASS / PASS / PASS |
+| composer audit, npm audit (backend, e2e) | PASS (0 kerentanan) |
+| Playwright regresi game 4 ukuran | PASS 4/4 |
+| Playwright login pertama admin | PASS 1/1 |
+| Playwright review visual (7 halaman × 1440, 1366, 768, 390, 360 × terang/gelap, + login) | PASS 2/2, tanpa horizontal overflow |
+
+Skala 2.000 profil (PHPUnit, MariaDB lokal Docker di PC dev — bukan VPS, bukan uji beban): Overview 116 ms/9 query, Data Tamu 96 ms/2 query, filter duplikat 97 ms/2 query, RSVP 104 ms/5 query, Audit 76 ms/3 query, export 2.000 baris 266 ms. Pembuatan 2.000 profil demo ±2 detik.
+
+Bundle (gzip): vendor React+Inertia (`wayfinder-*.js`) 121,8 KB, app shell 49,7 KB, CSS 14,5 KB, Overview + Recharts 120,7 KB (hanya di Overview), Data Tamu 3,6 KB, RSVP 3,7 KB, Detail 7,0 KB, Audit 3,2 KB, Pengaturan 2,5 KB, Laporan 2,4 KB. Game tidak memuat apa pun dari dashboard.
+
+Screenshot review (lokal, gitignore, hanya data demo): `e2e/artifacts/review/{1440x900,1366x768,768x1024,390x844,360x640}-{light,dark}-{overview,data-tamu,detail-tamu,rsvp,pengaturan,audit-log,laporan,login}.png`, `empty-1366-*.png`, `390x844-light-drawer.png`.
+
+### Temuan selama Phase 2 (sudah ditangani)
+- Filter tanggal meluap dari toolbar di 390px → komponen `DateRange`.
+- Tablet 768px: tabel terlalu sempit dengan sidebar → tampilan kartu sampai 1024px.
+- Data demo membuat hampir semua baris "Nama sama" → kumpulan nama diperluas, ±4% duplikat disengaja.
+- Panel aktivitas Overview kosong untuk data yang tidak lewat audit → sumber dari profil & riwayat RSVP.
+- Catatan Phase 1 "bundle Wayfinder 390 KB" keliru: chunk itu vendor React/Inertia (ADR-022).
+- Test E2E 2FA memakai teks yang juga ada di banner → menunggu respons server + teks spesifik.
+
+### Risiko & keterbatasan
+- Batas profil per sesi browser bukan identifikasi HP/orang; blokir sesi bisa dihindari dengan menghapus cookie (Turnstile belum dikonfigurasi).
+- Kata pencarian (bisa berisi nama) ada di URL admin (ADR-020); access log Nginx Phase 8 harus tanpa query string.
+- Audit log append-only di tingkat aplikasi saja; admin DB/VPS tetap bisa mengubah (ADMIN_RUNBOOK.md).
+- "Terakhir terlihat" dicatat paling sering tiap 10 menit (hemat tulis DB).
+- Angka performa dari PC dev; uji beban & perangkat nyata belum (Phase 7). Review visual memakai Edge headless; belum diuji Safari/iOS.
+- Check-in belum dijadwalkan di roadmap (ditandai "Opsi").
+
+### Keputusan diperlukan
+1. Setujui Phase 2 dan lanjut Phase 3 (integrasi game: profil ≤3, RSVP & progres ke API, guard berurutan di server, sambutan pertama kali + putar ulang, perbaikan dialog layar kecil)?
+2. Apakah Check-in perlu dijadwalkan (mis. bersama Phase 5/7) atau tetap opsional?
+
+### Rollback
+Commit Phase 2 terpisah di branch ini (`git revert` per commit). Migrasi Phase 2 bisa di-rollback (`php artisan migrate:rollback --step=1`). Data demo dihapus dengan `wedding:demo-data --clear`.
+
 ## 2026-12-04 · Phase 1 (Foundation, Laravel) selesai · menunggu review gate
 - **Branch:** `RendiGantengBanget/jalan-berdua-project-setup` (worktree). Tidak ada push/merge ke `main`.
 - **Stack terverifikasi:** PHP 8.5.13 (Docker), Laravel 13.45.0, Fortify 1.37, Inertia 3, React 19, Tailwind 4, MariaDB 11.4 LTS, PHPUnit 12, Playwright 1.65.1 (Edge terpasang), Node 24. Lockfile: `backend/composer.lock`, `backend/package-lock.json`, `e2e/package-lock.json`. Alasan versi: DECISIONS.md ADR-008.
