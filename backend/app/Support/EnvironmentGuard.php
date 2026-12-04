@@ -22,6 +22,8 @@ class EnvironmentGuard
             'SESSION_ENCRYPT must be true' => ($config['session.encrypt'] ?? false) === true,
             'HASH_DRIVER must be argon2id' => ($config['hashing.driver'] ?? '') === 'argon2id',
             'DB_PASSWORD must be set' => ($config['database.password'] ?? '') !== '',
+            'WEDDING_DEV_LOGIN must be false' => ($config['wedding.dev_login.requested'] ?? false) === false,
+            'GOOGLE_REDIRECT_URI must use https' => ($config['services.google.client_id'] ?? '') === '' || str_starts_with((string) ($config['services.google.redirect'] ?? ''), 'https://'),
         ];
 
         return array_keys(array_filter($checks, fn (bool $ok) => ! $ok));

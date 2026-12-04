@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import { artisan, firstLogin, issueOneTimePassword } from '../support/admin';
+import { artisan, devLogin } from '../support/admin';
 
 // Visual review of every Phase 2 page: 5 viewports x light/dark, real data (empty DB, then 2,000 demo profiles).
 // Fails on unintended horizontal page overflow. Screenshots hold only simulated demo data.
@@ -11,8 +11,6 @@ const VIEWPORTS = [
     { name: '390x844', width: 390, height: 844 },
     { name: '360x640', width: 360, height: 640 },
 ];
-const usedCodes = new Set<string>();
-
 test.describe.configure({ mode: 'serial' });
 
 async function noHorizontalOverflow(page: Page, label: string) {
@@ -28,8 +26,8 @@ async function setTheme(page: Page, theme: 'light' | 'dark') {
 test('dashboard pages at every size, light and dark', async ({ page }) => {
     test.setTimeout(15 * 60_000);
     artisan('wedding:demo-data', '--clear');
-    const oneTime = issueOneTimePassword('e2e-review@example.test', 'Reviewer E2E');
-    await firstLogin(page, 'e2e-review@example.test', oneTime, `${crypto.randomUUID()}-Aa1`, usedCodes);
+    // Local test account (no TOTP); see docs/wedding/LOCAL_DEV.md.
+    await devLogin(page);
 
     // Empty database states (no guests yet).
     for (const path of ['/admin', '/admin/guests', '/admin/rsvps']) {
@@ -51,6 +49,7 @@ test('dashboard pages at every size, light and dark', async ({ page }) => {
         ['pengaturan', '/admin/wedding-settings'],
         ['audit-log', '/admin/audit-log'],
         ['laporan', '/admin/reports'],
+        ['keamanan', '/admin/settings/security'],
     ];
 
     for (const theme of ['light', 'dark'] as const) {
@@ -89,6 +88,7 @@ test('login page at every size and theme (signed out)', async ({ browser }) => {
             await page.setViewportSize({ width: vp.width, height: vp.height });
             await page.goto('/admin/login');
             await noHorizontalOverflow(page, `login ${vp.name} ${theme}`);
+            await expect(page.getByText(/Login Google belum dikonfigurasi|Masuk dengan Google/).first()).toBeVisible();
             await page.screenshot({ path: `artifacts/review/${vp.name}-${theme}-login.png`, fullPage: true });
         }
     }

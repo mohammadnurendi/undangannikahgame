@@ -16,10 +16,13 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $name
  * @property string $email
  * @property string $role owner|developer
+ * @property string|null $google_sub
+ * @property string|null $google_email
+ * @property Carbon|null $google_linked_at
  * @property bool $must_change_password
  * @property Carbon|null $last_login_at
  * @property Carbon|null $email_verified_at
- * @property string $password
+ * @property string|null $password
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
@@ -28,7 +31,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $updated_at
  */
 #[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'google_sub'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -45,6 +48,12 @@ class User extends Authenticatable
         return in_array($this->role, ['owner', 'developer'], true);
     }
 
+    /** False for Google-only admins: the password + TOTP fallback is not set up. */
+    public function hasPassword(): bool
+    {
+        return $this->password !== null && $this->password !== '';
+    }
+
     protected function casts(): array
     {
         return [
@@ -53,6 +62,7 @@ class User extends Authenticatable
             'two_factor_confirmed_at' => 'datetime',
             'must_change_password' => 'boolean',
             'last_login_at' => 'datetime',
+            'google_linked_at' => 'datetime',
         ];
     }
 }

@@ -7,6 +7,8 @@ use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\RsvpController;
 use App\Http\Controllers\Admin\WeddingSettingsController;
+use App\Http\Controllers\Auth\DevLoginController;
+use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Models\AuditLog;
 use App\Models\BrowserSession;
 use App\Models\GuestProfile;
@@ -17,6 +19,19 @@ use Illuminate\Support\Facades\Route;
 
 // In production Nginx serves the static game at "/" and never forwards it here.
 Route::redirect('/', '/admin');
+
+// Admin sign-in with Google (whitelisted accounts only). The callback is protected by the OAuth state.
+Route::prefix('admin/auth/google')->name('google.')->middleware('throttle:google-login')->group(function () {
+    Route::get('redirect', [GoogleAuthController::class, 'redirect'])->name('redirect');
+    Route::get('callback', [GoogleAuthController::class, 'callback'])->name('callback');
+    Route::get('confirm', [GoogleAuthController::class, 'confirm'])->middleware('auth')->name('confirm');
+});
+
+// Local-only test login (never registered outside APP_ENV=local with WEDDING_DEV_LOGIN=true).
+if (DevLoginController::available()) {
+    Route::post('admin/dev-login', [DevLoginController::class, 'store'])->middleware(['guest', 'throttle:6,1'])->name('dev-login');
+    Route::post('admin/dev-login/confirm', [DevLoginController::class, 'confirm'])->middleware(['auth', 'throttle:6,1'])->name('dev-login.confirm');
+}
 
 Route::prefix('admin')->middleware(['auth', 'admin.secure'])->group(function () {
     Route::get('/', OverviewController::class)->can('viewAny', GuestProfile::class)->name('dashboard');

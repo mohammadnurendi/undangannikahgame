@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Http\Controllers\Auth\DevLoginController;
 use App\Models\User;
 use App\Support\Audit;
 use Illuminate\Console\Command;
@@ -9,14 +10,15 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
 /**
- * Bootstraps an admin account with a random one-time password (shown once, never stored in Git).
- * The admin must replace it and enrol TOTP before any dashboard data is reachable.
+ * Adds an admin to the whitelist (max 3). By default the account signs in with Google only: the
+ * first Google sign-in with this verified email links the account to its Google `sub`.
+ * --with-password also issues a one-time password for the optional password + TOTP fallback.
  */
 class CreateAdmin extends Command
 {
-    protected $signature = 'admin:create {email} {--name= : Display name} {--role=owner : owner or developer}';
+    protected $signature = 'admin:create {email} {--name= : Display name} {--role=owner : owner or developer} {--with-password : Also issue a one-time password for the password + TOTP fallback}';
 
-    protected $description = 'Create one of the three admin accounts with a one-time password';
+    protected $description = 'Whitelist one of the three admin accounts (Google sign-in; optional password fallback)';
 
     public function handle(): int
     {
@@ -40,19 +42,26 @@ class CreateAdmin extends Command
         }
 
         $max = config('wedding.admin.max_accounts');
-        if (User::count() >= $max) {
+        // The local-only test account (APP_ENV=local) does not take one of the three real slots.
+        $devEmail = DevLoginController::available() ? strtolower((string) config('wedding.dev_login.email')) : null;
+        $isDevAccount = $devEmail !== null && $data['email'] === $devEmail;
+        if (! $isDevAccount && User::when($devEmail, fn ($q) => $q->where('email', '!=', $devEmail))->count() >= $max) {
             $this->error("Batas {$max} akun admin sudah tercapai.");
 
             return self::FAILURE;
         }
 
-        $password = Str::password(24);
-        $user = User::forceCreate([...$data, 'password' => $password, 'must_change_password' => true]);
-        Audit::record('admin.account_created', null, $user, ['role' => $data['role'], 'via' => 'cli']);
+        $withPassword = (bool) $this->option('with-password');
+        $password = $withPassword ? Str::password(24) : null;
+        $user = User::forceCreate([...$data, 'password' => $password, 'must_change_password' => $withPassword]);
+        Audit::record('admin.account_created', null, $user, ['role' => $data['role'], 'via' => 'cli', 'password_fallback' => $withPassword]);
 
-        $this->info("Akun admin {$user->email} ({$user->role}) dibuat.");
-        $this->line('Kata sandi sementara (hanya ditampilkan sekali): '.$password);
-        $this->warn('Serahkan lewat saluran aman. Saat login pertama, admin wajib mengganti kata sandi lalu mengaktifkan 2FA.');
+        $this->info("Akun admin {$user->email} ({$user->role}) masuk whitelist.");
+        $this->line('Login: "Masuk dengan Google" memakai akun Google dengan email ini (email harus terverifikasi di Google).');
+        if ($password !== null) {
+            $this->line('Kata sandi sementara cadangan (hanya ditampilkan sekali): '.$password);
+            $this->warn('Serahkan lewat saluran aman. Login dengan kata sandi mewajibkan ganti kata sandi lalu 2FA.');
+        }
 
         return self::SUCCESS;
     }

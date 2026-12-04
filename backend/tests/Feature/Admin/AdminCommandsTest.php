@@ -13,9 +13,9 @@ class AdminCommandsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_admin_create_issues_a_random_one_time_password_hashed_with_argon2id(): void
+    public function test_admin_create_with_password_fallback_issues_a_one_time_argon2id_password(): void
     {
-        $exit = Artisan::call('admin:create', ['email' => 'Rifqi@Example.TEST', '--name' => 'Rifqi', '--role' => 'owner']);
+        $exit = Artisan::call('admin:create', ['email' => 'Rifqi@Example.TEST', '--name' => 'Rifqi', '--role' => 'owner', '--with-password' => true]);
         $output = Artisan::output();
 
         $this->assertSame(0, $exit);

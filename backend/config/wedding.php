@@ -9,6 +9,14 @@ return [
     // Comma-separated IPs/CIDRs allowed to set X-Forwarded-*; empty = trust none.
     'trusted_proxies' => env('TRUSTED_PROXIES', ''),
 
+    // Local-only one-click login for a development test account (no TOTP). Can never be enabled outside
+    // APP_ENV=local; production refuses to boot when WEDDING_DEV_LOGIN is set (EnvironmentGuard).
+    'dev_login' => [
+        'enabled' => env('APP_ENV') === 'local' && filter_var(env('WEDDING_DEV_LOGIN', false), FILTER_VALIDATE_BOOL),
+        'requested' => filter_var(env('WEDDING_DEV_LOGIN', false), FILTER_VALIDATE_BOOL),
+        'email' => env('WEDDING_DEV_LOGIN_EMAIL'),
+    ],
+
     'admin' => [
         // Product decision: three admin accounts (Rifqi, Nadzhifah, developer).
         'max_accounts' => 3,

@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Http\Controllers\Auth\DevLoginController;
+use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Models\User;
 use App\Support\Audit;
 use Illuminate\Auth\Events\Failed;
@@ -38,11 +40,17 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
             'status' => $request->session()->get('status'),
+            'googleEnabled' => GoogleAuthController::configured(),
+            'devLogin' => DevLoginController::available() ? (string) config('wedding.dev_login.email') : null,
         ]));
 
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));
 
-        Fortify::confirmPasswordView(fn () => Inertia::render('auth/confirm-password'));
+        Fortify::confirmPasswordView(fn (Request $request) => Inertia::render('auth/confirm-password', [
+            'hasPassword' => $request->user()?->hasPassword() ?? false,
+            'googleLinked' => GoogleAuthController::configured() && $request->user()?->google_sub !== null,
+            'devConfirm' => DevLoginController::isDevAccount($request->user()),
+        ]));
     }
 
     /**
@@ -57,6 +65,8 @@ class FortifyServiceProvider extends ServiceProvider
 
             return back()->withErrors([$field => "Terlalu banyak percobaan. Coba lagi dalam {$seconds} detik."])->withHeaders($headers);
         };
+
+        RateLimiter::for('google-login', fn (Request $request) => Limit::perMinute(10)->by('google|'.$request->ip()));
 
         // Per password-verified user: TOTP and recovery codes share this limiter.
         RateLimiter::for('two-factor', fn (Request $request) => Limit::perMinute(5)
@@ -81,9 +91,11 @@ class FortifyServiceProvider extends ServiceProvider
             }
             $event->user->forceFill(['last_login_at' => now()])->save();
             $now = now()->getTimestamp();
-            // Password was just verified, so password confirmation starts fresh too.
-            session()->put(['admin.auth_started_at' => $now, 'admin.last_seen_at' => $now, 'auth.password_confirmed_at' => $now]);
-            Audit::record('admin.login', $event->user);
+            // google | dev | password. Only password sessions must also pass TOTP (EnsureAdminSecurity).
+            $method = session()->pull('admin.login_via', 'password');
+            // The sign-in itself just proved control of the account, so the re-auth window starts fresh.
+            session()->put(['admin.auth_started_at' => $now, 'admin.last_seen_at' => $now, 'auth.password_confirmed_at' => $now, 'admin.auth_method' => $method]);
+            Audit::record('admin.login', $event->user, null, ['method' => $method]);
         });
 
         Event::listen(fn (Logout $event) => $event->user instanceof User ? Audit::record('admin.logout', $event->user) : null);

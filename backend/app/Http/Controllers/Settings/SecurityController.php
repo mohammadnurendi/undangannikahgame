@@ -27,6 +27,9 @@ class SecurityController extends Controller
             'canManageTwoFactor' => Features::canManageTwoFactorAuthentication(),
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
             'mustChangePassword' => $request->user()->must_change_password,
+            'authMethod' => $request->session()->get('admin.auth_method', 'password'),
+            'hasPassword' => $request->user()->hasPassword(),
+            'googleEmail' => $request->user()->google_sub !== null ? $request->user()->google_email : null,
         ];
 
         if (Features::canManageTwoFactorAuthentication()) {

@@ -27,9 +27,10 @@ test('first login: forced password change, mandatory 2FA enrolment, re-login wit
 
     await page.request.post('/admin/logout', { headers: { 'X-XSRF-TOKEN': decodeURIComponent((await page.context().cookies()).find((c) => c.name === 'XSRF-TOKEN')!.value) } });
     await page.goto('/admin/login');
+    await page.getByText('Masuk dengan kata sandi + 2FA (cadangan)').click();
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Kata sandi', { exact: true }).fill(newPassword);
-    await page.getByRole('button', { name: 'Masuk' }).click();
+    await page.getByRole('button', { name: 'Masuk', exact: true }).click();
     await expect(page).toHaveURL(/two-factor-challenge$/);
     await shot('02-2fa-challenge');
     await page.keyboard.type(await freshTotp(secret, usedCodes));

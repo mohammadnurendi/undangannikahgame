@@ -12,8 +12,9 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Gate for every dashboard route:
  *  - idle and absolute session lifetime (Laravel alone has no absolute lifetime),
- *  - forced password change after bootstrap/reset,
- *  - confirmed TOTP 2FA before any dashboard data is reachable.
+ *  - for sessions that signed in with a password: forced password change after bootstrap/reset and
+ *    confirmed TOTP before any dashboard data is reachable. Google sign-in (whitelisted, verified
+ *    account) and the local-only dev login do not require TOTP (owner decision, Phase 2.1).
  * Only the security settings page stays reachable while a requirement is pending.
  */
 class EnsureAdminSecurity
@@ -43,7 +44,8 @@ class EnsureAdminSecurity
         if ($request->routeIs(...self::SETUP_ROUTES)) {
             return $next($request);
         }
-        if ($user->must_change_password || ! $user->hasEnabledTwoFactorAuthentication()) {
+        $viaPassword = $session->get('admin.auth_method', 'password') === 'password';
+        if ($viaPassword && ($user->must_change_password || ! $user->hasEnabledTwoFactorAuthentication())) {
             return redirect()->route('security.edit');
         }
 

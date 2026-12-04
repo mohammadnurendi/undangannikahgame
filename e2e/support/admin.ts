@@ -16,7 +16,7 @@ export function artisan(...args: string[]): string {
 export function issueOneTimePassword(email: string, name: string): string {
     let out: string;
     try {
-        out = artisan('admin:create', email, `--name=${name}`, '--role=developer');
+        out = artisan('admin:create', email, `--name=${name}`, '--role=developer', '--with-password');
     } catch {
         artisan('admin:reset-2fa', email, '--force');
         out = artisan('admin:reset-password', email, '--force');
@@ -29,12 +29,20 @@ export function issueOneTimePassword(email: string, name: string): string {
     return match[1];
 }
 
+/** Local-only test account login (APP_ENV=local, WEDDING_DEV_LOGIN=true, account created with admin:create). */
+export async function devLogin(page: Page): Promise<void> {
+    await page.goto('/admin/login');
+    await page.getByRole('button', { name: /Masuk sebagai akun testing/ }).click();
+    await expect(page.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible();
+}
+
 /** Real first login: forced password change + TOTP enrolment. Returns the TOTP secret for re-login. */
 export async function firstLogin(page: Page, email: string, oneTime: string, newPassword: string, used: Set<string>): Promise<string> {
     await page.goto('/admin/login');
+    await page.getByText('Masuk dengan kata sandi + 2FA (cadangan)').click();
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Kata sandi', { exact: true }).fill(oneTime);
-    await page.getByRole('button', { name: 'Masuk' }).click();
+    await page.getByRole('button', { name: 'Masuk', exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/settings\/security$/);
 
     await page.getByLabel('Kata sandi saat ini').fill(oneTime);

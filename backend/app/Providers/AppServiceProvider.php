@@ -43,6 +43,9 @@ class AppServiceProvider extends ServiceProvider
             'session.encrypt' => config('session.encrypt'),
             'hashing.driver' => config('hashing.driver'),
             'database.password' => config('database.connections.'.config('database.default').'.password'),
+            'wedding.dev_login.requested' => config('wedding.dev_login.requested'),
+            'services.google.client_id' => (string) config('services.google.client_id'),
+            'services.google.redirect' => config('services.google.redirect'),
         ]);
 
         if ($problems !== []) {
