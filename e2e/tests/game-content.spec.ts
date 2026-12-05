@@ -45,10 +45,14 @@ async function saveDraft(page: Page): Promise<void> {
 }
 
 /** Waits for the specific version in the history (a toast from an earlier publish may still be on screen). */
-async function publish(page: Page, version: number): Promise<void> {
+async function publish(page: Page, version?: number): Promise<void> {
     await page.getByRole('button', { name: 'Publikasikan' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Publikasikan' }).click();
-    await expect(page.getByText(`Versi ${version} · tampil`)).toBeVisible();
+    const dialog = page.getByRole('dialog');
+    // The draft's number comes from the confirmation dialog: local dev data may already hold older revisions.
+    const draft = Number((/Draf versi (\d+)/.exec((await dialog.textContent()) ?? '') ?? [])[1]);
+    if (version !== undefined && process.env.CI) expect(draft).toBe(version);
+    await dialog.getByRole('button', { name: 'Publikasikan' }).click();
+    await expect(page.getByText(`Versi ${draft} · tampil`)).toBeVisible({ timeout: 10_000 });
 }
 
 test('draf → pratinjau di game → publikasi → rollback', async ({ page, browser }, info) => {

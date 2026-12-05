@@ -1,5 +1,12 @@
 # Development status
 
+## 2026-12-05 · Finalisasi media Phase 6.1: galeri (16 foto + video), dua backsound, SFX klik · menunggu review owner
+- Paket media owner diimpor ke **draf** CMS lokal (`content:import-media`): Galeri 16 foto (urutan & alt dari manifest) + video prewedding + poster; Audio Musik 1 & Musik 2. **Belum dipublikasikan**: owner meninjau lewat "Pratinjau di game" lalu Publikasikan. Media tidak masuk git (`/media-final*/` di .gitignore). Detail, ukuran & cara pindah ke staging/production: `MEDIA-REPORT.md`.
+- Unduhan awal sebelum suara diizinkan: 1.413.850 B / 41 request (PASS ≤1,5 MB). Musik, foto dan video dimuat sesuai kebutuhan.
+- Kedua lagu rekaman komersial: hanya untuk review lokal; lisensi wajib diurus owner sebelum publikasi internet.
+- Test: PHPUnit ContentMediaTest 4/4 + ContentTest PASS; Larastan PASS; Playwright game-media 3/3, game-size, content-desktop 2/2 PASS.
+- Phase 7 belum dimulai.
+
 ## 2026-12-05 · Login Google lokal berhasil · branding dashboard "Yadul & Nazhifa"
 - OAuth Google lokal dikonfigurasi owner di `.env` (Client ID/secret terisi; nilai tidak dicetak). Akun developer login dengan Google: `google_sub` tertaut (audit `admin.google_linked`), peran `developer`, sesi aktif tersimpan di database. Akun owner (pengantin) tetap di whitelist, tertaut otomatis saat login Google pertama. Slot pengantin kedua belum aktif.
 - Nickname yang berlaku: **Nazhifa** di semua tempat (keputusan owner). Dashboard (logo sidebar, halaman login) dikoreksi dari "Rifqi & Nadzhifah" ke "Yadul & Nazhifa"; label pembicara sambutan sudah "Yadul", "Nazhifa", "Yadul & Nazhifa". TypeScript + build dashboard PASS.

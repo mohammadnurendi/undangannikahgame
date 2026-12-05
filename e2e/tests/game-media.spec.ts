@@ -1,0 +1,133 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { newGuest, openStation, skipFilm, tinker, waitForPlay, watchErrors } from '../support/game';
+
+// Phase 6.1 media: two background tracks by stage, gallery video holding the music, click SFX.
+// Published content is intercepted with synthetic WAV media, so no private/copyrighted file is needed.
+
+function wav(seconds: number, hz: number): Buffer {
+    const rate = 8000, n = rate * seconds, data = Buffer.alloc(n * 2);
+    for (let i = 0; i < n; i++) data.writeInt16LE(Math.round(Math.sin((2 * Math.PI * hz * i) / rate) * 3000), i * 2);
+    const head = Buffer.alloc(44);
+    head.write('RIFF', 0); head.writeUInt32LE(36 + data.length, 4); head.write('WAVEfmt ', 8);
+    head.writeUInt32LE(16, 16); head.writeUInt16LE(1, 20); head.writeUInt16LE(1, 22);
+    head.writeUInt32LE(rate, 24); head.writeUInt32LE(rate * 2, 28); head.writeUInt16LE(2, 32); head.writeUInt16LE(16, 34);
+    head.write('data', 36); head.writeUInt32LE(data.length, 40);
+    return Buffer.concat([head, data]);
+}
+
+type MusicState = { track: 'intro' | 'game' | null; playing: boolean; muted: boolean; held: boolean; synth: boolean; lastSfx: number };
+const music = (page: Page) => page.evaluate(() => (window as unknown as { WeddingMusic: { state(): MusicState } }).WeddingMusic.state());
+// Number of <audio> BGM elements actually playing right now (must never exceed 1).
+const playingBgm = (page: Page) => page.evaluate(() => ((window as unknown as { __bgm: HTMLAudioElement[] }).__bgm || []).filter((a) => !a.paused).length);
+
+async function withMedia(page: Page): Promise<string[]> {
+    const fetched: string[] = [];
+    const sounds: Record<string, Buffer> = { 'one.wav': wav(6, 440), 'two.wav': wav(6, 660), 'video.wav': wav(4, 520) };
+    await page.route('**/e2e-media/*', (route) => {
+        const name = new URL(route.request().url()).pathname.split('/').pop() ?? '';
+        fetched.push(name);
+        return sounds[name] ? route.fulfill({ body: sounds[name], contentType: 'audio/wav' }) : route.fulfill({ status: 404 });
+    });
+    await page.route('**/api/v1/content/published.js', (route) =>
+        route.fulfill({
+            contentType: 'text/javascript',
+            body: `window.WEDDING_CONTENT=${JSON.stringify({
+                preview: false,
+                music: { src: '/e2e-media/one.wav', gameSrc: '/e2e-media/two.wav' },
+                gallery: [],
+                galleryVideo: { src: '/e2e-media/video.wav', poster: null, caption: 'Video uji E2E' },
+            })};`,
+        }),
+    );
+    await page.addInitScript(() => {
+        const Native = window.Audio;
+        const list: HTMLAudioElement[] = ((window as unknown as { __bgm: HTMLAudioElement[] }).__bgm = []);
+        window.Audio = function (src?: string) { const a = new Native(src); list.push(a); return a; } as unknown as typeof Audio;
+    });
+    return fetched;
+}
+
+test('dua musik latar: track 1 sampai sambutan, track 2 di game, tanpa tumpang tindih; video menahan musik', async ({ page }) => {
+    const errors = watchErrors(page);
+    const fetched = await withMedia(page);
+
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    expect(fetched, 'tanpa izin suara tidak ada musik yang diunduh').toEqual([]);
+
+    await skipFilm(page); // ketukan pertama = izin suara
+    await expect.poll(() => music(page)).toMatchObject({ track: 'intro', playing: true, synth: false });
+    expect(fetched).not.toContain('two.wav');
+
+    const name = `Uji E2E Musik ${Date.now() % 100000}`;
+    await newGuest(page, name);
+    await expect.poll(() => music(page)).toMatchObject({ track: 'game', playing: true, synth: false });
+    await expect.poll(() => playingBgm(page)).toBe(1);
+    expect(fetched.filter((name) => name === 'two.wav').length).toBeGreaterThan(0);
+
+    // Mute/unmute: track sama, dilanjutkan dari posisinya (tidak restart).
+    await page.locator('.js-sound-toggle:visible').first().click();
+    await expect.poll(() => music(page)).toMatchObject({ muted: true, playing: false });
+    const at = await page.evaluate(() => (window as unknown as { __bgm: HTMLAudioElement[] }).__bgm.at(-1)!.currentTime);
+    await page.locator('.js-sound-toggle:visible').first().click();
+    await expect.poll(() => music(page)).toMatchObject({ muted: false, track: 'game', playing: true });
+    expect(await page.evaluate(() => (window as unknown as { __bgm: HTMLAudioElement[] }).__bgm.at(-1)!.currentTime)).toBeGreaterThanOrEqual(at);
+
+    // Galeri: video tidak diunduh sebelum Play; saat diputar musik ditahan, sesudahnya lanjut.
+    // Pengunjung kembali yang langsung melanjutkan: track 2 dimulai saat masuk game (Galeri = pos 02).
+    tinker(`DB::table('guest_profiles')->where('display_name', '${name}')->update(['stations_visited' => 1]);`);
+    await page.reload();
+    await skipFilm(page);
+    await expect.poll(() => music(page)).toMatchObject({ track: 'intro', playing: true });
+    await page.click('#continue-button');
+    await waitForPlay(page);
+    await expect.poll(() => music(page)).toMatchObject({ track: 'game', playing: true });
+    await expect.poll(() => playingBgm(page)).toBe(1);
+    await openStation(page, 'gallery');
+    const video = page.locator('#station-dialog video.gallery-video');
+    await expect(video).toHaveAttribute('preload', 'none');
+    expect(fetched).not.toContain('video.wav');
+    await video.evaluate((v: HTMLVideoElement) => v.play());
+    await expect.poll(() => music(page)).toMatchObject({ held: true });
+    await expect.poll(() => playingBgm(page)).toBe(0);
+    await video.evaluate((v: HTMLVideoElement) => v.pause());
+    await expect.poll(() => music(page)).toMatchObject({ held: false, track: 'game', playing: true });
+    // Menutup dialog saat video berputar juga melepas tahanan musik.
+    await video.evaluate((v: HTMLVideoElement) => v.play());
+    await expect.poll(() => music(page)).toMatchObject({ held: true });
+    await page.click('#dialog-close');
+    await expect.poll(() => music(page)).toMatchObject({ held: false, playing: true });
+    await expect.poll(() => playingBgm(page)).toBe(1);
+
+    // Tahap sambutan (dipakai juga oleh "Putar ulang sambutan"): track 1, lalu kembali ke track 2 saat masuk game.
+    await page.evaluate(() => (window as unknown as { WeddingMusic: { setMood(m: string): void } }).WeddingMusic.setMood('sambutan'));
+    await expect.poll(() => music(page)).toMatchObject({ track: 'intro', playing: true });
+    await page.evaluate(() => (window as unknown as { WeddingMusic: { setMood(m: string): void } }).WeddingMusic.setMood('game'));
+    await expect.poll(() => music(page)).toMatchObject({ track: 'game', playing: true });
+    await expect.poll(() => playingBgm(page)).toBe(1);
+    expect(errors).toEqual([]);
+});
+
+test('berkas musik gagal dimuat: gamelan bawaan menggantikan, game tetap jalan', async ({ page }) => {
+    await page.route('**/api/v1/content/published.js', (route) =>
+        route.fulfill({ contentType: 'text/javascript', body: 'window.WEDDING_CONTENT={"preview":false,"music":{"src":"/e2e-media/hilang.mp3","gameSrc":""}};' }),
+    );
+    await page.route('**/e2e-media/*', (route) => route.fulfill({ status: 404 }));
+    await page.goto('/');
+    await skipFilm(page);
+    await expect.poll(() => music(page)).toMatchObject({ track: null, synth: true });
+    await expect(page.locator('#welcome-screen')).toBeVisible();
+});
+
+test('klik tombol membunyikan efek suara klik', async ({ page }) => {
+    await page.goto('/');
+    await skipFilm(page);
+    const last = async () => (await music(page)).lastSfx;
+    await page.waitForTimeout(300);
+    const before = await last();
+    await page.locator('#guest-name').click();
+    expect(await last(), 'kolom teks tidak berbunyi').toBe(before);
+    await page.locator('.avatar-option').nth(1).click();
+    await expect.poll(last).toBeGreaterThan(before);
+});
