@@ -203,5 +203,29 @@
 }
 
 /* Wajah foto (Phase 6.1): stiker utuh dengan lis putih, tidak dicerminkan */
+.talk-portrait { position: relative; }
 .talk-box.is-photo .talk-portrait img { object-fit: contain; transform: none; }
 .talk-box.is-photo.is-bride.is-talking .talk-portrait img { animation-name: talk-bob; }
+.talk-portrait-2 { display: none; }
+/* Bersama: dua wajah berdampingan */
+.talk-box.is-both .talk-portrait { width: 150px; background: radial-gradient(circle at 50% 35%, #fff3cf, #e7c06a); }
+.talk-box.is-both .talk-portrait img { position: absolute; top: 6%; width: 62%; height: 88%; }
+.talk-box.is-both .talk-portrait img:first-child { left: -2%; }
+.talk-box.is-both .talk-portrait-2 { display: block; right: -2%; }
+/* Gestur ringan per kalimat (pembicara) */
+.talk-box.g-hop.is-talking .talk-portrait { animation: g-hop .5s ease-out 2; }
+.talk-box.g-nod.is-talking .talk-portrait { animation: g-nod .6s ease-in-out 2; }
+.talk-box.g-tilt.is-talking .talk-portrait { animation: g-tilt .9s ease-in-out 1; }
+.talk-box.g-shake.is-talking .talk-portrait { animation: g-shake .4s ease-in-out 2; }
+.talk-box.is-knock { animation: knock .36s ease-in-out 2; }
+@keyframes g-hop { 40% { transform: translateY(-12px); } }
+@keyframes g-nod { 50% { transform: translateY(4px) rotate(2deg); } }
+@keyframes g-tilt { 30% { transform: rotate(-7deg); } 70% { transform: rotate(5deg); } }
+@keyframes g-shake { 25% { transform: translateX(-4px) rotate(-3deg); } 75% { transform: translateX(4px) rotate(3deg); } }
+@keyframes knock { 30% { margin-left: -4px; } 60% { margin-left: 4px; } }
+#intro-fast.is-on { background: linear-gradient(180deg, #ffe08a, var(--gold)); color: #4a2a0c; }
+.intro-replay { position: absolute; left: 50%; bottom: calc(var(--bar, 56px) + 24px); transform: translateX(-50%); }
+@media (max-width: 600px) { .talk-box.is-both .talk-portrait { width: 100px; } }
+@media (prefers-reduced-motion: reduce) {
+  .talk-box .talk-portrait, .talk-box.is-knock { animation: none !important; }
+}

@@ -44,10 +44,11 @@ async function saveDraft(page: Page): Promise<void> {
     await expect(page.getByText('Draf disimpan. Belum tampil ke tamu sampai dipublikasikan.')).toBeVisible();
 }
 
-async function publish(page: Page): Promise<void> {
+/** Waits for the specific version in the history (a toast from an earlier publish may still be on screen). */
+async function publish(page: Page, version: number): Promise<void> {
     await page.getByRole('button', { name: 'Publikasikan' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Publikasikan' }).click();
-    await expect(page.getByText(/dipublikasikan dan tampil ke tamu/)).toBeVisible();
+    await expect(page.getByText(`Versi ${version} · tampil`)).toBeVisible();
 }
 
 test('draf → pratinjau di game → publikasi → rollback', async ({ page, browser }, info) => {
@@ -75,7 +76,7 @@ test('draf → pratinjau di game → publikasi → rollback', async ({ page, bro
     await expect(station(preview, 'rsvp')).toHaveText(/Buku Tamu$/);
     await preview.close();
 
-    await publish(page);
+    await publish(page, 1);
     await guest.reload();
     await skipFilm(guest);
     await expect(station(guest, 'rsvp')).toHaveText(/Buku Tamu E2E$/);
@@ -84,7 +85,7 @@ test('draf → pratinjau di game → publikasi → rollback', async ({ page, bro
     // Second version, then roll back to the first.
     await field(page, 'f-stations.rsvp.title').fill('Buku Tamu E2E 2');
     await saveDraft(page);
-    await publish(page);
+    await publish(page, 2);
     await guest.reload();
     await skipFilm(guest);
     await expect(station(guest, 'rsvp')).toHaveText(/Buku Tamu E2E 2$/);
@@ -112,7 +113,7 @@ test('jadwal WIB dan foto galeri tampil di pos game setelah dipublikasikan', asy
     await field(page, 'f-venue.mapsUrl').fill('https://maps.app.goo.gl/uji');
     await field(page, 'f-venue.name').fill('Gedung Uji E2E');
     await saveDraft(page);
-    await publish(page);
+    await publish(page, 1);
 
     // Gallery: a real PNG made by ffmpeg in the dev container, uploaded through the editor.
     const png = execFileSync('docker', ['compose', 'exec', '-T', 'app', 'ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=pink:size=480x320', '-frames:v', '1', '-f', 'image2pipe', '-vcodec', 'png', '-'], {
@@ -124,7 +125,7 @@ test('jadwal WIB dan foto galeri tampil di pos game setelah dipublikasikan', asy
     await expect(page.getByText(/480×320 px/)).toBeVisible();
     await field(page, 'f-items-0-alt').fill('Foto uji E2E berwarna merah muda');
     await saveDraft(page);
-    await publish(page);
+    await publish(page, 1);
     await shot(page, info, '53-editor-galeri');
 
     const guest = await guestPage(browser, info);

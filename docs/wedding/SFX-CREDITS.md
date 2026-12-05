@@ -10,6 +10,8 @@ Semua efek suara Phase 6.1 **disintesis sendiri** di browser dengan Web Audio, m
 | `nervous` | Film: salah tingkah | Tiga kendang "dong" makin cepat + peking kecil | Proyek ini | `musik.js` | Bagian dari proyek | Tidak perlu | 0 KB |
 | `romance` | Film: hati muncul | Bonang lembut turun + peking | Proyek ini | `musik.js` | Bagian dari proyek | Tidak perlu | 0 KB |
 | `salam` | Game: salaman di pelaminan | Kenong + dua saron lembut | Proyek ini | `musik.js` | Bagian dari proyek | Tidak perlu | 0 KB |
+| `type` | Sambutan: teks diketik (tiap ±3 huruf) | Klik segitiga sangat pelan 1,5–1,9 kHz | Proyek ini | `musik.js` | Bagian dari proyek | Tidak perlu | 0 KB |
+| `knock` | Sambutan: "Knock, knock!" | Empat kendang "tak" (tok-tok … tok-tok) | Proyek ini | `musik.js` | Bagian dari proyek | Tidak perlu | 0 KB |
 | `celebrate` (sudah ada) | Pasangan bereaksi saat salaman; pengantin duduk di film | Gong + bonang | Proyek ini | `musik.js` | Bagian dari proyek | Tidak perlu | 0 KB |
 
-Perilaku: lewat bus `sfx` mixer yang sama dengan musik, jadi ikut tombol Suara (mute), volume, dan izin audio browser (tidak berbunyi sebelum sentuhan pertama). Diam saat AudioContext ditahan (perekaman kenangan memanggil `hold()`). Tidak ada efek mengejek ibadah, ta'aruf, atau doa: cue doa memakai nada lembut. Backsound final dan VN sambutan **belum** dipilih (menunggu owner).
+Perilaku: lewat bus `sfx` mixer yang sama dengan musik, jadi ikut tombol Suara (mute), volume, dan izin audio browser (tidak berbunyi sebelum sentuhan pertama). Diam saat AudioContext ditahan (perekaman kenangan memanggil `hold()`). Tidak ada efek mengejek ibadah, ta'aruf, atau doa: cue doa memakai nada lembut. Backsound final belum dipilih (menunggu owner). Sambutan versi ini sengaja **tanpa** VN/voice over (keputusan owner).

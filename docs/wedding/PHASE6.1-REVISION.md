@@ -23,6 +23,21 @@ Gaya lucu, hangat, romantis tanpa melebih-lebihkan kejadian nyata. Jangan sebut 
 
 Teks narasi singkat, natural, lucu lewat visual, jangan menambah tanggal/kejadian/dialog faktual yang belum diberikan. Pertahankan skippable autoplay dan alur masuk game. Sesuaikan schema CMS/version/fallback jika jumlah bab berubah; jangan menghapus draf/versi lama. Durasi mengikuti pacing engine; jangan memaksakan panjang jika tidak diperlukan. Sambutan: gunakan sementara alur/teks/audio lama yang aman dengan nama benar; final VN dan timing menunggu owner. Jangan generate voice baru.
 
+## 2a. Revisi owner — Sambutan pengantin (menggantikan catatan sambutan di bagian 2)
+Sambutan sebelum masuk game **tidak memakai VN atau voice over** (juga tidak memakai suara sintetis browser). Gunakan dialog animasi: teks typewriter, suara ketik halus, gestur tubuh ringan, dan aset wajah ekspresif. Karakter yang tidak berbicara tetap bereaksi natural (wajahnya di pelaminan ikut berubah).
+
+Urutan dialog:
+1. Bersama: "Surprise! It's our special day!"
+2. Rahma: "Terima kasih sudah membuka undangan ini."
+3. Yadul: "Knock, knock!"
+4. Rahma: "Who's there?"
+5. Bersama: "Dua orang yang sedang berbahagia dan ingin berbagi kabar baik!"
+6. Yadul: "Kami sedang mempersiapkan satu hari penuh makna, cerita, dan kebahagiaan."
+7. Rahma: "Semoga kalian bisa merasakan antusiasmenya yaaa!"
+8. Bersama: "Your presence means a lot to us!"
+
+Sesuaikan ekspresi, gestur, jeda komedi (sebelum "Who's there?"), efek ketukan pintu, hati, dan confetti. Kontrol: lewati, percepat teks, lanjutkan dialog (ketuk/Enter), dan ulangi (di akhir sambutan dan "Putar ulang sambutan" di layar judul). Pertahankan pengaturan mute dan alur game. Teks tetap bisa diedit lewat CMS (8 kalimat, pembicara tetap). Dukungan upload audio per kalimat di CMS dipertahankan, tetapi audio sambutan **tidak diputar** di versi ini.
+
 ## 3. Pelaminan
 Tambahkan tombol/tap `Salaman & Ucapkan Doa` yang dapat diulang. Player mendekati pasangan, lakukan gestur salam sopan (tangan mengatup/salam dari jarak wajar jika aset tidak mendukung kontak tangan), pasangan bereaksi bahagia, tampilkan doa, lalu respons terima kasih. Animasi ringan dan lokal saja; tidak membuat record RSVP, hadiah, ucapan, atau kuota baru. Jangan memaksa salaman untuk menyelesaikan perjalanan. Debounce tap selama animasi, boleh ulang setelah selesai, pastikan skip/tutup aman. Hormati tema pernikahan dan interaksi player perempuan/laki-laki; tidak perlu kontak fisik lintas gender.
 

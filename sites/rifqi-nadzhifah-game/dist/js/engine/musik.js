@@ -312,6 +312,8 @@
     else if (kind === 'notif') { tone(ctx, d, t, 1046.5, 'sine', 0.11, 0.003, 0.18); tone(ctx, d, t + 0.12, 1568, 'sine', 0.09, 0.003, 0.26); }
     else if (kind === 'nervous') { [0, 0.17, 0.3].forEach((dt, n) => INST.kendang(ctx, d, t + dt, 'dong', 0.42 + n * 0.06)); INST.peking(ctx, d, t + 0.46, 15, 0.25); }
     else if (kind === 'romance') { [12, 10, 9].forEach((i, n) => INST.bonang(ctx, d, t + n * 0.18, i, 0.35)); INST.peking(ctx, d, t + 0.6, 14, 0.3); }
+    else if (kind === 'type') { tone(ctx, d, t, 1500 + Math.random() * 400, 'triangle', 0.012, 0.001, 0.035); }
+    else if (kind === 'knock') { [0, 0.2, 0.55, 0.75].forEach(dt => INST.kendang(ctx, d, t + dt, 'tak', 0.6)); }
     else if (kind === 'salam') { INST.kenong(ctx, d, t, 9, 0.38); INST.saron(ctx, d, t + 0.22, 10, 0.4); INST.saron(ctx, d, t + 0.44, 12, 0.4); }
   }
 

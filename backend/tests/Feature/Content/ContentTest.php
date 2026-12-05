@@ -265,9 +265,8 @@ class ContentTest extends TestCase
             $guard === null || $this->assertStringContainsString("guard: '{$guard}'", $stations);
         }
         $greeting = $read('js/data/sambutan.js');
-        foreach (ContentSchema::GREETING as [$speaker, $text, $audio]) {
-            $this->assertStringContainsString("speaker: '{$speaker}', audio: '{$audio}'", $greeting);
-            $this->assertStringContainsString($text, $greeting);
+        foreach (ContentSchema::GREETING as [$speaker, $text]) {
+            $this->assertStringContainsString("speaker: '{$speaker}', text: '{$text}'", $greeting);
         }
         $engine = $read('js/engine/game.js');
         foreach (ContentSchema::NPC_LINES as $line) {

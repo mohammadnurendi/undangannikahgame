@@ -1,24 +1,19 @@
-// Naskah sambutan pengantin yang diputar sebelum tamu masuk ke game.
-// Rekaman final Yadul & Rahma menyusul (Phase 6.1: VN ditunda). Kalimat 3 tanpa audio karena rekaman lama
-// menyebut nama lama. Ganti berkas suara di audio/sambutan/ dengan rekaman asli
-// (nama berkas sama, format mp3). Teks di sini tampil sebagai subtitle.
-// {nama} diganti otomatis dengan nama tamu.
+// Naskah sambutan pengantin sebelum tamu masuk ke game (Phase 6.1, revisi owner): tanpa VN/voice over.
+// Dialog animasi: teks diketik, suara ketik halus, wajah ekspresif & gestur (lihat pemutar-sambutan.js).
+// speaker: 'groom' (Yadul), 'bride' (Rahma) atau 'both' (bersama). {nama} diganti nama tamu.
+// Teks boleh diubah di dashboard (Konten Undangan → Audio & Sambutan); urutan 8 kalimat tetap.
 (function () {
   'use strict';
   window.WEDDING_GREETING = {
     lines: [
-      { speaker: 'groom', audio: 'audio/sambutan/01-rifqi.mp3',
-        text: 'Assalamu’alaikum warahmatullahi wabarakatuh.' },
-      { speaker: 'bride', audio: 'audio/sambutan/02-nadzhifah.mp3',
-        text: 'Halo, {nama}! Terima kasih sudah mampir ke undangan kecil kami.' },
-      { speaker: 'groom', audio: '',
-        text: 'Dengan memohon rahmat dan ridha Allah, kami, Yadul dan Rahma, akan melangsungkan pernikahan.' },
-      { speaker: 'bride', audio: 'audio/sambutan/04-nadzhifah.mp3',
-        text: 'Kehadiran dan doa restumu adalah hadiah paling indah untuk kami berdua.' },
-      { speaker: 'groom', audio: 'audio/sambutan/05-rifqi.mp3',
-        text: 'Sebelum bertemu kami, jalan-jalan dulu di taman ini, ya. Ada enam pos yang menunggumu.' },
-      { speaker: 'bride', audio: 'audio/sambutan/06-nadzhifah.mp3',
-        text: 'Kami tunggu di pelaminan, di ujung jalan. Sampai jumpa di sana!' }
+      { speaker: 'both', text: 'Surprise! It’s our special day!' },
+      { speaker: 'bride', text: 'Terima kasih sudah membuka undangan ini.' },
+      { speaker: 'groom', text: 'Knock, knock!' },
+      { speaker: 'bride', text: 'Who’s there?' },
+      { speaker: 'both', text: 'Dua orang yang sedang berbahagia dan ingin berbagi kabar baik!' },
+      { speaker: 'groom', text: 'Kami sedang mempersiapkan satu hari penuh makna, cerita, dan kebahagiaan.' },
+      { speaker: 'bride', text: 'Semoga kalian bisa merasakan antusiasmenya yaaa!' },
+      { speaker: 'both', text: 'Your presence means a lot to us!' }
     ]
   };
 }());

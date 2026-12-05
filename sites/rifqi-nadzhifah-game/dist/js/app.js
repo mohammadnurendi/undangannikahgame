@@ -699,7 +699,13 @@
       element('div', { className: 'form-actions' }, [again])
     ]));
     if (!dialog.open) dialog.showModal();
-    window.requestAnimationFrame(() => { const close = document.getElementById('dialog-close'); if (close) close.focus({ preventScroll: true }); });
+    // showModal memfokuskan tombol di bawah dan menggulir isi; doa harus terbaca dari atas (Arab dulu).
+    window.requestAnimationFrame(() => {
+      const close = document.getElementById('dialog-close');
+      if (close) close.focus({ preventScroll: true });
+      const body = dialogContent.closest('.dialog-body') || dialogContent;
+      body.scrollTop = 0;
+    });
   }
 
   function coupleNames(joiner) {

@@ -500,7 +500,7 @@
       c.drawImage(coupleImage, (frame % 2) * fw * k, Math.floor(frame / 2) * fh * k, fw * k, fh * k, -fw * sc / 2, -46 - 465 * sc + bob, fw * sc, fh * sc);
       if (FACES) FACES.onCouple(c, -fw * sc / 2, -46 - 465 * sc + bob, fw * sc, fh * sc);
       if (S.mode === 'cutscene' && S.speaker) {
-        const sx = (S.speaker === 'groom' ? -0.17 : 0.17) * fw * sc;
+        const sx = (S.speaker === 'both' ? 0 : S.speaker === 'groom' ? -0.17 : 0.17) * fw * sc;
         const hy = -46 - 465 * sc + fh * sc * 0.32;
         const pulse = 0.75 + Math.sin(S.t * 5) * 0.12;
         glow(sx, hy + 30, 150, 'warm', 0.32 * pulse);
@@ -1109,7 +1109,7 @@
       S.hearts = (S.hearts || 0) - dt;
       if (S.speaker && S.hearts <= 0 && st && !REDUCED) {
         S.hearts = 1.6;
-        hearts(st.x + (S.speaker === 'groom' ? -55 : 55), BASE - 210, 2);
+        hearts(st.x + (S.speaker === 'both' ? 0 : S.speaker === 'groom' ? -55 : 55), BASE - 210, S.speaker === 'both' ? 3 : 2);
       }
     } else if (S.mode === 'play') {
       updatePlayer(dt);
@@ -1663,7 +1663,14 @@
     if (S.mode === 'cutscene') enter(); else fadeTo(enter, '#160f20');
     return true;
   }
-  function setSpeaker(who) { S.speaker = who === 'groom' || who === 'bride' ? who : null; S.hearts = 0; }
+  function setSpeaker(who) { S.speaker = who === 'groom' || who === 'bride' || who === 'both' ? who : null; S.hearts = 0; }
+  // Efek sambutan di pelaminan: hati / konfeti (kembang api kecil). Tanpa efek bila gerak dikurangi.
+  function fx(kind) {
+    const st = coupleStation();
+    if (!st || REDUCED) return;
+    if (kind === 'hearts') hearts(st.x, BASE - 230, 8);
+    else if (kind === 'confetti') { firework(st.x - 220); firework(st.x + 220); }
+  }
 
   function init(options) {
     options = options || {};
@@ -1730,5 +1737,5 @@
   // Hentikan sementara gambar dunia (misalnya saat film intro diputar ulang di atasnya).
   function pause(on) { S.paused = !!on; }
 
-  window.WeddingGame = { init, attract, cutscene, setSpeaker, focusStation, pause, setProgress, salam, salamEnd };
+  window.WeddingGame = { init, attract, cutscene, setSpeaker, fx, focusStation, pause, setProgress, salam, salamEnd };
 }());

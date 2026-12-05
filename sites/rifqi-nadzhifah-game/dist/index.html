@@ -120,17 +120,19 @@
       <div class="cinema-bar cinema-bar--bottom"></div>
       <div class="intro-actions">
         <button class="chip-button sound-toggle js-sound-toggle" type="button" aria-pressed="true"><span class="sound-label">Suara</span><span class="sound-state">nyala</span></button>
+        <button id="intro-fast" class="chip-button" type="button" aria-pressed="false">Percepat</button>
         <button id="intro-skip" class="chip-button" type="button">Lewati</button>
       </div>
       <div id="talk-box" class="talk-box" role="group" aria-label="Ucapan pengantin">
-        <div class="talk-portrait"><img id="talk-portrait" src="img/portrait-groom.webp" alt="" width="128" height="128"></div>
+        <div class="talk-portrait"><img id="talk-portrait" src="img/portrait-groom.webp" alt="" width="128" height="128"><img id="talk-portrait-2" class="talk-portrait-2" alt="" width="128" height="128"></div>
         <div class="talk-main">
           <p class="talk-name"><span id="talk-name">Yadul</span><span class="talk-voice" aria-hidden="true"><i></i><i></i><i></i><i></i></span></p>
           <p id="talk-text" class="talk-text" aria-live="polite"></p>
-          <p class="talk-foot"><span id="talk-count">1 / 6</span><span id="talk-next" class="talk-next">Ketuk untuk lanjut</span></p>
+          <p class="talk-foot"><span id="talk-count">1 / 8</span><span id="talk-next" class="talk-next">Ketuk untuk lanjut</span></p>
         </div>
       </div>
       <button id="intro-enter" class="game-button game-button--gold intro-enter" type="button" hidden>Masuk ke taman</button>
+      <button id="intro-replay" class="chip-button intro-replay" type="button" hidden>Ulangi sambutan</button>
     </section>
 
     <!-- ===== Layar judul: buat karakter ===== -->

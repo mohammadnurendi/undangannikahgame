@@ -45,15 +45,19 @@ class ContentSchema
         'nadzhifah-dewasa' => ['kerudung' => '#8f7d7f', 'baju' => '#f2e7d4', 'rok' => '#8d6677'],
     ];
 
-    /** [speaker, default text, built-in audio file ('' = none)] */
+    /**
+     * Greeting (Phase 6.1 revision): animated dialogue without voice — [speaker, default text, built-in audio ('' = none)].
+     * Uploaded audio per line is still stored (feature kept) but this version of the game does not play it.
+     */
     public const GREETING = [
-        'l1' => ['groom', 'Assalamu’alaikum warahmatullahi wabarakatuh.', 'audio/sambutan/01-rifqi.mp3'],
-        'l2' => ['bride', 'Halo, {nama}! Terima kasih sudah mampir ke undangan kecil kami.', 'audio/sambutan/02-nadzhifah.mp3'],
-        // The old placeholder recording says the old names: no built-in audio for this line until the final VN.
-        'l3' => ['groom', 'Dengan memohon rahmat dan ridha Allah, kami, Yadul dan Rahma, akan melangsungkan pernikahan.', ''],
-        'l4' => ['bride', 'Kehadiran dan doa restumu adalah hadiah paling indah untuk kami berdua.', 'audio/sambutan/04-nadzhifah.mp3'],
-        'l5' => ['groom', 'Sebelum bertemu kami, jalan-jalan dulu di taman ini, ya. Ada enam pos yang menunggumu.', 'audio/sambutan/05-rifqi.mp3'],
-        'l6' => ['bride', 'Kami tunggu di pelaminan, di ujung jalan. Sampai jumpa di sana!', 'audio/sambutan/06-nadzhifah.mp3'],
+        'l1' => ['both', 'Surprise! It’s our special day!', ''],
+        'l2' => ['bride', 'Terima kasih sudah membuka undangan ini.', ''],
+        'l3' => ['groom', 'Knock, knock!', ''],
+        'l4' => ['bride', 'Who’s there?', ''],
+        'l5' => ['both', 'Dua orang yang sedang berbahagia dan ingin berbagi kabar baik!', ''],
+        'l6' => ['groom', 'Kami sedang mempersiapkan satu hari penuh makna, cerita, dan kebahagiaan.', ''],
+        'l7' => ['bride', 'Semoga kalian bisa merasakan antusiasmenya yaaa!', ''],
+        'l8' => ['both', 'Your presence means a lot to us!', ''],
     ];
 
     /** [title, subtitle, dialog title, guard line (null = no guard)] — positions and art stay in the engine. */
@@ -72,7 +76,7 @@ class ContentSchema
         'Coba ketuk pohon kambojanya!', 'Sampai jumpa di resepsi!', 'Lampunya nyala kalau sudah senja.',
     ];
 
-    private const SPEAKERS = ['groom' => 'Yadul', 'bride' => 'Rahma'];
+    private const SPEAKERS = ['groom' => 'Yadul', 'bride' => 'Rahma', 'both' => 'Bersama'];
 
     /**
      * Field descriptors: key (dot path), label, type (text|textarea|number|color|datetime|url|image|audio|list),
@@ -125,9 +129,9 @@ class ContentSchema
             ],
             'audio' => [
                 ...collect(self::GREETING)->flatMap(fn ($line, $id) => [
-                    ['key' => "lines.{$id}.text", 'label' => 'Teks (subtitle)', 'type' => 'textarea', 'required' => true, 'max' => 200,
+                    ['key' => "lines.{$id}.text", 'label' => 'Teks dialog', 'type' => 'textarea', 'required' => true, 'max' => 200,
                         'group' => 'Sambutan '.substr($id, 1).' · '.self::SPEAKERS[$line[0]], 'hint' => '{nama} diganti nama tamu.'],
-                    ['key' => "lines.{$id}.audio", 'label' => 'Rekaman suara (kosong = rekaman bawaan)', 'type' => 'audio', 'group' => 'Sambutan '.substr($id, 1).' · '.self::SPEAKERS[$line[0]]],
+                    ['key' => "lines.{$id}.audio", 'label' => 'Rekaman suara (disimpan; versi ini tanpa suara, belum diputar)', 'type' => 'audio', 'group' => 'Sambutan '.substr($id, 1).' · '.self::SPEAKERS[$line[0]]],
                 ])->values()->all(),
                 ['key' => 'music', 'label' => 'Musik latar (kosong = gamelan degung bawaan, 0 KB)', 'type' => 'audio', 'group' => 'Musik',
                     'hint' => 'Diputar berulang. Berkas baru diunduh setelah tamu mengizinkan suara, agar unduhan awal tetap ringan.'],

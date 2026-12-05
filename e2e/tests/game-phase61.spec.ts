@@ -46,6 +46,53 @@ test('wajah foto: sprite body-only, dimuat bertahap, tanpa kepala lama; film bis
     expect(errors).toEqual([]);
 });
 
+test('sambutan: dialog animasi tanpa suara rekaman, percepat, ketukan pintu, ulangi, masuk game', async ({ page }, info) => {
+    const errors = watchErrors(page);
+    const audio: string[] = [];
+    page.on('request', (r) => { if (/\/audio\/sambutan\/|speech/.test(r.url())) audio.push(r.url()); });
+    await page.goto('/');
+    await skipFilm(page);
+    await page.fill('#guest-name', unique('Sambutan', info));
+    await page.locator('.avatar-option input[value="male"]').check({ force: true });
+    await page.click('#start-button');
+    const box = page.locator('#talk-box');
+    await expect(page.locator('#talk-name')).toHaveText('Yadul & Rahma', { timeout: 15_000 });
+    await expect(box).toHaveClass(/is-both/);
+    await expect(page.locator('#talk-portrait-2')).toBeVisible();
+    await expect(page.locator('#talk-text')).toHaveText('Surprise! It’s our special day!', { timeout: 10_000 });
+    await shot(page, info, '63-sambutan-bersama');
+
+    // Record every finished line (speaker, text, knock effect) without racing the auto-advance.
+    await page.evaluate(() => {
+        const w = window as unknown as { __lines: string[][] };
+        w.__lines = [];
+        const box = document.getElementById('talk-box')!;
+        new MutationObserver(() => {
+            const text = document.getElementById('talk-text')!.textContent ?? '';
+            const last = w.__lines[w.__lines.length - 1];
+            if (box.classList.contains('is-knock') && last && last[1] === 'Knock, knock!') last[2] = 'knock';
+            if (box.classList.contains('is-ready') && text && (!last || last[1] !== text)) w.__lines.push([document.getElementById('talk-name')!.textContent ?? '', text, box.classList.contains('is-knock') ? 'knock' : '']);
+        }).observe(box, { attributes: true, attributeFilter: ['class'] });
+    });
+    await page.click('#intro-fast');
+    await expect(page.locator('#intro-fast')).toHaveAttribute('aria-pressed', 'true');
+    await box.click(); // ketuk = lanjut ke kalimat 2; sisanya berjalan otomatis (Percepat)
+    await expect(page.locator('#intro-enter')).toBeVisible({ timeout: 10_000 });
+    const lines = await page.evaluate(() => (window as unknown as { __lines: string[][] }).__lines);
+    expect(lines.map(([speaker, text]) => [speaker, text])).toEqual([
+        ['Rahma', 'Terima kasih sudah membuka undangan ini.'], ['Yadul', 'Knock, knock!'], ['Rahma', 'Who’s there?'],
+        ['Yadul & Rahma', 'Dua orang yang sedang berbahagia dan ingin berbagi kabar baik!'], ['Yadul', 'Kami sedang mempersiapkan satu hari penuh makna, cerita, dan kebahagiaan.'],
+        ['Rahma', 'Semoga kalian bisa merasakan antusiasmenya yaaa!'], ['Yadul & Rahma', 'Your presence means a lot to us!']]);
+    expect(lines[1][2], 'door-knock effect on "Knock, knock!"').toBe('knock');
+    await page.click('#intro-replay');
+    await expect(page.locator('#talk-count')).toHaveText('1 / 8', { timeout: 10_000 });
+    await page.click('#intro-skip');
+    await expect(page.locator('#intro-scene')).toBeHidden();
+    await waitForPlay(page);
+    expect(audio, 'no greeting audio / voice-over in this version').toEqual([]);
+    expect(errors).toEqual([]);
+});
+
 test('salaman & doa: berulang, RTL terbaca, tanpa data baru', async ({ page }, info) => {
     const errors = watchErrors(page);
     const name = unique('Salaman', info);
@@ -62,15 +109,21 @@ test('salaman & doa: berulang, RTL terbaca, tanpa data baru', async ({ page }, i
     for (let round = 1; round <= 2; round++) {
         const trigger = round === 1 ? dialog(page).getByRole('button', { name: 'Salaman & Ucapkan Doa' }) : dialog(page).getByRole('button', { name: 'Salaman lagi' });
         await trigger.click();
-        await expect(page.locator('#dialog-title')).toHaveText('Salaman & doa', { timeout: 20_000 });
+        // The dialog closes while the player walks up and greets, then reopens with the doa.
+        await expect(dialog(page)).not.toHaveAttribute('open', '');
+        if (round === 2) await shot(page, info, '61-salaman-animasi');
+        await expect(dialog(page)).toHaveAttribute('open', '', { timeout: 20_000 });
+        await expect(page.locator('#dialog-title')).toHaveText('Salaman & doa');
         const arab = dialog(page).locator('.doa-arab');
         await expect(arab).toHaveAttribute('dir', 'rtl');
         await expect(arab).toContainText('بَارَكَ اللَّهُ لَكُمَا');
         await expect(dialog(page)).toContainText('Bārakallāhu lakumā');
         await expect(dialog(page)).toContainText('menyatukan kalian dalam kebaikan');
         await expect(dialog(page).locator('.doa-thanks')).toContainText('Aamiin, terima kasih doanya');
-        // Arabic line fits the dialog (no horizontal overflow on narrow screens).
+        // Opens at the top (Arabic first) and the Arabic line fits (no horizontal overflow on narrow screens).
+        await expect(arab).toBeInViewport();
         expect(await arab.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+        await expect(dialog(page).locator('.doa-thanks')).toHaveCSS('opacity', '1');
     }
     await shot(page, info, '61-doa');
     expect(writes(requests), 'salaman sends nothing to the server').toEqual([]);

@@ -1359,11 +1359,13 @@
      ========================================================= */
   const OPEN_SECS = 4.4;
   // faces: ekspresi yang dipakai adegan (dimuat satu-dua adegan lebih awal; adegan menunggu wajahnya siap).
-  const shot = (o, needs, faces) => Object.assign(o, { needs: needs.concat(FACES ? faces : []), faces });
+  // later: ekspresi yang baru dipakai beberapa detik kemudian (dimuat saat adegan mulai; sebelum siap, tampil
+  // ekspresi lain orang yang sama yang sudah termuat — tidak pernah tanpa kepala).
+  const shot = (o, needs, faces, later) => Object.assign(o, { needs: needs.concat(FACES ? faces : []), faces, later: later || [] });
   const SHOTS = [
     shot({ id: 'opening', dur: OPEN_SECS, draw: shotOpening }, [], []),
     shot({ id: 'sd', dur: secs('sd') + secs('lulus'), draw: shotSD, enter: 'flash', holdBefore: 1.15 }, ['male', 'female', 'maskMale', 'maskFemale'],
-      ['yadul/laugh', 'yadul/surprised', 'yadul/cry', 'rahma/laugh', 'rahma/sad', 'rahma/smile']),
+      ['yadul/laugh', 'rahma/laugh'], ['yadul/surprised', 'yadul/cry', 'rahma/sad', 'rahma/smile']),
     shot({ id: 'pondok', dur: secs('pondok') + secs('sahabat'), draw: shotPondok, enter: 'split' }, ['male', 'female'],
       ['yadul/thinking', 'yadul/serious', 'yadul/surprised', 'yadul/laugh', 'rahma/confused', 'rahma/happy', 'rahma/smile', 'rahma/surprised']),
     shot({ id: 'rasa', dur: secs('rasa'), draw: shotRasa, enter: 'dissolve' }, ['male', 'female'], ['yadul/nervous', 'yadul/love', 'rahma/shy', 'rahma/love']),
@@ -1398,7 +1400,7 @@
     F.trans = sh.enter && F.shot >= 0 ? { kind: sh.enter, dur: sh.enter === 'split' ? 1.3 : sh.enter === 'flash' ? 0.9 : 1.1 } : null;
     F.shot = i;
     F.fired = {};
-    if (FACES) [i + 1, i + 2].forEach(j => SHOTS[j] && FACES.preload(SHOTS[j].faces));
+    if (FACES) FACES.preload(sh.later.concat(SHOTS[i + 1] ? SHOTS[i + 1].faces : []));
     PS.length = 0;
   }
   function step(dt) {
@@ -1549,7 +1551,8 @@
     if (window.ResizeObserver) new ResizeObserver(resize).observe(D.screen);
     else window.addEventListener('resize', resize);
     loadAll();
-    if (FACES) FACES.preload(SHOTS[1].faces.concat(SHOTS[2].faces));
+    // Hanya wajah adegan pertama; adegan berikutnya dimuat saat adegan sebelumnya mulai (enterShot).
+    if (FACES) FACES.preload(SHOTS[1].faces);
     return true;
   }
   function play(onDone) {
