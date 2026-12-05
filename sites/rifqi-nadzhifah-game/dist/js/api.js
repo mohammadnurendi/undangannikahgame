@@ -135,7 +135,8 @@
 
   async function request(method, path, body, options) {
     options = options || {};
-    if (PREVIEW) return mock(method, path, body);
+    // Doa-doa Baik is public, read-only data: the admin preview shows the real list.
+    if (PREVIEW && path.indexOf('/wishes') !== 0) return mock(method, path, body);
     const canRetry = method === 'GET' || options.retry === true || Boolean(options.idempotencyKey);
     let csrfRefreshed = false;
     for (let attempt = 1; ; attempt++) {

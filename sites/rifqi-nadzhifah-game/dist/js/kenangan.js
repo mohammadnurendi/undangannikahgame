@@ -229,9 +229,57 @@
         message ? note(message.text, message.type, 'status') : null,
         h('div', { className: 'memory-grid' }, ['text', 'audio', 'video'].map(kind => kindCard(kind, drafts[kind]))),
         h('p', { className: 'modal-note', text: CONSENT }),
-        h('div', { className: 'form-actions memory-skip' }, [button('Lewati, lanjut ke Pelaminan', 'button--secondary', session.close)])
+        h('div', { className: 'form-actions memory-skip' }, [button('Lewati, lanjut ke Pelaminan', 'button--secondary', session.close)]),
+        wishesSection()
       ]);
     });
+  }
+
+  /* ---------- Doa-doa Baik: ucapan tulisan yang dipublikasikan tamu (rekaman tetap pribadi) ---------- */
+  const DATE_FMT = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  function wishCard(w) {
+    const name = String(w.name || 'Tamu');
+    return h('article', { className: 'wish-card' }, [
+      h('span', { className: 'wish-avatar wish-avatar--' + (w.avatar === 'female' ? 'female' : 'male'), 'aria-hidden': 'true', text: name.trim().charAt(0).toUpperCase() || '?' }),
+      h('div', { className: 'wish-body' }, [
+        h('p', { className: 'wish-meta' }, [h('strong', { text: name }), h('span', { text: w.at ? DATE_FMT.format(new Date(w.at)) : '' })]),
+        h('p', { className: 'wish-text', text: String(w.text || '') })
+      ])
+    ]);
+  }
+  function wishesSection() {
+    const list = h('div', { className: 'wish-list' });
+    const count = h('span', { className: 'wish-count' });
+    const status = h('p', { className: 'modal-note', role: 'status' });
+    const more = button('Lihat Ucapan Lainnya', 'button--secondary');
+    more.hidden = true;
+    let next = 1, busy = false;
+    const loadPage = () => {
+      if (busy || !next) return;
+      busy = true; more.disabled = true;
+      status.hidden = false; status.textContent = 'Memuat doa-doa baik…';
+      Api.get('/wishes?page=' + next).then(result => {
+        busy = false;
+        (result.data || []).forEach(w => list.append(wishCard(w)));
+        count.textContent = result.total ? result.total + ' ucapan' : '';
+        status.hidden = Boolean(result.total);
+        status.textContent = 'Belum ada doa yang dibagikan. Jadilah yang pertama menuliskannya!';
+        next = result.nextPage || null;
+        more.textContent = 'Lihat Ucapan Lainnya'; more.hidden = !next; more.disabled = false;
+      }).catch(() => {
+        busy = false;
+        status.hidden = false; status.textContent = 'Doa-doa baik belum bisa dimuat.';
+        more.textContent = 'Coba lagi'; more.hidden = false; more.disabled = false;
+      });
+    };
+    more.addEventListener('click', loadPage);
+    loadPage();
+    return h('section', { className: 'wish-section', 'aria-label': 'Doa-doa Baik' }, [
+      h('div', { className: 'wish-head' }, [h('h4', { text: 'Doa-doa Baik' }), count]),
+      h('p', { className: 'wish-sub', text: 'Dari mereka yang ikut berbahagia.' }),
+      h('p', { className: 'modal-note', text: 'Ucapan tulisan tampil di sini hanya bila penulisnya mengizinkan. Voice note dan video selalu pribadi, hanya untuk pengantin.' }),
+      status, list, h('div', { className: 'form-actions' }, [more])
+    ]);
   }
 
   function load() {
@@ -270,6 +318,9 @@
     const counter = h('p', { className: 'field-counter', 'aria-live': 'polite' });
     const preview = h('blockquote', { className: 'memory-preview-text', hidden: true });
     const consent = consentBox();
+    // Publikasi = pilihan terpisah & sukarela; tanpa centang ucapan hanya untuk pengantin.
+    const publicInput = h('input', { type: 'checkbox', name: 'public' });
+    const publicBox = h('label', { className: 'memory-consent' }, [publicInput, h('span', { text: 'Tampilkan ucapanku di "Doa-doa Baik" agar bisa dibaca semua tamu (nama profil, isi ucapan dan waktu). Tanpa centang, ucapan hanya untuk pengantin.' })]);
     const feedback = h('p', { className: 'notice', role: 'status', hidden: true });
     const send = button('', 'button--primary');
     let key = draft ? draft.key : null;
@@ -301,7 +352,7 @@
       area.readOnly = true;
       send.textContent = 'Mengirim…';
       try {
-        const result = await Api.put('/me/memories/text', { text, consent: true }, {
+        const result = await Api.put('/me/memories/text', { text, consent: true, public: publicInput.checked }, {
           idempotencyKey: sending.key, headers: { 'X-Guest-Profile': session.profileId }
         });
         const confirmed = responseState(result);
@@ -329,6 +380,7 @@
       h('p', { className: 'modal-note', text: 'Pratinjau (begini ucapanmu akan dibaca mempelai):' }),
       preview,
       consent.node,
+      publicBox,
       feedback,
       h('div', { className: 'form-actions' }, [send, button('Kembali', 'button--secondary', () => home())])
     ]);

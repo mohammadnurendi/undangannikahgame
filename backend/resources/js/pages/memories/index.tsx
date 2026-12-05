@@ -3,6 +3,8 @@ import {
     CheckCheck,
     Download,
     FileArchive,
+    Eye,
+    EyeOff,
     Flag,
     HardDrive,
     Inbox,
@@ -55,6 +57,8 @@ type Row = {
     read: boolean;
     favorite: boolean;
     flagged: boolean;
+    public: boolean;
+    hidden: boolean;
 };
 type ExportRow = {
     id: string;
@@ -93,7 +97,7 @@ const EXPORT_LABELS: Record<ExportRow['status'], string> = {
 
 function toggle(
     memory: Row,
-    name: 'read' | 'favorite' | 'flagged',
+    name: 'read' | 'favorite' | 'flagged' | 'hidden',
     value: boolean,
 ) {
     router.post(
@@ -155,6 +159,27 @@ function Flags({ m, title }: { m: Row; title: string }) {
                     )}
                 />
             </Button>
+            {m.public && (
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-8"
+                    aria-pressed={m.hidden}
+                    aria-label={`${m.hidden ? 'Tampilkan lagi di' : 'Sembunyikan dari'} Doa-doa Baik: ${title}`}
+                    title={
+                        m.hidden
+                            ? 'Disembunyikan dari Doa-doa Baik'
+                            : 'Tampil di Doa-doa Baik (publik)'
+                    }
+                    onClick={() => toggle(m, 'hidden', !m.hidden)}
+                >
+                    {m.hidden ? (
+                        <EyeOff className="text-red-600" />
+                    ) : (
+                        <Eye className="text-emerald-700 dark:text-emerald-300" />
+                    )}
+                </Button>
+            )}
         </div>
     );
 }

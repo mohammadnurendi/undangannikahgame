@@ -64,7 +64,7 @@ Route::prefix('admin')->middleware(['auth', 'admin.secure'])->group(function () 
 
     Route::get('memories/{kind}', [MemoryController::class, 'index'])->whereIn('kind', Memory::KINDS)->can('viewAny', Memory::class)->name('memories.index');
     Route::get('memories/item/{memory}/media', [MemoryController::class, 'media'])->can('view', Memory::class)->name('memories.media');
-    Route::post('memories/item/{memory}/{flag}', [MemoryController::class, 'flag'])->whereIn('flag', ['read', 'favorite', 'flagged'])->can('update', Memory::class)->name('memories.flag');
+    Route::post('memories/item/{memory}/{flag}', [MemoryController::class, 'flag'])->whereIn('flag', ['read', 'favorite', 'flagged', 'hidden'])->can('update', Memory::class)->name('memories.flag');
     Route::post('memories/read', [MemoryController::class, 'markRead'])->can('update', Memory::class)->name('memories.read');
 
     Route::get('wedding-settings', [WeddingSettingsController::class, 'edit'])->can('viewAny', WeddingSetting::class)->name('wedding-settings.edit');

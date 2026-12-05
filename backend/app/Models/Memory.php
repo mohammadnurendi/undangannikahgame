@@ -42,7 +42,7 @@ class Memory extends Model
     {
         return [
             'successful_count' => 'integer', 'pending_bytes' => 'integer', 'pending_since' => 'datetime', 'last_submitted_at' => 'datetime',
-            'read_at' => 'datetime', 'favorite_at' => 'datetime', 'flagged_at' => 'datetime',
+            'read_at' => 'datetime', 'favorite_at' => 'datetime', 'flagged_at' => 'datetime', 'public_at' => 'datetime', 'hidden_at' => 'datetime',
         ];
     }
 

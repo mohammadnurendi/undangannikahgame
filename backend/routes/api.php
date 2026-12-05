@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\ContentController;
+use App\Http\Controllers\Api\V1\WishesController;
 use App\Http\Controllers\Api\V1\GameProgressController;
 use App\Http\Controllers\Api\V1\GiftWebhookController;
 use App\Http\Controllers\Api\V1\GuestGiftController;
@@ -58,6 +59,7 @@ Route::name('api.v1.')->group(function () {
         Route::get('content/published.js', [ContentController::class, 'script'])->name('content.script');
         Route::get('content/assets/{asset}', [ContentController::class, 'asset'])->where('asset', '[0-9a-zA-Z]{26}')->name('content.asset');
         Route::get('content/preview/exit', [ContentController::class, 'exitPreview'])->name('content.preview.exit');
+        Route::get('wishes', [WishesController::class, 'index'])->name('wishes.index');
     });
 
     // Server-to-server provider notifications: no guest session or CSRF; signature-verified in the controller.

@@ -61,11 +61,14 @@ class MemoryController extends Controller
 
     public function flag(Request $request, Memory $memory, string $flag): RedirectResponse
     {
-        $column = ['read' => 'read_at', 'favorite' => 'favorite_at', 'flagged' => 'flagged_at'][$flag];
+        $column = ['read' => 'read_at', 'favorite' => 'favorite_at', 'flagged' => 'flagged_at', 'hidden' => 'hidden_at'][$flag];
         $on = $request->boolean('value');
         $memory->forceFill([$column => $on ? now() : null])->save();
         if ($flag === 'flagged') {
             Audit::record('admin.memory_flagged', $request->user(), $memory, ['flagged' => $on]);
+        }
+        if ($flag === 'hidden') {
+            Audit::record('admin.wish_visibility', $request->user(), $memory, ['hidden' => $on]);
         }
 
         return back();

@@ -27,13 +27,14 @@ class GuestMemoryController extends Controller
         $data = $request->validate([
             'text' => ['required', 'string'],
             'consent' => ['accepted'],
+            'public' => ['sometimes', 'boolean'],
         ], [
             'text.required' => 'Tulis ucapan terlebih dahulu.',
             'text.*' => 'Ucapan tidak valid.',
             'consent.accepted' => 'Centang persetujuan penyimpanan terlebih dahulu.',
         ]);
 
-        return new JsonResponse(['data' => $store->submitText($profile, $this->session($request), $data['text'], $this->key($request))]);
+        return new JsonResponse(['data' => $store->submitText($profile, $this->session($request), $data['text'], $this->key($request), $request->boolean('public'))]);
     }
 
     public function storeMedia(Request $request, MemoryStore $store, string $kind): JsonResponse

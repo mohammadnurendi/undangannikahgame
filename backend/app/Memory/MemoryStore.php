@@ -79,9 +79,9 @@ class MemoryStore
     }
 
     /** @return array<string, mixed> */
-    public function submitText(GuestProfile $profile, BrowserSession $session, string $text, string $key): array
+    public function submitText(GuestProfile $profile, BrowserSession $session, string $text, string $key, bool $public = false): array
     {
-        DB::transaction(function () use ($profile, $session, $text, $key) {
+        DB::transaction(function () use ($profile, $session, $text, $key, $public) {
             $this->lockProfile($profile);
             $memory = $this->lockMemory($profile, 'text');
             if ($this->replay($memory, $key, $text)) {
@@ -95,6 +95,8 @@ class MemoryStore
             }
             $this->ensureQuota($memory);
             $this->activate($memory, $session, ['body' => $text, 'bytes' => strlen($text)], $key);
+            // Public only with consent on THIS submission; a revision without it makes the wish private again.
+            $memory->forceFill(['public_at' => $public ? now() : null])->save();
         }, attempts: 3);
 
         return self::state($profile);

@@ -89,6 +89,8 @@ class MemoryDirectory
             'read' => $m->read_at !== null,
             'favorite' => $m->favorite_at !== null,
             'flagged' => $m->flagged_at !== null,
+            'public' => $m->public_at !== null,
+            'hidden' => $m->hidden_at !== null,
         ];
     }
 

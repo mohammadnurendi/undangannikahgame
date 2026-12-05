@@ -93,3 +93,18 @@ audio.memory-player { background: none; }
   .memory-rec::before { animation: none; }
   .memory-meter i { transition: none; }
 }
+
+/* Doa-doa Baik (buku ucapan bersama) */
+.wish-section { margin-top: 8px; padding-top: 16px; border-top: 2px dashed rgba(122, 91, 64, .35); display: flex; flex-direction: column; gap: 10px; }
+.wish-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.wish-head h4 { margin: 0; font: 400 20px var(--display); color: var(--wood-dark); }
+.wish-count { font-size: 13px; color: var(--muted); }
+.wish-sub { margin: -6px 0 0; font-size: 14px; font-style: italic; color: var(--muted); }
+.wish-list { display: flex; flex-direction: column; gap: 10px; }
+.wish-card { display: flex; gap: 12px; padding: 12px 14px; border: 2px solid #e3cfa6; border-radius: 14px; background: linear-gradient(180deg, #fffaf0, #fff3dc); box-shadow: 0 3px 0 #e3cfa6; }
+.wish-avatar { flex: 0 0 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; font: 400 17px var(--display); color: #fffaf0; background: var(--wood); }
+.wish-avatar--female { background: #c46b7a; }
+.wish-body { min-width: 0; flex: 1; }
+.wish-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 4px; font-size: 13px; color: var(--muted); }
+.wish-meta strong { font-size: 14.5px; color: var(--ink); overflow-wrap: anywhere; }
+.wish-text { margin: 0; font-size: 15px; line-height: 1.55; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
