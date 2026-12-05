@@ -77,3 +77,11 @@ Kedua lagu adalah rekaman komersial dan hanya dipakai untuk review lokal. Sebelu
 
 ## Rollback
 Revert commit media/CMS/game, lalu `php artisan migrate:rollback --step=1`. Rollback menolak berjalan selama masih ada aset video, jadi hapus video Galeri terlebih dahulu. Draf impor dapat diabaikan atau dipulihkan ke versi sebelumnya lewat riwayat CMS.
+
+## Volume (revisi review)
+| | Loudness | True peak | Volume CMS | Efektif |
+| --- | --- | --- | --- | --- |
+| Musik 1 | −9,2 LUFS | −0,5 dBTP | 42% (−7,5 dB) | ≈ −16,7 LUFS, puncak −8,0 dBTP |
+| Musik 2 | −16,8 LUFS | −1,2 dBTP | 100% | −16,8 LUFS, puncak −1,2 dBTP |
+
+Volume diatur di Dashboard → Konten Undangan → Audio & Sambutan → Musik (0–100%). Nilai di atas 100% sengaja tidak tersedia supaya rekaman tidak pernah dikuatkan sampai pecah. Untuk mengganti lagu, ukur dengan `ffmpeg -i lagu.mp3 -af ebur128=peak=true -f null -`, lalu turunkan volume lagu yang lebih keras sebesar selisih LUFS-nya.

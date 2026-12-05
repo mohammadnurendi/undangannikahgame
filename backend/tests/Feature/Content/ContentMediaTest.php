@@ -113,10 +113,12 @@ class ContentMediaTest extends TestCase
         $this->actingAsAdmin();
         $one = $this->upload('audio.ogg', 'audio')->assertCreated()->json('data.id');
         $two = $this->upload('audio.m4a', 'audio')->assertCreated()->json('data.id');
-        $this->put('/admin/content/audio/draft', ['data' => array_replace(ContentSchema::toForm('audio', ContentSchema::defaults('audio')), ['music' => $one, 'musicGame' => $two]),
-            'lockVersion' => ContentSection::find('audio')->lock_version])->assertSessionHasNoErrors();
+        $form = array_replace(ContentSchema::toForm('audio', ContentSchema::defaults('audio')), ['music' => $one, 'musicGame' => $two]);
+        $this->put('/admin/content/audio/draft', ['data' => [...$form, 'musicVolume' => 150], 'lockVersion' => ContentSection::find('audio')->lock_version])
+            ->assertInvalid('musicVolume'); // never amplified (no clipping)
+        $this->put('/admin/content/audio/draft', ['data' => [...$form, 'musicVolume' => 42], 'lockVersion' => ContentSection::find('audio')->lock_version])->assertSessionHasNoErrors();
         $this->post('/admin/content/audio/publish', ['lockVersion' => ContentSection::find('audio')->lock_version])->assertSessionHasNoErrors();
         $this->flushHeaders();
-        $this->assertStringContainsString('"music":{"src":"\/api\/v1\/content\/assets\/'.$one.'","gameSrc":"\/api\/v1\/content\/assets\/'.$two.'"}', (string) $this->get('/api/v1/content/published.js')->getContent());
+        $this->assertStringContainsString('"music":{"src":"\/api\/v1\/content\/assets\/'.$one.'","gameSrc":"\/api\/v1\/content\/assets\/'.$two.'","volume":0.42,"gameVolume":1', (string) $this->get('/api/v1/content/published.js')->getContent());
     }
 }

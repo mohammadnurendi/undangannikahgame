@@ -1,5 +1,10 @@
 # Development status
 
+## 2026-12-05 · Volume Musik 2 anjlok saat masuk game → diseimbangkan, volume per track di CMS
+- Ukur (ffmpeg ebur128, tanpa konversi): Musik 1 −9,2 LUFS / true peak −0,5 dBTP; Musik 2 −16,8 LUFS / −1,2 dBTP (selisih 7,6 LU). Ditambah bug engine: gain "mood" gamelan (film 0,9 → game 0,6) ikut diterapkan ke berkas musik → total ±11 dB lebih pelan saat masuk game.
+- Perbaikan: berkas musik kini memakai bus tetap (1); volume mood hanya untuk gamelan sintetis. CMS Audio punya **Volume Musik 1 (%)** dan **Volume Musik 2 (%)** (0–100, default 100; tidak pernah dikuatkan → tanpa clipping), juga dipakai sebagai target fade. Lokal dipublikasikan 42% / 100% → efektif ±−16,7 vs −16,8 LUFS, puncak −8,0 / −1,2 dBTP.
+- Test: ContentMediaTest + ContentTest 16/16, Larastan PASS, Playwright game-media 4/4 (gain per track, bus tetap, media asli). Phase 7 belum dimulai.
+
 ## 2026-12-05 · Review 6.1: game publik masih memakai musik lama → penyebab: Galeri & Audio belum dipublikasikan
 - Temuan: dashboard menampilkan **draf** impor, sementara tamu hanya menerima konten yang sudah dipublikasikan, sehingga game tetap memakai gamelan bawaan (`config.js` `music.src` kosong). Tidak ada bug kode atau cache: `published.js` dikirim `no-cache` + ETag.
 - Perbaikan (lokal saja, atas permintaan review owner): draf Galeri (rev 15) & Audio (rev 16) dipublikasikan lewat ContentStore atas nama akun developer (riwayat & audit tercatat; bisa dipulihkan dari riwayat versi). Tidak ada deploy.

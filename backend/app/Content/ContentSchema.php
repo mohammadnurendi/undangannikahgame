@@ -141,6 +141,9 @@ class ContentSchema
                     'hint' => 'Diputar berulang sampai tamu menekan "Lanjutkan perjalanan". Diunduh setelah tamu mengizinkan suara.'],
                 ['key' => 'musicGame', 'label' => 'Musik 2: perjalanan di taman sampai pelaminan', 'type' => 'audio', 'group' => 'Musik',
                     'hint' => 'Mulai dari awal saat masuk game, diputar berulang. Kosong = tetap memakai Musik 1.'],
+                ['key' => 'musicVolume', 'label' => 'Volume Musik 1 (%)', 'type' => 'number', 'required' => true, 'min' => 0, 'max' => 100, 'step' => 1, 'group' => 'Musik',
+                    'hint' => 'Samakan kenyaringan kedua musik. Maksimal 100% (tidak pernah dikuatkan, jadi tidak pecah).'],
+                ['key' => 'musicGameVolume', 'label' => 'Volume Musik 2 (%)', 'type' => 'number', 'required' => true, 'min' => 0, 'max' => 100, 'step' => 1, 'group' => 'Musik'],
             ],
             'game' => [
                 ...collect(self::STATIONS)->flatMap(function (array $station, string $id) {
@@ -189,7 +192,7 @@ class ContentSchema
                 'ending' => ['title' => 'Yadul & Nazhifa', 'text' => 'Dengan penuh syukur, kami mengundangmu hadir di hari bahagia kami.', 'seconds' => 3.6],
                 'costumes' => self::COSTUMES,
             ],
-            'audio' => ['lines' => collect(self::GREETING)->map(fn ($l) => ['text' => $l[1], 'audio' => null])->all(), 'music' => null, 'musicGame' => null],
+            'audio' => ['lines' => collect(self::GREETING)->map(fn ($l) => ['text' => $l[1], 'audio' => null])->all(), 'music' => null, 'musicGame' => null, 'musicVolume' => 100, 'musicGameVolume' => 100],
             'game' => [
                 'stations' => collect(self::STATIONS)->map(fn ($s) => array_filter(['title' => $s[0], 'subtitle' => $s[1], 'dialogTitle' => $s[2], 'guard' => $s[3]], fn ($v) => $v !== null))->all(),
                 'npcLines' => array_map(fn ($text) => ['text' => $text], self::NPC_LINES),
@@ -306,7 +309,8 @@ class ContentSchema
                 'greeting' => ['lines' => collect(self::GREETING)->map(fn ($line, $id) => [
                     'speaker' => $line[0], 'text' => $d['lines'][$id]['text'], 'audio' => $asset($d['lines'][$id]['audio']) ?? $line[2],
                 ])->values()->all()],
-                'music' => ['src' => $asset($d['music']) ?? '', 'gameSrc' => $asset($d['musicGame']) ?? ''],
+                'music' => ['src' => $asset($d['music']) ?? '', 'gameSrc' => $asset($d['musicGame']) ?? '',
+                    'volume' => round($d['musicVolume'] / 100, 2), 'gameVolume' => round($d['musicGameVolume'] / 100, 2)],
             ],
             'game' => [
                 'stations' => array_map(fn ($id) => ['id' => $id, ...$d['stations'][$id]], array_keys(self::STATIONS)),

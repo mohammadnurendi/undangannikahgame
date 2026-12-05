@@ -16,7 +16,7 @@ function wav(seconds: number, hz: number): Buffer {
     return Buffer.concat([head, data]);
 }
 
-type MusicState = { track: 'intro' | 'game' | null; playing: boolean; muted: boolean; held: boolean; synth: boolean; lastSfx: number };
+type MusicState = { track: 'intro' | 'game' | null; playing: boolean; muted: boolean; held: boolean; synth: boolean; lastSfx: number; gain: number | null; bus: number | null };
 const music = (page: Page) => page.evaluate(() => (window as unknown as { WeddingMusic: { state(): MusicState } }).WeddingMusic.state());
 // Number of <audio> BGM elements actually playing right now (must never exceed 1).
 const playingBgm = (page: Page) => page.evaluate(() => ((window as unknown as { __bgm: HTMLAudioElement[] }).__bgm || []).filter((a) => !a.paused).length);
@@ -34,7 +34,7 @@ async function withMedia(page: Page): Promise<string[]> {
             contentType: 'text/javascript',
             body: `window.WEDDING_CONTENT=${JSON.stringify({
                 preview: false,
-                music: { src: '/e2e-media/one.wav', gameSrc: '/e2e-media/two.wav' },
+                music: { src: '/e2e-media/one.wav', gameSrc: '/e2e-media/two.wav', volume: 0.5, gameVolume: 1 },
                 gallery: [],
                 galleryVideo: { src: '/e2e-media/video.wav', poster: null, caption: 'Video uji E2E' },
             })};`,
@@ -59,11 +59,16 @@ test('dua musik latar: track 1 sampai sambutan, track 2 di game, tanpa tumpang t
     await skipFilm(page); // ketukan pertama = izin suara
     await expect.poll(() => music(page)).toMatchObject({ track: 'intro', playing: true, synth: false });
     expect(fetched).not.toContain('two.wav');
+    // Volume per track dari CMS; bus musik tetap 1 (tidak ikut volume mood gamelan) di semua tahap.
+    await expect.poll(async () => (await music(page)).gain).toBe(0.5);
+    await expect.poll(async () => (await music(page)).bus).toBeCloseTo(1, 1);
 
     const name = `Uji E2E Musik ${Date.now() % 100000}`;
     await newGuest(page, name);
     await expect.poll(() => music(page)).toMatchObject({ track: 'game', playing: true, synth: false });
     await expect.poll(() => playingBgm(page)).toBe(1);
+    await expect.poll(async () => (await music(page)).gain).toBeCloseTo(1, 2);
+    await expect.poll(async () => (await music(page)).bus).toBeCloseTo(1, 1);
     expect(fetched.filter((name) => name === 'two.wav').length).toBeGreaterThan(0);
 
     // Mute/unmute: track sama, dilanjutkan dari posisinya (tidak restart).
@@ -137,7 +142,7 @@ test('konten terpublikasi: dua lagu asli, 16 foto, video MP4 asli, jeda saat vid
     test.setTimeout(150_000);
     const script = await (await page.request.get('/api/v1/content/published.js')).text();
     const content = JSON.parse(script.slice(script.indexOf('{'), script.lastIndexOf('}') + 1)) as {
-        music?: { src: string; gameSrc: string }; gallery?: unknown[]; galleryVideo?: { src: string } | null;
+        music?: { src: string; gameSrc: string; volume?: number; gameVolume?: number }; gallery?: unknown[]; galleryVideo?: { src: string } | null;
     };
     test.skip(!content.music?.src || !content.music?.gameSrc, 'Belum ada dua musik yang dipublikasikan di server ini.');
     await page.addInitScript(() => {
@@ -155,6 +160,8 @@ test('konten terpublikasi: dua lagu asli, 16 foto, video MP4 asli, jeda saat vid
     await expect.poll(() => music(page)).toMatchObject({ track: 'intro', playing: true, synth: false });
     await expect.poll(async () => (await current()).duration).toBe(66);
     expect(await current()).toMatchObject({ src: content.music!.src, loop: true });
+    await expect.poll(async () => (await music(page)).gain).toBeCloseTo(content.music!.volume ?? 1, 2);
+    await expect.poll(async () => (await music(page)).bus).toBeCloseTo(1, 1);
 
     const name = `Uji E2E Media Live ${Date.now() % 100000}`;
     await newGuest(page, name);
@@ -163,6 +170,8 @@ test('konten terpublikasi: dua lagu asli, 16 foto, video MP4 asli, jeda saat vid
     const game = await current();
     expect(game).toMatchObject({ src: content.music!.gameSrc, loop: true });
     expect(game.time, 'Musik 2 mulai dari awal').toBeLessThan(8);
+    await expect.poll(async () => (await music(page)).gain).toBeCloseTo(content.music!.gameVolume ?? 1, 2);
+    await expect.poll(async () => (await music(page)).bus).toBeCloseTo(1, 1);
     await expect.poll(() => playingBgm(page)).toBe(1);
 
     tinker(`DB::table('guest_profiles')->where('display_name', '${name}')->update(['stations_visited' => 4]);`);

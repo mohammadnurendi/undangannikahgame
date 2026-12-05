@@ -330,6 +330,10 @@
      dengan track yang sama tidak me-restart. Berkas diunduh saat dibutuhkan (Musik 2 baru saat masuk game),
      tidak sebelum audio diizinkan. Bila berkas gagal, kembali ke gamelan bawaan (tidak ditumpuk). */
   const fileFor = () => (S.mood === 'game' && CONFIG.gameSrc ? CONFIG.gameSrc : CONFIG.src) || '';
+  // Volume per track dari CMS (0–1, default 1). Tidak pernah > 1: rekaman tidak dikuatkan, jadi tidak pecah.
+  const level = value => (typeof value === 'number' && value >= 0 ? Math.min(value, 1) : 1);
+  const volumeFor = src => level(src === CONFIG.gameSrc && src !== CONFIG.src ? CONFIG.gameVolume : CONFIG.volume);
+  const usesFile = () => Boolean(CONFIG.src || CONFIG.gameSrc) && !S.fileFailed;
   function startFile() {
     const src = fileFor();
     if (!src || S.fileFailed || (S.file && S.fileSrc === src)) return;
@@ -339,7 +343,7 @@
       const stop = () => { try { old.pause(); old.removeAttribute('src'); old.load(); } catch (error) { /* abaikan */ } };
       if (oldGain && S.ctx) { oldGain.gain.setTargetAtTime(0, S.ctx.currentTime, 0.08); window.setTimeout(stop, 320); } else stop();
     }
-    const a = new Audio(src);
+    const a = new Audio(src), vol = volumeFor(src);
     a.loop = true; a.preload = 'auto';
     S.file = a; S.fileSrc = src; S.fileGain = null;
     a.addEventListener('error', () => {
@@ -347,16 +351,18 @@
       // Berkas gagal dimuat: gamelan bawaan menggantikannya, permainan tidak terhambat.
       S.fileFailed = true; S.file = null; S.fileSrc = '';
       if (!S.timer && S.ctx) { S.next = S.ctx.currentTime + 0.1; S.timer = window.setInterval(tick, 50); }
+      applyMood(true);
     });
     if (S.ctx && S.ctx.createMediaElementSource) {
       try {
         const g = S.ctx.createGain();
-        g.gain.value = old ? 0 : 1;
+        g.gain.value = old ? 0 : vol;
         S.ctx.createMediaElementSource(a).connect(g); g.connect(S.bus.mood);
         S.fileGain = g;
-        if (old) g.gain.setTargetAtTime(1, S.ctx.currentTime + 0.3, 0.15);
+        if (old) g.gain.setTargetAtTime(vol, S.ctx.currentTime + 0.3, 0.15);
       } catch (error) { /* tetap putar tanpa rantai */ }
     }
+    if (!S.fileGain) a.volume = vol;
     if (S.muted || S.held || document.hidden) return;
     const start = () => { if (S.file === a) { const p = a.play(); if (p && p.catch) p.catch(() => {}); } };
     if (old) window.setTimeout(start, 300); else start();
@@ -367,7 +373,8 @@
     if (!S.ctx) return;
     const m = mood(), now = S.ctx.currentTime;
     S.bus.mood.gain.cancelScheduledValues(now);
-    S.bus.mood.gain.setTargetAtTime(m.vol * (S.file ? 1 : 1), now, fast ? 0.05 : 0.8);
+    // Volume mood hanya untuk gamelan sintetis; berkas musik memakai bus tetap + volume per track dari CMS.
+    S.bus.mood.gain.setTargetAtTime(usesFile() ? 1 : m.vol, now, fast ? 0.05 : 0.8);
   }
   function start() {
     if (S.started) { resume(); return true; }
@@ -547,7 +554,8 @@
   // Baca-saja (diagnostik & test): track berkas yang aktif dan apakah sedang berbunyi.
   function state() {
     const f = S.file;
-    return { track: !f ? null : S.fileSrc === CONFIG.gameSrc ? 'game' : 'intro', src: S.fileSrc || null, playing: Boolean(f && !f.paused), muted: S.muted, held: Boolean(S.held), synth: Boolean(S.timer), failed: Boolean(S.fileFailed), lastSfx: S.lastSfx || 0 };
+    return { track: !f ? null : S.fileSrc === CONFIG.gameSrc ? 'game' : 'intro', src: S.fileSrc || null, playing: Boolean(f && !f.paused), muted: S.muted, held: Boolean(S.held), synth: Boolean(S.timer), failed: Boolean(S.fileFailed), lastSfx: S.lastSfx || 0,
+      gain: S.fileGain ? S.fileGain.gain.value : f ? f.volume : null, bus: S.bus.mood ? S.bus.mood.gain.value : null };
   }
 
   window.WeddingMusic = {
