@@ -347,9 +347,17 @@
     return null;
   }
 
+  // Format yang diklaim didukung (isTypeSupported) tetapi gagal saat merekam di perangkat ini dilewati berikutnya,
+  // sehingga browser memakai format lain yang ia dukung (mis. WebM VP8/Opus di Android). Disimpan per browser.
+  const FAILED_KEY = 'jalan-berdua:format-rekaman-gagal';
+  const failedTypes = (() => { try { return new Set(JSON.parse(window.localStorage.getItem(FAILED_KEY) || '[]')); } catch (error) { return new Set(); } })();
+  function markFailed(type) {
+    failedTypes.add(type);
+    try { window.localStorage.setItem(FAILED_KEY, JSON.stringify(Array.from(failedTypes))); } catch (error) { /* hanya untuk sesi ini */ }
+  }
   function pickType(kind) {
     const list = kind === 'audio' ? AUDIO_TYPES : VIDEO_TYPES;
-    const ok = type => { try { return window.MediaRecorder.isTypeSupported(type); } catch (error) { return false; } };
+    const ok = type => { try { return !failedTypes.has(type) && window.MediaRecorder.isTypeSupported(type); } catch (error) { return false; } };
     return list.find(ok) || null;
   }
 
@@ -498,20 +506,29 @@
     const step = quality(kind);
     const options = { mimeType: mime, audioBitsPerSecond: kind === 'audio' ? AUDIO_STEPS[step] : 32000 };
     if (kind === 'video') options.videoBitsPerSecond = VIDEO_STEPS[step].bits;
-    const unavailable = () => {
+    // Encoder perangkat menolak format ini: tandai, lalu rekam ulang memakai format berikutnya yang didukung.
+    let failed = false;
+    const unavailable = detail => {
+      if (failed) return;
+      failed = true;
+      markFailed(mime);
       release();
       holdGame(false);
-      stage.replaceChildren(button('Coba lagi', 'button--secondary', () => recorderView(kind, null)));
+      const next = pickType(kind);
+      stage.replaceChildren(button(next ? 'Rekam ulang' : 'Kembali', next ? 'button--primary' : 'button--secondary', () => (next ? recorderView(kind, null) : home())));
       feedback.hidden = false;
       feedback.className = 'notice notice--warning';
-      feedback.textContent = 'Perekaman tidak bisa dimulai di browser ini. Coba lagi atau tulis ucapan saja, ya.';
+      feedback.textContent = (next ? 'Rekaman gagal di format ini, jadi format lain yang didukung browsermu sudah dipilih. Silakan rekam ulang.'
+        : 'Browser ini belum bisa merekam ' + (kind === 'audio' ? 'suara' : 'video') + '. Coba Chrome/Safari terbaru, atau tulis ucapan saja, ya.') +
+        ' (Detail: ' + mime + (detail ? ', ' + detail : '') + ')';
     };
     let recorder;
     try { recorder = new window.MediaRecorder(active.stream, options); } catch (error) {
       try { recorder = new window.MediaRecorder(active.stream, { mimeType: mime }); } catch (again) {
-        unavailable(); return;
+        unavailable(again && again.name); return;
       }
     }
+    recorder.onerror = event => unavailable((event && event.error && event.error.name) || 'error');
     active.recorder = recorder;
     const chunks = [];
     const startedAt = performance.now();
@@ -534,8 +551,9 @@
       if (recorder.state === 'recording' && bytes + event.data.size * 2 > info.maxBytes * 0.97) { sizeStop = true; recorder.stop(); }
     };
     recorder.onstop = () => {
-      if (active !== capture || !isCurrent(session, stage)) return;
+      if (failed || active !== capture || !isCurrent(session, stage)) return;
       recorder.onstop = null;
+      if (!bytes) { unavailable('rekaman kosong'); return; }
       const durationMs = Math.round(performance.now() - startedAt);
       const blob = new Blob(chunks, { type: (recorder.mimeType || mime).split(';')[0] });
       const key = Api.newKey();
@@ -554,7 +572,7 @@
       active.timers.push(window.requestAnimationFrame(draw));
     };
     draw();
-    try { recorder.start(250); } catch (error) { unavailable(); return; }
+    try { recorder.start(250); } catch (error) { unavailable(error && error.name); return; }
     // Berhenti sedikit sebelum batas agar stempel waktu kontainer tidak melewati batas server.
     active.timers.push(window.setTimeout(() => { if (recorder.state !== 'inactive') recorder.stop(); }, info.maxMs - 150));
   }

@@ -65,6 +65,11 @@ server {
     }
 
     location ^~ /api/ { include /etc/nginx/conf.d/fastcgi_laravel; }
+    # Guest voice/video memories: file ≤2 MB (video) + form fields; the API enforces the exact limits.
+    location ^~ /api/v1/me/memories/ {
+        client_max_body_size 3m;
+        include /etc/nginx/conf.d/fastcgi_laravel;
+    }
     # Payment provider notifications cannot log in; the app verifies the signature and re-fetches the status.
     location ^~ /api/v1/webhooks/ {
         auth_basic off;

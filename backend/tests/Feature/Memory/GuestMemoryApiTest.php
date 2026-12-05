@@ -58,7 +58,7 @@ class GuestMemoryApiTest extends TestCase
         $guest = $this->guest();
         $this->asGuest($guest)->getJson('/api/v1/me/memories')->assertOk()
             ->assertJsonPath('data.kinds.text.remaining', 2)->assertJsonPath('data.kinds.text.maxChars', 500)
-            ->assertJsonPath('data.kinds.audio.maxBytes', 100000)->assertJsonPath('data.kinds.video.maxMs', 5000);
+            ->assertJsonPath('data.kinds.audio.maxBytes', 500000)->assertJsonPath('data.kinds.video.maxBytes', 2000000)->assertJsonPath('data.kinds.video.maxMs', 5000);
 
         $this->text($guest, 'Selamat menempuh hidup baru!', 'ucapan-a-0001')->assertOk()
             ->assertJsonPath('data.kinds.text.active.text', 'Selamat menempuh hidup baru!')->assertJsonPath('data.kinds.text.remaining', 1);

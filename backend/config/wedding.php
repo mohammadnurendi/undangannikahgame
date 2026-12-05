@@ -49,12 +49,13 @@ return [
         'export_dir' => 'memory-exports',
         'max_successful_per_kind' => 2, // first submission + one revision
         'kinds' => [
-            'audio' => ['max_bytes' => 100_000, 'max_ms' => 10_000],
-            'video' => ['max_bytes' => 500_000, 'max_ms' => 5_000, 'max_side' => 1280],
+            // Owner decision 2026-12-05 (ADR-056): real phones record at their own default bitrate.
+            'audio' => ['max_bytes' => 500_000, 'max_ms' => 10_000],
+            'video' => ['max_bytes' => 2_000_000, 'max_ms' => 5_000, 'max_side' => 1280],
         ],
         'min_duration_ms' => 300,
         // Whole multipart request (file + fields); larger bodies are refused before the file is touched.
-        'transport_limit_bytes' => 600_000,
+        'transport_limit_bytes' => 2_200_000,
         'disk_free_margin_bytes' => 200 * 1024 * 1024,
         'processing_slots' => 3, // concurrent ffprobe validations
         'stale_minutes' => 15, // reservation of an upload that never finished
