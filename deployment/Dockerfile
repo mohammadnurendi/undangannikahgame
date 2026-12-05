@@ -23,7 +23,9 @@ RUN composer install --no-interaction --prefer-dist --no-scripts --no-autoloader
 COPY backend/package.json backend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY backend/ ./
-RUN composer dump-autoload --optimize \
+# storage/ is not in the build context (never ship local data); Laravel needs its cache dirs to boot.
+RUN mkdir -p storage/app/private storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+ && composer dump-autoload --optimize \
  && npm run build \
  && composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader \
  && rm -rf node_modules tests storage/logs/* storage/framework/*/* bootstrap/cache/*.php .env* phpunit.xml \
