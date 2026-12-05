@@ -299,7 +299,14 @@
     const ctx = S.ctx;
     if (!ctx || S.muted || ctx.state !== 'running') return;
     const t = ctx.currentTime + 0.02, d = S.bus.sfx;
-    if (kind === 'open') { [7, 9, 10].forEach((i, n) => INST.bonang(ctx, d, t + n * 0.09, i + 5, 0.55)); }
+    S.lastSfx = performance.now();
+    if (kind === 'click') {
+      // "bip-bup" naik yang ceria untuk tombol; nada sedikit diacak agar tidak monoton.
+      const f = 660 * (1 + (Math.random() - 0.5) * 0.12);
+      tone(ctx, d, t, f, 'sine', 0.07, 0.003, 0.07);
+      tone(ctx, d, t + 0.055, f * 1.5, 'sine', 0.06, 0.003, 0.11);
+    }
+    else if (kind === 'open') { [7, 9, 10].forEach((i, n) => INST.bonang(ctx, d, t + n * 0.09, i + 5, 0.55)); }
     else if (kind === 'visit') { [7, 8, 9, 10, 12].forEach((i, n) => INST.saron(ctx, d, t + n * 0.08, i, 0.6)); INST.kenong(ctx, d, t + 0.42, 12, 0.5); }
     else if (kind === 'celebrate') { INST.gong(ctx, d, t, 1); [5, 7, 8, 9, 10, 12, 13, 14].forEach((i, n) => INST.bonang(ctx, d, t + 0.1 + n * 0.07, i, 0.5)); }
     else if (kind === 'jump') { INST.kendang(ctx, d, t, 'ket', 0.8); tone(ctx, d, t, 620, 'sine', 0.05, 0.004, 0.12); }
@@ -527,10 +534,20 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindButtons, { once: true });
   else bindButtons();
 
+  // Efek suara lucu setiap tombol/tautan/pilihan diklik (juga lewat Enter/Spasi). Dijalankan setelah handler
+  // tombol: bila tombol itu sudah membunyikan efeknya sendiri (mis. gong Mulai), klik tidak ditumpuk.
+  const CLICKABLE = 'button, a[href], summary, [role="button"], input[type="checkbox"], input[type="radio"], select';
+  document.addEventListener('click', event => {
+    const target = event.target && event.target.closest ? event.target.closest(CLICKABLE) : null;
+    if (!target || target.disabled || target.getAttribute('aria-disabled') === 'true') return;
+    if (performance.now() - (S.lastSfx || 0) < 120) return;
+    sfx('click');
+  });
+
   // Baca-saja (diagnostik & test): track berkas yang aktif dan apakah sedang berbunyi.
   function state() {
     const f = S.file;
-    return { track: !f ? null : S.fileSrc === CONFIG.gameSrc ? 'game' : 'intro', src: S.fileSrc || null, playing: Boolean(f && !f.paused), muted: S.muted, held: Boolean(S.held), synth: Boolean(S.timer), failed: Boolean(S.fileFailed) };
+    return { track: !f ? null : S.fileSrc === CONFIG.gameSrc ? 'game' : 'intro', src: S.fileSrc || null, playing: Boolean(f && !f.paused), muted: S.muted, held: Boolean(S.held), synth: Boolean(S.timer), failed: Boolean(S.fileFailed), lastSfx: S.lastSfx || 0 };
   }
 
   window.WeddingMusic = {
