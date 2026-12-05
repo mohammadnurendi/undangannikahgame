@@ -144,7 +144,7 @@ test('pos acara: Ahad 27 Desember 2026, hitung mundur ke akad, resepsi sampai se
     await expect(dialog(page)).toContainText('11.00 WIB – sampai selesai');
     await expect(dialog(page)).toContainText('Aula Masjid Agung Assalaam');
     await expect(dialog(page)).toContainText('Jl. Babakan No. 9, RT 01/RW 01, Ciburial, Dago Atas, Bandung');
-    await expect(dialog(page).getByRole('button', { name: 'Peta belum tersedia' })).toBeDisabled();
+    await expect(dialog(page).getByRole('link', { name: 'Buka Google Maps' })).toHaveAttribute('href', 'https://maps.app.goo.gl/4jjPf27UDL9KAkFx6');
     await shot(page, info, '62-acara');
     expect(errors).toEqual([]);
 });

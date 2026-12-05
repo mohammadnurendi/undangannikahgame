@@ -21,8 +21,8 @@
       { id: 'akad', title: 'Akad nikah', date: '2026-12-27', time: '08:00', endTime: '', place: 'Masjid Agung Assalaam', timeNote: '' },
       { id: 'resepsi', title: 'Resepsi', date: '2026-12-27', time: '11:00', endTime: '', place: 'Aula Masjid Agung Assalaam', timeNote: 'sampai selesai' }
     ],
-    // Tautan Maps diisi dari QR undangan cetak setelah diverifikasi (jangan menebak URL).
-    venue: { name: 'Masjid Agung Assalaam', address: 'Jl. Babakan No. 9, RT 01/RW 01, Ciburial, Dago Atas, Bandung', mapsUrl: '' },
+    // Tautan Maps dari owner (Phase 6.1).
+    venue: { name: 'Masjid Agung Assalaam', address: 'Jl. Babakan No. 9, RT 01/RW 01, Ciburial, Dago Atas, Bandung', mapsUrl: 'https://maps.app.goo.gl/4jjPf27UDL9KAkFx6' },
     // Contoh struktur saja: { src: 'img/galeri/foto.jpg', alt: '', caption: '' }
     gallery: [],
     // Rekening penerima tidak lagi diisi di sini: diatur di dashboard (Pencairan Dana) dan berlaku setelah

@@ -1,5 +1,8 @@
 # Development status
 
+## 2026-12-05 · Tautan Google Maps lokasi acara dari owner
+- `https://maps.app.goo.gl/4jjPf27UDL9KAkFx6` dipasang sebagai nilai bawaan (config.js & CMS); tombol "Buka Google Maps" di Pos Acara aktif. Diuji: ContentTest 12/12, Playwright Pos Acara PASS.
+
 ## 2026-12-05 · Nama panggilan pengantin wanita: "Rahma" → "Nazhifa" (keputusan owner)
 - Branding kini "Jalan Berdua — Yadul & Nazhifa"; monogram Y&N. Diubah di nilai bawaan game & CMS (nama tampilan saja; identifier teknis seperti folder wajah `rahma/` tetap). Konten CMS yang sudah dipublikasikan (bila ada) diubah lewat dashboard Profil Pengantin & Kisah Kami.
 - Diuji: PHPUnit ContentTest 12/12, Playwright Phase 6.1 desktop 3/3 + judul 360px PASS.

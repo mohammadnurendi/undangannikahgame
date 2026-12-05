@@ -173,7 +173,7 @@ class ContentSchema
             'event' => [
                 'akad' => ['title' => 'Akad nikah', 'startsAt' => '2026-12-27T01:00:00Z', 'endsAt' => null, 'place' => 'Masjid Agung Assalaam', 'timeNote' => null],
                 'resepsi' => ['title' => 'Resepsi', 'startsAt' => '2026-12-27T04:00:00Z', 'endsAt' => null, 'place' => 'Aula Masjid Agung Assalaam', 'timeNote' => 'sampai selesai'],
-                'venue' => ['name' => 'Masjid Agung Assalaam', 'address' => 'Jl. Babakan No. 9, RT 01/RW 01, Ciburial, Dago Atas, Bandung', 'mapsUrl' => null],
+                'venue' => ['name' => 'Masjid Agung Assalaam', 'address' => 'Jl. Babakan No. 9, RT 01/RW 01, Ciburial, Dago Atas, Bandung', 'mapsUrl' => 'https://maps.app.goo.gl/4jjPf27UDL9KAkFx6'],
             ],
             'gallery' => ['items' => []],
             'story' => [
