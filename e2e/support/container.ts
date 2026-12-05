@@ -11,6 +11,11 @@ const quote = (arg: string) => `'${arg.replace(/'/g, `'\\''`)}'`;
 export function inApp(args: string[]): Buffer {
     const host = process.env.E2E_SSH_HOST;
     const compose = process.env.E2E_REMOTE_COMPOSE;
+    const container = process.env.E2E_APP_CONTAINER; // Playwright running on the QA host itself
+    if (container) {
+        if (!/^jalan-berdua-(qa|loadtest)-app-1$/.test(container)) throw new Error('E2E_APP_CONTAINER must be the qa or loadtest app');
+        return execFileSync('docker', ['exec', '-i', '-e', 'XDG_CONFIG_HOME=/tmp', '-e', 'XDG_RUNTIME_DIR=/tmp', container, ...args], { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 });
+    }
     if (!host || !compose) {
         return execFileSync('docker', ['compose', 'exec', '-T', 'app', ...args], { cwd: repoRoot, stdio: ['ignore', 'pipe', 'pipe'] });
     }
