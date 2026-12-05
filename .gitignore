@@ -33,3 +33,6 @@ Thumbs.db
 
 # Owner media packs (private/copyrighted): imported into CMS storage locally, never committed
 /media-final*/
+
+# Deployment secrets (server only)
+/deployment/env/*.env

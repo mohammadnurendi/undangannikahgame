@@ -1,0 +1,14 @@
+# Only backend/, sites/…/dist and deployment/ are needed. Never send secrets, media packs or data.
+**
+!backend/**
+!sites/rifqi-nadzhifah-game/dist/**
+!deployment/**
+backend/.env*
+backend/vendor
+backend/node_modules
+backend/storage/app/**
+backend/storage/logs/**
+backend/storage/framework/**
+backend/public/build
+backend/public/hot
+deployment/env/*.env

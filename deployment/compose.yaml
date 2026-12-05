@@ -1,0 +1,89 @@
+# Production/staging stack for ONE stage. Isolated from other sites on the VPS: own project name, own networks
+# and volumes, only the web port published and only on 127.0.0.1 (the existing host proxy forwards to it).
+#   STAGE=staging    WEB_PORT=18081 RELEASE=<git sha> docker compose -f deployment/compose.yaml up -d
+#   STAGE=production WEB_PORT=18080 RELEASE=<git sha> docker compose -f deployment/compose.yaml up -d
+# Secrets live only on the server in deployment/env/<stage>.env and <stage>.db.env (git-ignored).
+name: jalan-berdua-${STAGE:?set STAGE=staging|production}
+
+x-app: &app
+  image: jalan-berdua-app:${RELEASE:?set RELEASE}
+  env_file: [./env/${STAGE}.env]
+  volumes: [storage:/app/storage]
+  networks: [front, data]
+  restart: unless-stopped
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  depends_on:
+    mariadb: { condition: service_healthy }
+  logging: &logging
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  web:
+    image: jalan-berdua-web:${RELEASE}
+    ports: ["127.0.0.1:${WEB_PORT:?set WEB_PORT}:8080"]
+    environment:
+      ROBOTS_TAG: ${ROBOTS_TAG:-noindex, nofollow}
+      REAL_IP_FROM: ${REAL_IP_FROM:-172.16.0.0/12}
+      FASTCGI_HTTPS: ${FASTCGI_HTTPS:-on}
+      NGINX_ENVSUBST_OUTPUT_DIR: /etc/nginx/conf.d
+    networks: [front]
+    depends_on: [app]
+    read_only: true
+    tmpfs: [/tmp, /var/cache/nginx, /etc/nginx/conf.d]
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    mem_limit: 128m
+    cpus: 0.5
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging: *logging
+
+  app:
+    <<: *app
+    mem_limit: 640m
+    cpus: 1.5
+
+  queue:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "database", "--tries=3", "--max-time=3600", "--memory=128", "--sleep=3"]
+    mem_limit: 384m
+    cpus: 1
+
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    mem_limit: 192m
+    cpus: 0.25
+
+  mariadb:
+    image: mariadb:11.4
+    env_file: [./env/${STAGE}.db.env]
+    volumes:
+      - db:/var/lib/mysql
+      - ./mariadb/my.cnf:/etc/mysql/conf.d/zz-wedding.cnf:ro
+    networks: [data]
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    mem_limit: 768m
+    cpus: 1
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+networks:
+  front: {}
+  # No route to the internet: only the app containers reach the database.
+  data: { internal: true }
+
+volumes:
+  db: {}
+  storage: {}

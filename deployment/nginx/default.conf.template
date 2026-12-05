@@ -1,0 +1,72 @@
+# One origin: static game at /, Laravel (API + dashboard) via FastCGI. Rendered by envsubst at start:
+#   ROBOTS_TAG  (staging: "noindex, nofollow"; production: "noindex" unless the couple wants search listing)
+#   REAL_IP_FROM (the host proxy's address as seen from this container, e.g. the compose network gateway)
+#   FASTCGI_HTTPS ("on" behind the HTTPS proxy; "off" only for the local load-test stack)
+server_tokens off;
+set_real_ip_from ${REAL_IP_FROM};
+# Cloudflare → host proxy → here. The VPS firewall must accept 80/443 only from Cloudflare (see DEPLOY_RUNBOOK.md),
+# otherwise this header could be spoofed by a direct client.
+real_ip_header CF-Connecting-IP;
+
+map $uri $game_cache {
+    default "public, max-age=300";
+    ~\.html$ "no-cache";
+    / "no-cache";
+}
+
+server {
+    listen 8080;
+    server_name _;
+    root /srv/game;
+    index index.html;
+    charset utf-8;
+
+    client_max_body_size 1m;
+    client_body_buffer_size 128k;
+    keepalive_timeout 30s;
+
+    gzip on;
+    gzip_vary on;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types text/css application/javascript text/javascript application/json image/svg+xml text/plain;
+
+    # Inherited by the Laravel locations (Laravel sends its own security headers there).
+    add_header X-Robots-Tag "${ROBOTS_TAG}" always;
+
+    location ~ /\. { deny all; return 404; }
+    location ~ \.php$ { return 404; }
+
+    # Static game. Microphone/camera stay allowed for this origin (guest memories).
+    location / {
+        try_files $uri $uri/ =404;
+        add_header Cache-Control $game_cache always;
+        add_header X-Robots-Tag "${ROBOTS_TAG}" always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy strict-origin-when-cross-origin always;
+        add_header X-Frame-Options DENY always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header Permissions-Policy "camera=(self), microphone=(self), geolocation=(), payment=()" always;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+    }
+
+    # Dashboard build assets (content-hashed file names).
+    location ^~ /build/ {
+        root /srv/laravel;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header X-Robots-Tag "noindex" always;
+    }
+
+    location ^~ /api/ { include /etc/nginx/conf.d/fastcgi_laravel; }
+    location ^~ /admin {
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        include /etc/nginx/conf.d/fastcgi_laravel;
+    }
+    # CMS uploads only (dashboard, authenticated admins): photos ≤600 KB, audio ≤2 MB, gallery video ≤12 MB.
+    location = /admin/content-assets {
+        client_max_body_size 16m;
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        include /etc/nginx/conf.d/fastcgi_laravel;
+    }
+}
