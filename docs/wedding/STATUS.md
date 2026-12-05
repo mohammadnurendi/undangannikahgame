@@ -1,5 +1,13 @@
 # Development status
 
+## 2026-12-05 · Midtrans Sandbox asli: diuji end-to-end (kecuali notifikasi dari internet)
+- Konfigurasi (dicek tanpa mencetak nilai): provider `midtrans_sandbox`, Server Key format sandbox, Signature Secret Key terisi dan **berbeda** dari Server Key, semua host sandbox, environment local.
+- Checkout Snap asli: 201 (±0,9 dtk), URL `app.sandbox.midtrans.com`; Idempotency-Key sama → hadiah sama, Snap dipanggil sekali. Status API sebelum bayar: `not_found` → pending.
+- Halaman Snap asli langsung menampilkan **QRIS** (Rp25.000, order ID kita, batas ±60 menit) → `enabled_payments: other_qris` **terverifikasi**. Nama merchant di Snap = "Rahma" (pengaturan akun Midtrans owner).
+- Dibayar lewat simulator QRIS Sandbox resmi → status API `settlement`/QRIS.
+- Webhook lewat HTTP ke aplikasi (notifikasi bentuk Midtrans, ditandatangani dalam proses dengan key owner): palsu 401, tanda tangan Server Key 401, valid 200 → `paid` setelah cek ulang ke Midtrans, duplikat tanpa event ganda; biaya tetap "tidak diketahui"; rekonsiliasi sandbox Rp25.000 belum tercatat dicairkan. Log hanya berisi alasan (tanpa key/tanda tangan).
+- Belum diuji: notifikasi yang benar-benar dikirim server Midtrans (butuh URL publik HTTPS; release blocker Phase 7/8). Data uji: tamu "Uji E2E Sandbox Midtrans" (dibersihkan teardown E2E).
+
 ## 2026-12-05 · Tautan Google Maps lokasi acara dari owner
 - `https://maps.app.goo.gl/4jjPf27UDL9KAkFx6` dipasang sebagai nilai bawaan (config.js & CMS); tombol "Buka Google Maps" di Pos Acara aktif. Diuji: ContentTest 12/12, Playwright Pos Acara PASS.
 
