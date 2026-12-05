@@ -33,6 +33,8 @@ import { PERIOD_LABELS } from '@/lib/labels';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { show as guestShow } from '@/routes/guests';
+import { formatRupiah } from '@/components/gift-badges';
+import { index as giftsIndex } from '@/routes/gifts';
 import { index as memoriesIndex } from '@/routes/memories';
 
 type Metrics = {
@@ -64,6 +66,16 @@ type Metrics = {
         unread: number;
         storageBytes: number;
         storageLimitBytes: number;
+    };
+    gifts: {
+        real: {
+            verifiedGross: number;
+            verifiedCount: number;
+            pendingCount: number;
+            pendingAmount: number;
+        };
+        test: { paidGross: number };
+        needsReview: number;
     };
     expectedGuests: number;
     rsvpEnabled: boolean;
@@ -525,6 +537,48 @@ export default function Dashboard({ metrics }: { metrics: Metrics }) {
                                 }}
                             />
                         </div>
+                    </div>
+                </Panel>
+
+                <Panel
+                    title="Wedding Gift"
+                    description="Hanya uang nyata yang sudah diterima atau diverifikasi. Biaya dan dana bersih tidak diketahui sampai dicatat."
+                >
+                    <div className="grid grid-cols-2 gap-px bg-border lg:grid-cols-4">
+                        <Link
+                            href={giftsIndex()}
+                            className="min-w-0 bg-card px-4 py-3 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                        >
+                            <p className="text-xs text-muted-foreground">
+                                Diterima (
+                                {numberFormat.format(
+                                    metrics.gifts.real.verifiedCount,
+                                )}
+                                )
+                            </p>
+                            <p className="mt-1 text-xl font-semibold tracking-tight tabular-nums">
+                                {formatRupiah(metrics.gifts.real.verifiedGross)}
+                            </p>
+                        </Link>
+                        <Stat
+                            label="Transfer menunggu dicocokkan"
+                            value={formatRupiah(
+                                metrics.gifts.real.pendingAmount,
+                            )}
+                            hint={`${numberFormat.format(metrics.gifts.real.pendingCount)} konfirmasi`}
+                        />
+                        <Stat
+                            label="Perlu ditinjau"
+                            value={numberFormat.format(
+                                metrics.gifts.needsReview,
+                            )}
+                            hint="Buka Wedding Gift"
+                        />
+                        <Stat
+                            label="Uang uji (bukan sungguhan)"
+                            value={formatRupiah(metrics.gifts.test.paidGross)}
+                            hint="Simulasi/sandbox, tidak dijumlahkan"
+                        />
                     </div>
                 </Panel>
 

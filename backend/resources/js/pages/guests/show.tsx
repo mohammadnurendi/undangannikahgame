@@ -28,7 +28,15 @@ import {
     MEMORY_KINDS,
     STATIONS,
 } from '@/lib/format';
+import { show as giftShow } from '@/routes/gifts';
 import { media as memoryMedia } from '@/routes/memories';
+import {
+    formatRupiah,
+    GIFT_SOURCE_LABELS,
+    GiftStatusBadge,
+    TestMoneyBadge,
+} from '@/components/gift-badges';
+import type { GiftRow } from '@/pages/gifts/index';
 import type { RsvpStatus } from '@/lib/labels';
 import { AVATAR_LABELS } from '@/lib/labels';
 import {
@@ -89,6 +97,7 @@ type Props = {
     };
     maxPartySize: number;
     memories: Record<MemoryKind, MemorySlot>;
+    gifts: GiftRow[];
     journey: {
         run: number;
         stationsVisited: number;
@@ -163,6 +172,7 @@ export default function GuestShow({
     maxPartySize,
     journey,
     memories,
+    gifts,
     activity,
 }: Props) {
     const profileBlocked = profile.blockedAt !== null;
@@ -484,6 +494,40 @@ export default function GuestShow({
                                     mencatat RSVP (misalnya konfirmasi lewat
                                     telepon).
                                 </EmptyState>
+                            )}
+                        </Section>
+
+                        <Section title="Hadiah">
+                            {gifts.length === 0 ? (
+                                <p className="px-4 py-3 text-sm text-muted-foreground">
+                                    Belum ada hadiah atas nama profil ini.
+                                    Hadiah anonim tidak ditampilkan di sini.
+                                </p>
+                            ) : (
+                                <ul className="divide-y divide-border">
+                                    {gifts.map((g) => (
+                                        <li
+                                            key={g.id}
+                                            className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm"
+                                        >
+                                            <Link
+                                                href={giftShow(g.id)}
+                                                className="font-medium tabular-nums underline-offset-4 hover:underline"
+                                            >
+                                                {formatRupiah(g.amount)}
+                                            </Link>
+                                            <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                                                {GIFT_SOURCE_LABELS[g.source]}
+                                                <GiftStatusBadge
+                                                    status={g.status}
+                                                />
+                                                {g.testMoney && (
+                                                    <TestMoneyBadge />
+                                                )}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
                             )}
                         </Section>
 

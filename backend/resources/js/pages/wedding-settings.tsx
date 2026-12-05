@@ -21,7 +21,14 @@ type Settings = {
     'memories.video_enabled': boolean;
     'memories.text_max_chars': number;
     'memories.storage_limit_mb': number;
+    'gifts.enabled': boolean;
+    'gifts.gateway_enabled': boolean;
+    'gifts.manual_enabled': boolean;
 };
+type GiftSwitch =
+    | 'gifts.enabled'
+    | 'gifts.gateway_enabled'
+    | 'gifts.manual_enabled';
 type MemorySwitch =
     | 'memories.enabled'
     | 'memories.text_enabled'
@@ -30,6 +37,10 @@ type MemorySwitch =
 type Props = {
     settings: Settings;
     memoryStorageBytes: number;
+    gifts: {
+        gatewayEnvironment: 'mock' | 'sandbox' | null;
+        accountApproved: boolean;
+    };
     limits: Record<string, { min: number; max: number }>;
     impact: {
         partySizes: Record<string, number>;
@@ -110,7 +121,36 @@ export default function WeddingSettings({
     limits,
     impact,
     memoryStorageBytes,
+    gifts,
 }: Props) {
+    const [giftSwitches, setGiftSwitches] = useState<
+        Record<GiftSwitch, boolean>
+    >({
+        'gifts.enabled': settings['gifts.enabled'],
+        'gifts.gateway_enabled': settings['gifts.gateway_enabled'],
+        'gifts.manual_enabled': settings['gifts.manual_enabled'],
+    });
+    const giftRows: [GiftSwitch, string, string][] = [
+        [
+            'gifts.enabled',
+            'Penerimaan hadiah',
+            'Sakelar utama pos Amplop. Menutup penerimaan tidak menghapus riwayat hadiah; tamu tetap bisa melanjutkan perjalanan.',
+        ],
+        [
+            'gifts.gateway_enabled',
+            'Pembayaran online (QRIS)',
+            gifts.gatewayEnvironment === null
+                ? 'Tidak akan tampil: belum ada penyedia pembayaran yang dikonfigurasi di server.'
+                : `Aktif dengan penyedia ${gifts.gatewayEnvironment === 'mock' ? 'simulasi lokal' : 'Midtrans sandbox'} — uang uji, bukan uang sungguhan.`,
+        ],
+        [
+            'gifts.manual_enabled',
+            'Transfer bank + konfirmasi',
+            gifts.accountApproved
+                ? 'Tamu melihat rekening penerima yang disetujui dan bisa mengirim konfirmasi. Konfirmasi selalu menunggu dicocokkan dengan mutasi rekening.'
+                : 'Tidak akan tampil: rekening penerima belum disetujui pengantin.',
+        ],
+    ];
     const [memorySwitches, setMemorySwitches] = useState<
         Record<MemorySwitch, boolean>
     >({
@@ -459,10 +499,34 @@ export default function WeddingSettings({
                                     />
                                 </Row>
                             </div>
+                            <h2 className="border-y border-border bg-muted/40 px-4 py-2 text-sm font-semibold">
+                                Hadiah (Amplop)
+                            </h2>
+                            <div className="divide-y divide-border">
+                                {giftRows.map(([key, title, description]) => (
+                                    <Row
+                                        key={key}
+                                        title={title}
+                                        description={description}
+                                    >
+                                        <Switch
+                                            name={`gifts[${key.slice(6)}]`}
+                                            label={title}
+                                            checked={giftSwitches[key]}
+                                            onChange={(v) =>
+                                                setGiftSwitches({
+                                                    ...giftSwitches,
+                                                    [key]: v,
+                                                })
+                                            }
+                                        />
+                                    </Row>
+                                ))}
+                            </div>
                             <div className="flex items-center justify-between gap-3 border-t border-border bg-muted/40 px-4 py-3">
                                 <p className="text-xs text-muted-foreground">
-                                    Fitur hadiah dan konten akan menambah
-                                    pengaturan di phase berikutnya.
+                                    Pengaturan konten akan ditambahkan di phase
+                                    berikutnya.
                                 </p>
                                 <Button type="submit" disabled={processing}>
                                     {processing && <Spinner />}

@@ -25,6 +25,7 @@ type Props = {
     };
     destructive?: boolean;
     withReason?: boolean;
+    reasonRequired?: boolean;
 };
 
 /** Confirmation for sensitive actions. Success feedback comes only from the server (flash toast). */
@@ -36,6 +37,7 @@ export function ConfirmAction({
     action,
     destructive = false,
     withReason = false,
+    reasonRequired = false,
 }: Props) {
     const [open, setOpen] = useState(false);
     const [reason, setReason] = useState('');
@@ -75,7 +77,9 @@ export function ConfirmAction({
                 {withReason && (
                     <div className="grid gap-1.5">
                         <Label htmlFor="confirm-reason">
-                            Alasan (opsional, tercatat di audit log)
+                            {reasonRequired
+                                ? 'Alasan (wajib, tercatat di audit log)'
+                                : 'Alasan (opsional, tercatat di audit log)'}
                         </Label>
                         <textarea
                             id="confirm-reason"
@@ -101,7 +105,10 @@ export function ConfirmAction({
                     <Button
                         variant={destructive ? 'destructive' : 'default'}
                         onClick={submit}
-                        disabled={processing}
+                        disabled={
+                            processing ||
+                            (reasonRequired && reason.trim().length < 5)
+                        }
                     >
                         {processing && <Spinner />}
                         {confirmLabel}
