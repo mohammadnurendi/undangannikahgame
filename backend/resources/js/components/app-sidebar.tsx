@@ -41,6 +41,7 @@ import { index as reports } from '@/routes/reports';
 import { index as rsvps } from '@/routes/rsvps';
 import { edit as security } from '@/routes/security';
 import { edit as weddingSettings } from '@/routes/wedding-settings';
+import { index as memoriesIndex } from '@/routes/memories';
 import type { NavGroup } from '@/types';
 
 // Only features that work today are links; the rest are disabled with their phase (ROADMAP.md).
@@ -70,9 +71,13 @@ const navGroups: NavGroup[] = [
     {
         label: 'Kenangan',
         items: [
-            { title: 'Ucapan', icon: MessageSquareHeart, phase: 'P4' },
-            { title: 'Voice Note', icon: Mic, phase: 'P4' },
-            { title: 'Video', icon: Video, phase: 'P4' },
+            {
+                title: 'Ucapan',
+                href: memoriesIndex('text'),
+                icon: MessageSquareHeart,
+            },
+            { title: 'Voice Note', href: memoriesIndex('audio'), icon: Mic },
+            { title: 'Video', href: memoriesIndex('video'), icon: Video },
         ],
     },
     {

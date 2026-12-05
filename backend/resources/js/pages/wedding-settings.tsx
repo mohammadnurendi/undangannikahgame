@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { numberFormat } from '@/lib/format';
+import { formatBytes, numberFormat } from '@/lib/format';
 import { edit, update } from '@/routes/wedding-settings';
 
 type Settings = {
@@ -15,9 +15,21 @@ type Settings = {
     'rsvp.max_party_size': number;
     'rsvp.enabled': boolean;
     'event.expected_guests': number;
+    'memories.enabled': boolean;
+    'memories.text_enabled': boolean;
+    'memories.audio_enabled': boolean;
+    'memories.video_enabled': boolean;
+    'memories.text_max_chars': number;
+    'memories.storage_limit_mb': number;
 };
+type MemorySwitch =
+    | 'memories.enabled'
+    | 'memories.text_enabled'
+    | 'memories.audio_enabled'
+    | 'memories.video_enabled';
 type Props = {
     settings: Settings;
+    memoryStorageBytes: number;
     limits: Record<string, { min: number; max: number }>;
     impact: {
         partySizes: Record<string, number>;
@@ -36,6 +48,38 @@ function countAbove(
                 ? sum + n
                 : sum,
         0,
+    );
+}
+
+/** Accessible on/off switch backed by a hidden input, so the native form posts 1/0. */
+function Switch({
+    name,
+    label,
+    checked,
+    onChange,
+}: {
+    name: string;
+    label: string;
+    checked: boolean;
+    onChange: (value: boolean) => void;
+}) {
+    return (
+        <label className="flex items-center gap-2.5 text-sm">
+            <input type="hidden" name={name} value={checked ? '1' : '0'} />
+            <button
+                type="button"
+                role="switch"
+                aria-checked={checked}
+                aria-label={label}
+                onClick={() => onChange(!checked)}
+                className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${checked ? 'bg-primary' : 'bg-input'}`}
+            >
+                <span
+                    className={`pointer-events-none block size-5 rounded-full bg-background shadow transition-transform ${checked ? 'translate-x-5' : 'translate-x-0'}`}
+                />
+            </button>
+            {checked ? 'Dibuka' : 'Ditutup'}
+        </label>
     );
 }
 
@@ -61,7 +105,23 @@ function Row({
     );
 }
 
-export default function WeddingSettings({ settings, limits, impact }: Props) {
+export default function WeddingSettings({
+    settings,
+    limits,
+    impact,
+    memoryStorageBytes,
+}: Props) {
+    const [memorySwitches, setMemorySwitches] = useState<
+        Record<MemorySwitch, boolean>
+    >({
+        'memories.enabled': settings['memories.enabled'],
+        'memories.text_enabled': settings['memories.text_enabled'],
+        'memories.audio_enabled': settings['memories.audio_enabled'],
+        'memories.video_enabled': settings['memories.video_enabled'],
+    });
+    const [storageMb, setStorageMb] = useState(
+        settings['memories.storage_limit_mb'],
+    );
     const [maxProfiles, setMaxProfiles] = useState(
         settings['guest.max_profiles'],
     );
@@ -88,7 +148,7 @@ export default function WeddingSettings({ settings, limits, impact }: Props) {
                     options={{ preserveScroll: true }}
                     className="rounded-lg border border-border bg-card"
                 >
-                    {({ errors, processing, isDirty }) => (
+                    {({ errors, processing }) => (
                         <>
                             <div className="divide-y divide-border">
                                 <Row
@@ -245,26 +305,166 @@ export default function WeddingSettings({ settings, limits, impact }: Props) {
                                     />
                                 </Row>
                             </div>
-                            <div className="flex items-center justify-between gap-3 border-t border-border bg-muted/40 px-4 py-3">
-                                <p className="text-xs text-muted-foreground">
-                                    Fitur hadiah, kenangan, dan konten akan
-                                    menambah pengaturan di phase berikutnya.
-                                </p>
-                                <Button
-                                    type="submit"
-                                    disabled={
-                                        processing ||
-                                        (!isDirty &&
-                                            enabled ===
-                                                settings['rsvp.enabled'] &&
-                                            maxParty ===
-                                                settings[
-                                                    'rsvp.max_party_size'
-                                                ] &&
-                                            maxProfiles ===
-                                                settings['guest.max_profiles'])
+                            <h2 className="border-y border-border bg-muted/40 px-4 py-2 text-sm font-semibold">
+                                Kenangan (ucapan, voice note, video)
+                            </h2>
+                            <div className="divide-y divide-border">
+                                <Row
+                                    title="Penerimaan kenangan"
+                                    description="Sakelar utama. Menutup penerimaan tidak menghapus kenangan yang sudah diterima; tamu tetap bisa melanjutkan perjalanan."
+                                >
+                                    <Switch
+                                        name="memories[enabled]"
+                                        label="Penerimaan kenangan"
+                                        checked={
+                                            memorySwitches['memories.enabled']
+                                        }
+                                        onChange={(v) =>
+                                            setMemorySwitches({
+                                                ...memorySwitches,
+                                                'memories.enabled': v,
+                                            })
+                                        }
+                                    />
+                                </Row>
+                                {(
+                                    [
+                                        ['text', 'Ucapan tulisan'],
+                                        [
+                                            'audio',
+                                            'Voice note (maks. 10 dtk / 100 KB)',
+                                        ],
+                                        [
+                                            'video',
+                                            'Video (maks. 5 dtk / 500 KB)',
+                                        ],
+                                    ] as const
+                                ).map(([k, title]) => {
+                                    const key =
+                                        `memories.${k}_enabled` as MemorySwitch;
+
+                                    return (
+                                        <Row
+                                            key={k}
+                                            title={title}
+                                            description={
+                                                k === 'text'
+                                                    ? 'Satu ucapan aktif per profil, maksimal kiriman pertama + satu revisi.'
+                                                    : 'Durasi, ukuran dan kuota revisi mengikuti keputusan produk dan tidak bisa diubah di sini.'
+                                            }
+                                        >
+                                            <Switch
+                                                name={`memories[${k}_enabled]`}
+                                                label={title}
+                                                checked={memorySwitches[key]}
+                                                onChange={(v) =>
+                                                    setMemorySwitches({
+                                                        ...memorySwitches,
+                                                        [key]: v,
+                                                    })
+                                                }
+                                            />
+                                        </Row>
+                                    );
+                                })}
+                                <Row
+                                    title="Batas karakter ucapan"
+                                    description={`Antara ${limits['memories.text_max_chars'].min} dan ${limits['memories.text_max_chars'].max} karakter. Ucapan lama yang lebih panjang tetap tersimpan.`}
+                                >
+                                    <Label
+                                        htmlFor="text-max"
+                                        className="sr-only"
+                                    >
+                                        Batas karakter ucapan
+                                    </Label>
+                                    <Input
+                                        id="text-max"
+                                        name="memories[text_max_chars]"
+                                        type="number"
+                                        min={
+                                            limits['memories.text_max_chars']
+                                                .min
+                                        }
+                                        max={
+                                            limits['memories.text_max_chars']
+                                                .max
+                                        }
+                                        defaultValue={
+                                            settings['memories.text_max_chars']
+                                        }
+                                    />
+                                    <InputError
+                                        message={
+                                            errors['memories.text_max_chars']
+                                        }
+                                    />
+                                </Row>
+                                <Row
+                                    title="Batas storage media (MB)"
+                                    description={
+                                        <>
+                                            Total semua voice note dan video
+                                            aktif, termasuk upload yang sedang
+                                            diproses. Terpakai sekarang:{' '}
+                                            <strong className="font-medium text-foreground">
+                                                {formatBytes(
+                                                    memoryStorageBytes,
+                                                )}
+                                            </strong>
+                                            . Plafon aman{' '}
+                                            {numberFormat.format(
+                                                limits[
+                                                    'memories.storage_limit_mb'
+                                                ].max,
+                                            )}{' '}
+                                            MB.
+                                            {memoryStorageBytes >
+                                                storageMb * 1024 * 1024 && (
+                                                <span className="mt-1 block text-amber-700 dark:text-amber-300">
+                                                    Lebih kecil dari pemakaian
+                                                    sekarang: upload media baru
+                                                    akan ditolak.
+                                                </span>
+                                            )}
+                                        </>
                                     }
                                 >
+                                    <Label
+                                        htmlFor="storage-mb"
+                                        className="sr-only"
+                                    >
+                                        Batas storage media dalam MB
+                                    </Label>
+                                    <Input
+                                        id="storage-mb"
+                                        name="memories[storage_limit_mb]"
+                                        type="number"
+                                        min={
+                                            limits['memories.storage_limit_mb']
+                                                .min
+                                        }
+                                        max={
+                                            limits['memories.storage_limit_mb']
+                                                .max
+                                        }
+                                        value={storageMb}
+                                        onChange={(e) =>
+                                            setStorageMb(Number(e.target.value))
+                                        }
+                                    />
+                                    <InputError
+                                        message={
+                                            errors['memories.storage_limit_mb']
+                                        }
+                                    />
+                                </Row>
+                            </div>
+                            <div className="flex items-center justify-between gap-3 border-t border-border bg-muted/40 px-4 py-3">
+                                <p className="text-xs text-muted-foreground">
+                                    Fitur hadiah dan konten akan menambah
+                                    pengaturan di phase berikutnya.
+                                </p>
+                                <Button type="submit" disabled={processing}>
                                     {processing && <Spinner />}
                                     Simpan pengaturan
                                 </Button>

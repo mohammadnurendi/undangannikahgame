@@ -18,12 +18,17 @@ import { GuestAvatar } from '@/components/guest-avatar';
 import { RsvpEditDialog } from '@/components/rsvp-edit-dialog';
 import { BlockedBadge, DemoBadge, RsvpBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
+import { MemoryPreview } from '@/components/memory-preview';
+import type { MemoryKind } from '@/lib/format';
 import {
     actionLabel,
     ACTOR_LABELS,
+    formatBytes,
     formatDateTime,
+    MEMORY_KINDS,
     STATIONS,
 } from '@/lib/format';
+import { media as memoryMedia } from '@/routes/memories';
 import type { RsvpStatus } from '@/lib/labels';
 import { AVATAR_LABELS } from '@/lib/labels';
 import {
@@ -83,6 +88,7 @@ type Props = {
         }>;
     };
     maxPartySize: number;
+    memories: Record<MemoryKind, MemorySlot>;
     journey: {
         run: number;
         stationsVisited: number;
@@ -129,12 +135,23 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
     );
 }
 
+type MemorySlot = {
+    id: string | null;
+    used: number;
+    remaining: number;
+    pending: boolean;
+    read: boolean;
+    active: {
+        version: number;
+        text: string | null;
+        mime: string | null;
+        bytes: number;
+        durationMs: number | null;
+        submittedAt: string;
+    } | null;
+};
+
 const UPCOMING = [
-    {
-        icon: MessageSquareHeart,
-        title: 'Ucapan, voice note & video',
-        phase: 'Phase 4',
-    },
     { icon: Gift, title: 'Wedding gift', phase: 'Phase 5' },
     { icon: QrCode, title: 'Check-in', phase: 'Opsional, belum dijadwalkan' },
 ];
@@ -145,6 +162,7 @@ export default function GuestShow({
     rsvp,
     maxPartySize,
     journey,
+    memories,
     activity,
 }: Props) {
     const profileBlocked = profile.blockedAt !== null;
@@ -467,6 +485,90 @@ export default function GuestShow({
                                     telepon).
                                 </EmptyState>
                             )}
+                        </Section>
+
+                        <Section title="Kenangan">
+                            <ul className="divide-y divide-border">
+                                {(['text', 'audio', 'video'] as const).map(
+                                    (k) => {
+                                        const slot = memories[k];
+
+                                        return (
+                                            <li
+                                                key={k}
+                                                className="grid gap-1.5 px-4 py-3 text-sm sm:grid-cols-[9rem_1fr]"
+                                            >
+                                                <div>
+                                                    <p className="flex items-center gap-1.5 font-medium">
+                                                        <MessageSquareHeart
+                                                            className="size-4 text-muted-foreground"
+                                                            aria-hidden="true"
+                                                        />
+                                                        {MEMORY_KINDS[k].title}
+                                                    </p>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        Sisa kirim:{' '}
+                                                        {slot.remaining} dari 2
+                                                        {slot.pending &&
+                                                            ' · sedang diproses'}
+                                                    </p>
+                                                </div>
+                                                {slot.active ? (
+                                                    <div className="min-w-0 space-y-1">
+                                                        {k === 'text' ? (
+                                                            <p className="break-words whitespace-pre-line">
+                                                                {
+                                                                    slot.active
+                                                                        .text
+                                                                }
+                                                            </p>
+                                                        ) : (
+                                                            slot.id && (
+                                                                <MemoryPreview
+                                                                    kind={k}
+                                                                    src={
+                                                                        memoryMedia(
+                                                                            slot.id,
+                                                                        ).url
+                                                                    }
+                                                                    title={
+                                                                        profile.displayName
+                                                                    }
+                                                                    durationMs={
+                                                                        slot
+                                                                            .active
+                                                                            .durationMs
+                                                                    }
+                                                                />
+                                                            )
+                                                        )}
+                                                        <p className="text-xs text-muted-foreground">
+                                                            {slot.active
+                                                                .version > 1
+                                                                ? 'Revisi'
+                                                                : 'Kiriman pertama'}{' '}
+                                                            ·{' '}
+                                                            {formatDateTime(
+                                                                slot.active
+                                                                    .submittedAt,
+                                                            )}
+                                                            {k !== 'text' &&
+                                                                ` · ${formatBytes(slot.active.bytes)}`}
+                                                            {slot.read
+                                                                ? ' · sudah dibaca'
+                                                                : ' · belum dibaca'}
+                                                        </p>
+                                                    </div>
+                                                ) : (
+                                                    <p className="text-muted-foreground">
+                                                        Belum dikirim
+                                                    </p>
+                                                )}
+                                            </li>
+                                        );
+                                    },
+                                )}
+                            </ul>
                         </Section>
 
                         <Section title="Aktivitas tercatat">

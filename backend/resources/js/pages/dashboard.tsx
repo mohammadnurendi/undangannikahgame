@@ -22,6 +22,8 @@ import {
     actionLabel,
     formatDateTime,
     formatDay,
+    formatBytes,
+    MEMORY_KINDS,
     numberFormat,
     percent,
     STATIONS,
@@ -31,6 +33,7 @@ import { PERIOD_LABELS } from '@/lib/labels';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { show as guestShow } from '@/routes/guests';
+import { index as memoriesIndex } from '@/routes/memories';
 
 type Metrics = {
     period: string;
@@ -53,6 +56,14 @@ type Metrics = {
         started: number;
         completed: number;
         stations: Array<{ id: string; profiles: number }>;
+    };
+    memories: {
+        text: number;
+        audio: number;
+        video: number;
+        unread: number;
+        storageBytes: number;
+        storageLimitBytes: number;
     };
     expectedGuests: number;
     rsvpEnabled: boolean;
@@ -452,6 +463,68 @@ export default function Dashboard({ metrics }: { metrics: Metrics }) {
                                 );
                             })}
                         </ol>
+                    </div>
+                </Panel>
+
+                <Panel
+                    title="Kenangan"
+                    description="Ucapan, voice note dan video yang aktif. Privat: hanya admin yang bisa membuka."
+                >
+                    <div className="grid grid-cols-2 gap-px border-b border-border bg-border lg:grid-cols-4">
+                        {(['text', 'audio', 'video'] as const).map((k) => (
+                            <Link
+                                key={k}
+                                href={memoriesIndex(k)}
+                                className="min-w-0 bg-card px-4 py-3 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            >
+                                <p className="text-xs text-muted-foreground">
+                                    {MEMORY_KINDS[k].title}
+                                </p>
+                                <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
+                                    {numberFormat.format(metrics.memories[k])}
+                                </p>
+                            </Link>
+                        ))}
+                        <Stat
+                            label="Belum dibaca"
+                            value={numberFormat.format(metrics.memories.unread)}
+                            hint="Semua jenis kenangan"
+                        />
+                    </div>
+                    <div className="space-y-1.5 px-4 py-3">
+                        <div className="flex justify-between gap-3 text-sm">
+                            <span className="text-muted-foreground">
+                                Storage media
+                            </span>
+                            <span className="tabular-nums">
+                                {formatBytes(metrics.memories.storageBytes)} /{' '}
+                                {formatBytes(
+                                    metrics.memories.storageLimitBytes,
+                                )}
+                            </span>
+                        </div>
+                        <div
+                            className="h-2 overflow-hidden rounded-full bg-muted"
+                            role="progressbar"
+                            aria-label="Pemakaian storage media"
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={Math.round(
+                                (metrics.memories.storageBytes /
+                                    Math.max(
+                                        1,
+                                        metrics.memories.storageLimitBytes,
+                                    )) *
+                                    100,
+                            )}
+                        >
+                            <div
+                                className="h-full rounded-full bg-primary"
+                                style={{
+                                    width: `${Math.min(100, (metrics.memories.storageBytes / Math.max(1, metrics.memories.storageLimitBytes)) * 100)}%`,
+                                }}
+                            />
+                        </div>
                     </div>
                 </Panel>
 

@@ -106,6 +106,13 @@ const ACTION_LABELS: Record<string, string> = {
     'guest.profile_updated': 'Profil tamu diubah',
     'guest.rsvp_saved': 'RSVP dikirim tamu',
     'guest.game_completed': 'Tamu menyelesaikan perjalanan',
+    'guest.memory_submitted': 'Kenangan dikirim tamu',
+    'admin.memory_downloaded': 'Kenangan diunduh admin',
+    'admin.memory_flagged': 'Tanda moderasi kenangan diubah',
+    'admin.memory_export_requested': 'ZIP kenangan diminta',
+    'admin.memory_export_ready': 'ZIP kenangan selesai dibuat',
+    'admin.memory_export_downloaded': 'ZIP kenangan diunduh',
+    'system.memories_deleted': 'Kenangan dihapus atas permintaan (CLI)',
     'guest.game_replayed': 'Tamu main ulang dari awal',
     'system.database_backup': 'Backup database',
     'system.demo_data_generated': 'Data demo dibuat',
@@ -121,3 +128,27 @@ export const ACTOR_LABELS: Record<string, string> = {
     guest: 'Tamu',
     system: 'Sistem',
 };
+
+export const MEMORY_KINDS = {
+    text: { title: 'Ucapan', noun: 'ucapan' },
+    audio: { title: 'Voice Note', noun: 'voice note' },
+    video: { title: 'Video', noun: 'video' },
+} as const;
+export type MemoryKind = keyof typeof MEMORY_KINDS;
+
+export function formatBytes(bytes: number): string {
+    if (bytes >= 1024 * 1024 * 1024) {
+        return `${(bytes / 1024 / 1024 / 1024).toLocaleString('id-ID', { maximumFractionDigits: 2 })} GB`;
+    }
+    if (bytes >= 1024 * 1024) {
+        return `${(bytes / 1024 / 1024).toLocaleString('id-ID', { maximumFractionDigits: 1 })} MB`;
+    }
+
+    return `${Math.max(1, Math.round(bytes / 1000)).toLocaleString('id-ID')} KB`;
+}
+
+export function formatSeconds(ms: number | null): string {
+    return ms === null
+        ? '—'
+        : `${(ms / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} dtk`;
+}
