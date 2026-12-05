@@ -1,5 +1,11 @@
 # Development status
 
+## 2026-12-05 · Review visual Phase 6.1 disetujui owner (dengan revisi terakhir) · Phase 7 belum dimulai
+- Doa setelah salaman: transliterasi diganti sesuai owner ("Barakallahu lakuma wa baraka ‘alaikuma wa jama‘a bainakuma fi khair."), Arab & terjemahan tetap; salaman bisa diulang. Playwright salaman desktop + 360 PASS.
+- Whitelist Google Login (lokal): akun **owner (pengantin)** dibuat dengan `admin:create` (Google saja, tanpa kata sandi). Akun **developer** belum: batas 3 akun di DB dev terisi dua akun uji sintetis — menunggu keputusan owner. Slot pengantin kedua belum diaktifkan. Staging/production: lihat ADMIN_RUNBOOK "Provisioning admin".
+- Persetujuan rekening tidak dilonggarkan: dengan satu owner, developer mengusulkan dan owner menyetujui (reauth); owner tidak menyetujui usulannya sendiri.
+- Foto galeri & backsound final menyusul.
+
 ## 2026-12-05 · Hasil Midtrans Sandbox disetujui owner · menunggu review visual Phase 6.1
 - **Release blocker (sebelum pembayaran production):** webhook yang dikirim langsung oleh Midtrans ke endpoint HTTPS publik aplikasi (`/api/v1/webhooks/midtrans`), diverifikasi dengan Signature Secret Key + cek ulang status. Dijalankan setelah endpoint HTTPS tersedia (staging). Dicatat di ROADMAP Phase 7.
 - Pemisahan Sandbox vs production tetap: kolom `environment` (mock/sandbox/live) dipisah di dashboard & rekonsiliasi, kredensial terpisah, adapter hanya ke host sandbox, production menolak boot selain `GIFT_PROVIDER=none`.

@@ -54,7 +54,14 @@ Berkas dan baris kenangan dihapus permanen. Perintah juga membatalkan ZIP yang m
 
 ZIP membutuhkan dua ruang untuk periode singkat apabila berkas masuk ketika ZIP dibuat. Worker memeriksa ruang kosong dan margin disk sebelum menulis, serta membatasi antrean ke dua ekspor aktif. Tinjau status di bagian **Unduhan ZIP**. Jika ada entri `berkas hilang`, manifest menyebutkan berkas yang dilewati. Bila ZIP gagal, periksa kapasitas disk serta status container `queue` dan `scheduler`, lalu minta ekspor baru dari dashboard.
 
+## Provisioning admin (staging/production)
+- Database baru dimulai kosong; jalankan sekali per akun (email asli tidak disimpan di git):
+  `php artisan admin:create <email-pengantin-1> --name="<nama>" --role=owner`
+  `php artisan admin:create <email-developer> --name="<nama>" --role=developer`
+- Slot pengantin kedua (`--role=owner`) dibuat nanti dengan perintah yang sama. Batas 3 akun; tanpa registrasi publik; tanpa `--with-password` = hanya "Masuk dengan Google" (email Google harus terverifikasi).
+
 ## Rekening penerima & hadiah
+- **Selama baru ada satu owner:** developer mengusulkan rekening, pengantin (owner) memverifikasi lalu menyetujui dengan konfirmasi ulang Google. Owner tidak bisa menyetujui usulannya sendiri dan developer tidak bisa menyetujui sama sekali — aturan ini tidak dilonggarkan; setelah pengantin kedua aktif, keduanya bisa saling menyetujui.
 - **Mengganti rekening penerima:** admin mana pun membuat usulan di Pencairan Dana (konfirmasi ulang). Pengantin **yang bukan pengusul** memeriksa nomor dan nama pemilik langsung dengan pemilik rekening, lalu menyetujui (konfirmasi ulang ≤5 menit). Rekening lama tercatat "Diganti". Jangan pernah menyetujui rekening atas nama developer.
 - **Memverifikasi transfer:** buka mutasi rekening penerima (di aplikasi bank, bukan dari bukti foto tamu), cocokkan nominal dan waktu, centang pernyataan, lalu verifikasi. Bila tidak ada di mutasi, tolak dengan alasan.
 - **Salah catat (tunai/transfer):** pakai Koreksi. Catatan lama dibatalkan dengan alasan dan pengganti dicatat; tidak ada yang dihapus. Nominal QRIS tidak bisa dikoreksi (milik penyedia).
