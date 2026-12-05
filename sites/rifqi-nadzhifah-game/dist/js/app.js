@@ -653,7 +653,7 @@
   /* Salaman & doa (Phase 6.1): animasi lokal yang bisa diulang; tidak membuat RSVP, hadiah, ucapan atau kuota. */
   const DOA = {
     arab: 'بَارَكَ اللَّهُ لَكُمَا وَبَارَكَ عَلَيْكُمَا وَجَمَعَ بَيْنَكُمَا فِي خَيْرٍ',
-    latin: 'Bārakallāhu lakumā wa bāraka ‘alaikumā wa jama‘a bainakumā fī khair.',
+    latin: 'Barakallahu lakuma wa baraka ‘alaikuma wa jama‘a bainakuma fi khair.',
     arti: 'Semoga Allah memberkahi kalian berdua, melimpahkan keberkahan kepada kalian, dan menyatukan kalian dalam kebaikan.'
   };
   let doaOpen = false;

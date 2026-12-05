@@ -117,7 +117,7 @@ test('salaman & doa: berulang, RTL terbaca, tanpa data baru', async ({ page }, i
         const arab = dialog(page).locator('.doa-arab');
         await expect(arab).toHaveAttribute('dir', 'rtl');
         await expect(arab).toContainText('بَارَكَ اللَّهُ لَكُمَا');
-        await expect(dialog(page)).toContainText('Bārakallāhu lakumā');
+        await expect(dialog(page)).toContainText('Barakallahu lakuma wa baraka ‘alaikuma wa jama‘a bainakuma fi khair.');
         await expect(dialog(page)).toContainText('menyatukan kalian dalam kebaikan');
         await expect(dialog(page).locator('.doa-thanks')).toContainText('Aamiin, terima kasih doanya');
         // Opens at the top (Arabic first) and the Arabic line fits (no horizontal overflow on narrow screens).
