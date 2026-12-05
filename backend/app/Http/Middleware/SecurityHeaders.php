@@ -29,7 +29,8 @@ class SecurityHeaders
         }
 
         // Admin pages, exports and the guest API are private: never stored by a CDN, proxy or browser cache.
-        if ($request->is('admin', 'admin/*', 'api/*')) {
+        // Published invitation content sets its own caching (ETag / immutable; preview responses no-store).
+        if ($request->is('admin', 'admin/*', 'api/*') && ! $request->is('api/v1/content/published.js', 'api/v1/content/assets/*')) {
             $headers->set('Cache-Control', 'no-store, private');
         }
 

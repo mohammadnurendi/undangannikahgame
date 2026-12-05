@@ -26,7 +26,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(AssignRequestId::class);
         $middleware->append(SecurityHeaders::class);
 
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+        // jb_preview is read by the API (no cookie decryption there); it is an opaque random token, hashed server-side.
+        $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'jb_preview']);
 
         $middleware->web(append: [
             HandleAppearance::class,

@@ -36,6 +36,7 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { index as auditLog } from '@/routes/audit-log';
+import { edit as contentEdit } from '@/routes/content';
 import { index as giftEvents } from '@/routes/gift-events';
 import { index as giftsIndex } from '@/routes/gifts';
 import { index as guests } from '@/routes/guests';
@@ -90,12 +91,28 @@ const navGroups: NavGroup[] = [
     {
         label: 'Konten Undangan',
         items: [
-            { title: 'Profil Pengantin', icon: Heart, phase: 'P6' },
-            { title: 'Jadwal Acara', icon: CalendarDays, phase: 'P6' },
-            { title: 'Galeri', icon: Images, phase: 'P6' },
-            { title: 'Kisah Kami', icon: BookOpen, phase: 'P6' },
-            { title: 'Audio & Musik', icon: Music, phase: 'P6' },
-            { title: 'Pengaturan Game', icon: Gamepad2, phase: 'P6' },
+            {
+                title: 'Profil Pengantin',
+                href: contentEdit('couple'),
+                icon: Heart,
+            },
+            {
+                title: 'Jadwal Acara',
+                href: contentEdit('event'),
+                icon: CalendarDays,
+            },
+            { title: 'Galeri', href: contentEdit('gallery'), icon: Images },
+            { title: 'Kisah Kami', href: contentEdit('story'), icon: BookOpen },
+            {
+                title: 'Audio & Sambutan',
+                href: contentEdit('audio'),
+                icon: Music,
+            },
+            {
+                title: 'Pengaturan Game',
+                href: contentEdit('game'),
+                icon: Gamepad2,
+            },
         ],
     },
     {

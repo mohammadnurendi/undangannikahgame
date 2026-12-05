@@ -148,6 +148,27 @@ class MediaProbe
         }
     }
 
+    /**
+     * Duration (ms) of an invitation audio file (greeting line or music): exactly one audio stream, optionally
+     * an embedded cover picture. Rejects with 422 MEDIA_INVALID otherwise. Same sandboxed ffprobe as memories.
+     */
+    public function audioFile(string $path): int
+    {
+        $info = $this->ffprobe(['-show_format', '-show_streams'], $path);
+        $streams = (array) ($info['streams'] ?? []);
+        $audio = array_filter($streams, fn ($s) => ($s['codec_type'] ?? '') === 'audio');
+        $other = array_filter($streams, fn ($s) => ($s['codec_type'] ?? '') !== 'audio' && ! ($s['disposition']['attached_pic'] ?? 0));
+        if (count($audio) !== 1 || $other !== []) {
+            $this->reject('Berkas ini bukan berkas suara.');
+        }
+        $ms = (int) round((float) ($info['format']['duration'] ?? 0) * 1000);
+        if ($ms <= 0) {
+            $this->reject('Durasi berkas suara tidak terbaca.');
+        }
+
+        return $ms;
+    }
+
     /** @param  list<string>  $command */
     private function run(array $command): Process
     {

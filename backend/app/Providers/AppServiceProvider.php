@@ -95,6 +95,11 @@ class AppServiceProvider extends ServiceProvider
         // Provider notifications come from the provider's servers (no session); a generous per-IP ceiling only.
         RateLimiter::for('gift-webhook', fn (Request $request) => Limit::perMinute(300)->by('gift-webhook|'.$request->ip()));
 
+        // Loaded once per page view by every guest; a venue may share one address.
+        RateLimiter::for('content', fn (Request $request) => Limit::perMinute(3000)->by('content|'.$request->ip()));
+        RateLimiter::for('content-upload', fn (Request $request) => Limit::perHour(config('wedding.content.uploads_per_admin_per_hour'))
+            ->by('content-upload|'.$request->user()?->getAuthIdentifier()));
+
         RateLimiter::for('guest-api', fn (Request $request) => [
             Limit::perMinute(config('wedding.guest.rate_limits.api_per_session_per_minute'))
                 ->by('guest-api|'.$request->user('guest_session')?->getAuthIdentifier()),

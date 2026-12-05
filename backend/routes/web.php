@@ -1,6 +1,8 @@
 <?php
 
+use App\Content\ContentSchema;
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\ContentController;
 use App\Http\Controllers\Admin\GiftController;
 use App\Http\Controllers\Admin\GiftEventController;
 use App\Http\Controllers\Admin\GuestBlockController;
@@ -16,6 +18,7 @@ use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\MockCheckoutController;
 use App\Models\AuditLog;
 use App\Models\BrowserSession;
+use App\Models\ContentSection;
 use App\Models\Gift;
 use App\Models\GuestProfile;
 use App\Models\Memory;
@@ -88,6 +91,19 @@ Route::prefix('admin')->middleware(['auth', 'admin.secure'])->group(function () 
         // After the confirmation the browser returns with GET: back to the page.
         Route::get('recipient-accounts/{any?}', fn () => redirect()->route('payouts.index'))->where('any', '.*')->can('viewAny', Gift::class);
     });
+
+    Route::prefix('content')->name('content.')->group(function () {
+        $sections = array_keys(ContentSchema::SECTIONS);
+        Route::get('preview', [ContentController::class, 'preview'])->can('viewAny', ContentSection::class)->name('preview');
+        Route::get('{section}', [ContentController::class, 'edit'])->whereIn('section', $sections)->can('viewAny', ContentSection::class)->name('edit');
+        Route::put('{section}/draft', [ContentController::class, 'saveDraft'])->whereIn('section', $sections)->can('update', ContentSection::class)->name('draft');
+        Route::delete('{section}/draft', [ContentController::class, 'discard'])->whereIn('section', $sections)->can('update', ContentSection::class)->name('discard');
+        Route::post('{section}/publish', [ContentController::class, 'publish'])->whereIn('section', $sections)->can('update', ContentSection::class)->name('publish');
+        Route::post('{section}/revisions/{revision}/restore', [ContentController::class, 'restore'])->whereIn('section', $sections)
+            ->can('update', ContentSection::class)->name('restore');
+    });
+    Route::post('content-assets', [ContentController::class, 'upload'])->middleware('throttle:content-upload')->can('update', ContentSection::class)->name('content-assets.store');
+    Route::get('content-assets/{asset}', [ContentController::class, 'asset'])->can('viewAny', ContentSection::class)->name('content-assets.show');
 
     Route::get('audit-log', [AuditLogController::class, 'index'])->can('viewAny', AuditLog::class)->name('audit-log.index');
     Route::get('reports', [ReportController::class, 'index'])->can('export', GuestProfile::class)->name('reports.index');

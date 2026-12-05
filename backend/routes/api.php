@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\ContentController;
 use App\Http\Controllers\Api\V1\GameProgressController;
 use App\Http\Controllers\Api\V1\GiftWebhookController;
 use App\Http\Controllers\Api\V1\GuestGiftController;
@@ -50,6 +51,13 @@ Route::name('api.v1.')->group(function () {
         Route::post('me/gifts', [GuestGiftController::class, 'storeGateway'])->middleware('throttle:gift-create')->name('me.gifts.store');
         Route::get('me/gifts/{gift}', [GuestGiftController::class, 'show'])->where('gift', '[0-9A-Za-z]{26}')->name('me.gifts.show');
         Route::post('me/manual-gifts', [GuestGiftController::class, 'storeManual'])->middleware('throttle:gift-create')->name('me.manual-gifts.store');
+    });
+
+    // Published invitation content (public, no session); drafts only with an admin preview cookie.
+    Route::middleware('throttle:content')->group(function () {
+        Route::get('content/published.js', [ContentController::class, 'script'])->name('content.script');
+        Route::get('content/assets/{asset}', [ContentController::class, 'asset'])->where('asset', '[0-9a-zA-Z]{26}')->name('content.asset');
+        Route::get('content/preview/exit', [ContentController::class, 'exitPreview'])->name('content.preview.exit');
     });
 
     // Server-to-server provider notifications: no guest session or CSRF; signature-verified in the controller.

@@ -99,6 +99,17 @@ return [
         'sync_after_minutes' => 10, // scheduler re-checks pending gateway gifts older than this
     ],
 
+    // Invitation content (Phase 6). Limits are compiled here; the dashboard edits content, never these ceilings.
+    'content' => [
+        'disk' => 'local', // storage/app/private — served only through ContentAssetController, never linked
+        'dir' => 'content',
+        'images' => ['max_bytes' => 600_000, 'min_side' => 200, 'max_side' => 2400, 'mimes' => ['image/jpeg', 'image/png', 'image/webp']],
+        // 2 MB fits PHP's default upload_max_filesize; music loads only after audio is allowed (first tap).
+        'audio' => ['max_bytes' => 2_000_000, 'max_seconds' => 300, 'mimes' => ['audio/mpeg', 'audio/ogg', 'audio/mp4', 'audio/x-m4a']],
+        'preview_minutes' => 30,
+        'uploads_per_admin_per_hour' => 60,
+    ],
+
     'idempotency' => [
         'ttl_hours' => 24,
     ],

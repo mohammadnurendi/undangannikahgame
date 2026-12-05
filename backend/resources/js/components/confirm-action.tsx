@@ -26,6 +26,7 @@ type Props = {
     destructive?: boolean;
     withReason?: boolean;
     reasonRequired?: boolean;
+    data?: Record<string, string | number>;
 };
 
 /** Confirmation for sensitive actions. Success feedback comes only from the server (flash toast). */
@@ -38,6 +39,7 @@ export function ConfirmAction({
     destructive = false,
     withReason = false,
     reasonRequired = false,
+    data = {},
 }: Props) {
     const [open, setOpen] = useState(false);
     const [reason, setReason] = useState('');
@@ -49,10 +51,12 @@ export function ConfirmAction({
         setError(null);
         router.visit(action.url, {
             method: action.method,
-            data:
-                withReason && reason.trim() !== ''
+            data: {
+                ...data,
+                ...(withReason && reason.trim() !== ''
                     ? { reason: reason.trim() }
-                    : {},
+                    : {}),
+            },
             preserveScroll: true,
             onSuccess: () => {
                 setOpen(false);
