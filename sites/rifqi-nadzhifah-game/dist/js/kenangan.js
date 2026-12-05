@@ -350,11 +350,31 @@
   // Format yang diklaim didukung (isTypeSupported) tetapi gagal saat merekam di perangkat ini dilewati berikutnya,
   // sehingga browser memakai format lain yang ia dukung (mis. WebM VP8/Opus di Android). Disimpan per browser.
   const FAILED_KEY = 'jalan-berdua:format-rekaman-gagal';
-  const failedTypes = (() => { try { return new Set(JSON.parse(window.localStorage.getItem(FAILED_KEY) || '[]')); } catch (error) { return new Set(); } })();
+  // Hanya per tab (sessionStorage): kegagalan sementara tidak boleh mengunci perekaman selamanya.
+  const failedTypes = (() => { try { return new Set(JSON.parse(window.sessionStorage.getItem(FAILED_KEY) || '[]')); } catch (error) { return new Set(); } })();
   function markFailed(type) {
     failedTypes.add(type);
-    try { window.localStorage.setItem(FAILED_KEY, JSON.stringify(Array.from(failedTypes))); } catch (error) { /* hanya untuk sesi ini */ }
+    try { window.sessionStorage.setItem(FAILED_KEY, JSON.stringify(Array.from(failedTypes))); } catch (error) { /* hanya di memori */ }
   }
+
+  // Diagnostik yang terlihat di HP tamu: error asli + kemampuan browser, agar penyebab bisa dibaca dari layar.
+  let lastFeedback = null;
+  function diag(detail) {
+    let types = '-';
+    try { types = (pickType('audio') || 'tidak ada') + ' / ' + (pickType('video') || 'tidak ada'); } catch (error) { /* abaikan */ }
+    const ua = (navigator.userAgent || '').replace(/^Mozilla\/5\.0 \(/, '(').slice(0, 110);
+    return ' [Detail teknis: ' + (detail || '-') + ' · https=' + window.isSecureContext + ' · MediaRecorder=' + Boolean(window.MediaRecorder) +
+      ' · format=' + types + ' · ' + ua + ']';
+  }
+  function errName(error) { return error ? (error.name || 'Error') + (error.message ? ': ' + String(error.message).slice(0, 140) : '') : '-'; }
+  function report(detail) {
+    if (!lastFeedback || !lastFeedback.isConnected) return;
+    lastFeedback.hidden = false;
+    lastFeedback.className = 'notice notice--warning';
+    lastFeedback.textContent = 'Terjadi kesalahan di browser saat merekam. Coba lagi atau tulis ucapan saja.' + diag(detail);
+  }
+  window.addEventListener('error', event => report(event.message || 'error'));
+  window.addEventListener('unhandledrejection', event => report(errName(event.reason)));
   function pickType(kind) {
     const list = kind === 'audio' ? AUDIO_TYPES : VIDEO_TYPES;
     const ok = type => { try { return !failedTypes.has(type) && window.MediaRecorder.isTypeSupported(type); } catch (error) { return false; } };
@@ -417,6 +437,7 @@
     stage.append(h('p', { className: 'memory-stage-hint', text: kind === 'audio'
       ? 'Tekan Mulai, lalu ucapkan doamu. Rekaman berhenti otomatis setelah 10 detik.'
       : 'Kamera depan dipakai lebih dulu. Ada hitung mundur 3 detik sebelum merekam 5 detik.' }));
+    lastFeedback = feedback;
     start.addEventListener('click', () => openDevices(kind, stage, feedback, start));
     show([header, limits,
       note('Rekaman yang sedang berlangsung akan hilang bila tab ditutup sebelum selesai. Setelah selesai, rekaman disimpan sebagai draf di perangkat ini sampai berhasil terkirim — draf bisa hilang bila data browser dihapus.'),
@@ -432,7 +453,7 @@
     const audio = { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true };
     const constraints = kind === 'audio' ? { audio } : {
       audio,
-      video: { facingMode: facing || 'user', width: { ideal: VIDEO_STEPS[step].width }, height: { ideal: VIDEO_STEPS[step].height }, frameRate: { ideal: 24, max: 24 } }
+      video: { facingMode: facing || 'user', width: { ideal: VIDEO_STEPS[step].width }, height: { ideal: VIDEO_STEPS[step].height }, frameRate: { ideal: 24 } }
     };
     let stream;
     try {
@@ -441,7 +462,7 @@
       if (!isCurrent(session, stage)) return;
       feedback.hidden = false;
       feedback.className = 'notice notice--warning';
-      feedback.textContent = permissionText(error, kind);
+      feedback.textContent = permissionText(error, kind) + diag(errName(error));
       start.disabled = false;
       start.textContent = 'Coba lagi';
       return;
@@ -520,7 +541,7 @@
       feedback.className = 'notice notice--warning';
       feedback.textContent = (next ? 'Rekaman gagal di format ini, jadi format lain yang didukung browsermu sudah dipilih. Silakan rekam ulang.'
         : 'Browser ini belum bisa merekam ' + (kind === 'audio' ? 'suara' : 'video') + '. Coba Chrome/Safari terbaru, atau tulis ucapan saja, ya.') +
-        ' (Detail: ' + mime + (detail ? ', ' + detail : '') + ')';
+        diag(mime + (detail ? ' → ' + detail : ''));
     };
     let recorder;
     try { recorder = new window.MediaRecorder(active.stream, options); } catch (error) {
@@ -625,6 +646,7 @@
     const tooBig = draft.blob.size > info.maxBytes;
     const consent = consentBox();
     const feedback = h('p', { className: 'notice', role: 'status', hidden: !tooBig });
+    lastFeedback = feedback;
     const progress = h('progress', { className: 'memory-progress', max: 100, value: 0, hidden: true, 'aria-label': 'Progres unggah' });
     const send = button(draft.attempted ? 'Kirim lagi' : info.active ? 'Kirim revisi' : 'Kirim ' + label.noun, 'button--primary');
     const again = button('Rekam ulang', 'button--secondary', () => { deleteDraft(storageKey, draft.idempotencyKey); recorderView(kind, null); });
