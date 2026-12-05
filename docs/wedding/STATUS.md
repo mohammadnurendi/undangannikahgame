@@ -1,5 +1,10 @@
 # Development status
 
+## 2026-12-05 · Hasil Midtrans Sandbox disetujui owner · menunggu review visual Phase 6.1
+- **Release blocker (sebelum pembayaran production):** webhook yang dikirim langsung oleh Midtrans ke endpoint HTTPS publik aplikasi (`/api/v1/webhooks/midtrans`), diverifikasi dengan Signature Secret Key + cek ulang status. Dijalankan setelah endpoint HTTPS tersedia (staging). Dicatat di ROADMAP Phase 7.
+- Pemisahan Sandbox vs production tetap: kolom `environment` (mock/sandbox/live) dipisah di dashboard & rekonsiliasi, kredensial terpisah, adapter hanya ke host sandbox, production menolak boot selain `GIFT_PROVIDER=none`.
+- Phase 7 **belum dimulai**: owner masih melakukan review visual Phase 6.1.
+
 ## 2026-12-05 · Midtrans Sandbox asli: diuji end-to-end (kecuali notifikasi dari internet)
 - Konfigurasi (dicek tanpa mencetak nilai): provider `midtrans_sandbox`, Server Key format sandbox, Signature Secret Key terisi dan **berbeda** dari Server Key, semua host sandbox, environment local.
 - Checkout Snap asli: 201 (±0,9 dtk), URL `app.sandbox.midtrans.com`; Idempotency-Key sama → hadiah sama, Snap dipanggil sekali. Status API sebelum bayar: `not_found` → pending.
