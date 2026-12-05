@@ -48,7 +48,8 @@ server {
     # Static game. Microphone/camera stay allowed for this origin (guest memories).
     location / {
         try_files $uri $uri/ =404;
-        add_header Cache-Control $game_cache always;
+        # No "always": error responses (401/404/5xx) must never be cached by Cloudflare or browsers.
+        add_header Cache-Control $game_cache;
         add_header X-Robots-Tag "${ROBOTS_TAG}" always;
         add_header X-Content-Type-Options nosniff always;
         add_header Referrer-Policy strict-origin-when-cross-origin always;
@@ -61,7 +62,7 @@ server {
     # Dashboard build assets (content-hashed file names).
     location ^~ /build/ {
         root /srv/laravel;
-        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        add_header Cache-Control "public, max-age=31536000, immutable";
         add_header X-Content-Type-Options nosniff always;
         add_header X-Robots-Tag "noindex" always;
     }
