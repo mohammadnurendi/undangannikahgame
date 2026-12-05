@@ -31,13 +31,21 @@ class GameProgress
         ];
     }
 
-    /** @return array<string, mixed> */
-    public function visit(GuestProfile $profile, string $station, BrowserSession $actor): array
+    /**
+     * $run: the play-through the client was in; a visit queued before "Main ulang" must not land in the new run.
+     *
+     * @return array<string, mixed>
+     */
+    public function visit(GuestProfile $profile, string $station, BrowserSession $actor, ?int $run = null): array
     {
         $index = array_search($station, self::STATIONS, true);
 
-        return DB::transaction(function () use ($profile, $station, $index, $actor) {
+        return DB::transaction(function () use ($profile, $station, $index, $actor, $run) {
             $locked = GuestProfile::whereKey($profile->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($run !== null && $run !== $locked->game_run) {
+                throw new ApiException(409, 'STALE_RUN', 'Perjalanan ini sudah dimulai ulang. Progres lama tidak dipakai lagi.');
+            }
 
             if ($index > $locked->stations_visited) {
                 throw new ApiException(409, 'STATION_LOCKED', 'Pos ini belum terbuka. Selesaikan pos sebelumnya dulu, ya.');

@@ -7,6 +7,9 @@ namespace App\Support;
  */
 class EnvironmentGuard
 {
+    /** Cloudflare's documented dummy keys (developers.cloudflare.com/turnstile/troubleshooting/testing): never in production. */
+    public const TURNSTILE_TEST_KEY = '/^[123]x0{20,}[A-F]{2}$/';
+
     /**
      * @param  array<string, mixed>  $config  flattened config values
      * @return list<string> human-readable problems; empty when safe
@@ -23,6 +26,10 @@ class EnvironmentGuard
             'HASH_DRIVER must be argon2id' => ($config['hashing.driver'] ?? '') === 'argon2id',
             'DB_PASSWORD must be set' => ($config['database.password'] ?? '') !== '',
             'WEDDING_DEV_LOGIN must be false' => ($config['wedding.dev_login.requested'] ?? false) === false,
+            // Empty keys would silently switch the challenge off (a bypass); test keys accept a public dummy token.
+            'TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY must be set' => ($config['wedding.turnstile.site_key'] ?? '') !== '' && ($config['wedding.turnstile.secret_key'] ?? '') !== '',
+            'Turnstile testing keys are not allowed in production' => ! preg_match(self::TURNSTILE_TEST_KEY, (string) ($config['wedding.turnstile.site_key'] ?? ''))
+                && ! preg_match(self::TURNSTILE_TEST_KEY, (string) ($config['wedding.turnstile.secret_key'] ?? '')),
             'GOOGLE_REDIRECT_URI must use https' => ($config['services.google.client_id'] ?? '') === '' || str_starts_with((string) ($config['services.google.redirect'] ?? ''), 'https://'),
         ];
 

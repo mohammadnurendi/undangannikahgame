@@ -63,6 +63,39 @@ class TurnstileTest extends TestCase
         $this->asGuest($guest)->withHeader('X-Turnstile-Token', 'tok')->postJson('/api/v1/profiles', self::BODY)->assertForbidden()->assertJsonPath('code', 'CHALLENGE_FAILED');
     }
 
+    public function test_spent_token_is_refused_and_a_fresh_token_succeeds_on_retry(): void
+    {
+        // Same shapes as Cloudflare's documented siteverify responses.
+        Http::fake(['challenges.cloudflare.com/*' => Http::sequence()
+            ->push(['success' => false, 'error-codes' => ['timeout-or-duplicate']])
+            ->push(['success' => true, 'hostname' => 'example.com', 'error-codes' => []])]);
+        $guest = $this->startGuestSession();
+
+        $this->asGuest($guest)->withHeader('X-Turnstile-Token', 'XXXX.DUMMY.TOKEN.XXXX')->postJson('/api/v1/profiles', self::BODY)
+            ->assertForbidden()->assertJsonPath('code', 'CHALLENGE_FAILED');
+        $this->assertSame(0, GuestProfile::count());
+        $this->asGuest($guest)->withHeader('X-Turnstile-Token', 'fresh-token')->postJson('/api/v1/profiles', self::BODY)->assertCreated();
+    }
+
+    public function test_production_requires_the_token_to_be_issued_for_our_host(): void
+    {
+        Http::fake(['challenges.cloudflare.com/*' => Http::response(['success' => true, 'hostname' => 'evil.example', 'error-codes' => []])]);
+        $guest = $this->startGuestSession();
+        $this->app['env'] = 'production';
+        config(['app.url' => 'https://undangan.example']);
+
+        $this->asGuest($guest)->withHeader('X-Turnstile-Token', 'tok')->postJson('/api/v1/profiles', self::BODY)->assertForbidden()->assertJsonPath('code', 'CHALLENGE_FAILED');
+    }
+
+    public function test_oversized_token_is_refused_without_calling_cloudflare(): void
+    {
+        Http::fake();
+        $guest = $this->startGuestSession();
+
+        $this->asGuest($guest)->withHeader('X-Turnstile-Token', str_repeat('a', 2049))->postJson('/api/v1/profiles', self::BODY)->assertForbidden()->assertJsonPath('code', 'CHALLENGE_REQUIRED');
+        Http::assertNothingSent();
+    }
+
     public function test_verification_outage_fails_closed(): void
     {
         Http::fake(fn () => throw new ConnectionException('timeout'));

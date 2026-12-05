@@ -11,6 +11,7 @@ class EnvironmentGuardTest extends TestCase
         'app.key' => 'base64:abc', 'app.debug' => false, 'app.url' => 'https://undangan.example',
         'session.secure' => true, 'session.http_only' => true, 'session.encrypt' => true,
         'hashing.driver' => 'argon2id', 'database.password' => 'x',
+        'wedding.turnstile.site_key' => '0x4AAAAAAAexampleSite', 'wedding.turnstile.secret_key' => '0x4AAAAAAAexampleSecret',
     ];
 
     public function test_safe_production_configuration_passes(): void
@@ -25,5 +26,16 @@ class EnvironmentGuardTest extends TestCase
         $this->assertSame([
             'APP_DEBUG must be false', 'APP_URL must use https', 'SESSION_SECURE_COOKIE must be true', 'HASH_DRIVER must be argon2id', 'DB_PASSWORD must be set',
         ], $problems);
+    }
+
+    public function test_turnstile_must_be_on_and_never_use_cloudflare_testing_keys(): void
+    {
+        $this->assertSame(['TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY must be set'], EnvironmentGuard::problems([...self::SAFE, 'wedding.turnstile.secret_key' => '']));
+        foreach (['1x00000000000000000000AA', '2x00000000000000000000AB', '1x00000000000000000000BB', '3x00000000000000000000FF'] as $siteKey) {
+            $this->assertSame(['Turnstile testing keys are not allowed in production'], EnvironmentGuard::problems([...self::SAFE, 'wedding.turnstile.site_key' => $siteKey]), $siteKey);
+        }
+        foreach (['1x0000000000000000000000000000000AA', '2x0000000000000000000000000000000AA', '3x0000000000000000000000000000000AA'] as $secret) {
+            $this->assertSame(['Turnstile testing keys are not allowed in production'], EnvironmentGuard::problems([...self::SAFE, 'wedding.turnstile.secret_key' => $secret]), $secret);
+        }
     }
 }

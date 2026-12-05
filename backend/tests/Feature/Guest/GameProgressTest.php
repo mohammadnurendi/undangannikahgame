@@ -145,6 +145,19 @@ class GameProgressTest extends TestCase
         $this->visit($guest, 'rsvp')->assertOk()->assertJsonPath('data.run', 2)->assertJsonPath('data.visited', ['rsvp']);
     }
 
+    public function test_visit_queued_before_replay_never_lands_in_the_new_run(): void
+    {
+        $guest = $this->guest();
+        $this->walk($guest, 'gallery');
+        $this->asGuest($guest)->postJson('/api/v1/me/replay')->assertOk()->assertJsonPath('data.run', 2);
+
+        // An old queued visit (run 1) arrives late: refused, nothing written to run 2.
+        $this->asGuest($guest)->postJson('/api/v1/me/progress/visit', ['station' => 'rsvp', 'run' => 1])
+            ->assertStatus(409)->assertJsonPath('code', 'STALE_RUN');
+        $this->assertSame(0, DB::table('station_visits')->where('game_run', 2)->count());
+        $this->asGuest($guest)->postJson('/api/v1/me/progress/visit', ['station' => 'rsvp', 'run' => 2])->assertOk()->assertJsonPath('data.visited', ['rsvp']);
+    }
+
     public function test_intro_is_marked_seen_once(): void
     {
         $guest = $this->guest();

@@ -19,12 +19,13 @@ class GameProgressController extends Controller
 
     public function visit(Request $request, GameProgress $progress): JsonResponse
     {
-        $station = $request->validate(
-            ['station' => ['required', 'string', Rule::in(GameProgress::STATIONS)]],
-            ['station.*' => 'Pos tidak dikenal.'],
-        )['station'];
+        $input = $request->validate(
+            ['station' => ['required', 'string', Rule::in(GameProgress::STATIONS)], 'run' => ['nullable', 'integer', 'min:1', 'max:65535']],
+            ['station.*' => 'Pos tidak dikenal.', 'run.*' => 'Nomor perjalanan tidak valid.'],
+        );
+        $run = isset($input['run']) ? (int) $input['run'] : null;
 
-        return new JsonResponse(['data' => $progress->visit(MeController::activeProfile($request), $station, $this->session($request))]);
+        return new JsonResponse(['data' => $progress->visit(MeController::activeProfile($request), $input['station'], $this->session($request), $run)]);
     }
 
     public function intro(Request $request, GameProgress $progress): JsonResponse

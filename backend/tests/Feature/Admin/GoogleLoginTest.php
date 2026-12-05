@@ -276,7 +276,8 @@ class GoogleLoginTest extends TestCase
 
     public function test_production_refuses_to_boot_with_dev_login_or_insecure_google_redirect(): void
     {
-        $safe = ['app.key' => 'k', 'app.debug' => false, 'app.url' => 'https://x', 'session.secure' => true, 'session.http_only' => true, 'session.encrypt' => true, 'hashing.driver' => 'argon2id', 'database.password' => 'p'];
+        $safe = ['app.key' => 'k', 'app.debug' => false, 'app.url' => 'https://x', 'session.secure' => true, 'session.http_only' => true, 'session.encrypt' => true, 'hashing.driver' => 'argon2id', 'database.password' => 'p',
+            'wedding.turnstile.site_key' => '0x4AAAAAAAsite', 'wedding.turnstile.secret_key' => '0x4AAAAAAAsecret'];
 
         $this->assertContains('WEDDING_DEV_LOGIN must be false', EnvironmentGuard::problems([...$safe, 'wedding.dev_login.requested' => true]));
         $this->assertContains('GOOGLE_REDIRECT_URI must use https', EnvironmentGuard::problems([...$safe, 'services.google.client_id' => 'id', 'services.google.redirect' => 'http://x/cb']));

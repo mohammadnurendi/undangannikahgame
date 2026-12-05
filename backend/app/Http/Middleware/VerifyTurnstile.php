@@ -40,7 +40,13 @@ class VerifyTurnstile
         }
 
         if (($result['success'] ?? false) !== true) {
-            throw new ApiException(403, 'CHALLENGE_FAILED', 'Verifikasi keamanan gagal. Muat ulang halaman lalu coba lagi.');
+            // Codes are Cloudflare's (e.g. invalid-input-response, timeout-or-duplicate); the token itself is never logged.
+            Log::info('turnstile.rejected', ['codes' => array_slice((array) ($result['error-codes'] ?? []), 0, 5)]);
+            throw new ApiException(403, 'CHALLENGE_FAILED', 'Verifikasi keamanan gagal atau sudah kedaluwarsa. Coba lagi.');
+        }
+        // Production: the token must have been issued for our own site (test keys always report example.com).
+        if (app()->isProduction() && ($result['hostname'] ?? null) !== parse_url((string) config('app.url'), PHP_URL_HOST)) {
+            throw new ApiException(403, 'CHALLENGE_FAILED', 'Verifikasi keamanan gagal atau sudah kedaluwarsa. Coba lagi.');
         }
 
         return $next($request);
