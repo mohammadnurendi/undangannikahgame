@@ -675,3 +675,10 @@ dialog h2 {
 .sound-toggle.is-locked .sound-state { background: var(--gold); color: var(--wood-dark); animation: sound-ask 1.4s ease-in-out infinite; }
 @keyframes sound-ask { 50% { box-shadow: 0 0 0 4px rgba(242, 193, 78, .35); } }
 @media (prefers-reduced-motion: reduce) { .sound-toggle.is-locked .sound-state { animation: none; } }
+
+/* Konten Undangan: foto & keterangan di Pelaminan (opsional), banner pratinjau draf untuk admin */
+.couple-person { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.couple-photo { width: 88px; height: 88px; border: 3px solid var(--rim); border-radius: 50%; object-fit: cover; }
+.couple-parents { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); text-align: center; }
+.preview-banner { position: fixed; z-index: 99; top: calc(6px + var(--safe-t)); left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px); padding: 6px 12px; border: 2px solid var(--wood-dark); border-radius: 999px; background: #ffe08a; color: var(--ink); font: 600 13px var(--ui); text-align: center; box-shadow: 0 3px 0 var(--wood-dark); }
+.preview-banner a { color: inherit; }

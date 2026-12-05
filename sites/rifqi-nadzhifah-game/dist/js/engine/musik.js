@@ -342,7 +342,8 @@
     if (ctx.resume) ctx.resume().catch(() => {});
     S.started = true;
     S.next = ctx.currentTime + 0.12; S.beat = 0; S.sub = 0; S.section = 0; S.cycle = 0;
-    if (CONFIG.src) startFile();
+    // Berkas musik baru diunduh setelah audio diizinkan (sentuhan pertama), agar unduhan awal tetap ringan.
+    if (CONFIG.src) { if (ctx.state === 'running') startFile(); }
     else S.timer = window.setInterval(tick, 50);
     applyMood(false);
     if (S.muted) suspendSoon();
@@ -382,6 +383,7 @@
     if (!S.ctx) return;
     if (S.ctx.state === 'running') {
       if (S.armed) disarm();
+      if (CONFIG.src && !S.file) startFile();
       S.next = Math.max(S.next, S.ctx.currentTime + 0.08);
     }
     syncButtons();

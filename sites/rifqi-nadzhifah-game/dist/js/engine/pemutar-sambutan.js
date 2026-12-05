@@ -6,7 +6,8 @@
   'use strict';
 
   const DATA = (window.WEDDING_GREETING && window.WEDDING_GREETING.lines) || [];
-  const NAMES = { groom: 'Rifqi', bride: 'Nadzhifah' };
+  const COUPLE = (window.WEDDING_CONFIG && window.WEDDING_CONFIG.couple) || {};
+  const NAMES = { groom: (COUPLE.groom && COUPLE.groom.shortName) || 'Rifqi', bride: (COUPLE.bride && COUPLE.bride.shortName) || 'Nadzhifah' };
   const PORTRAITS = { groom: 'img/portrait-groom.webp', bride: 'img/portrait-bride.webp' };
   const REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 

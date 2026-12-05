@@ -379,7 +379,7 @@
   function galleryImage(item, lazy) {
     const image = element('img', {
       src: validImageSource(item.src),
-      alt: text(item.alt, 200) || text(item.caption, 200) || 'Foto Rifqi dan Nadzhifah',
+      alt: text(item.alt, 200) || text(item.caption, 200) || 'Foto ' + coupleNames('dan'),
       className: 'gallery-image', loading: lazy ? 'lazy' : 'eager', decoding: 'async'
     });
     image.addEventListener('error', () => {
@@ -395,7 +395,7 @@
     if (!items.length) {
       stack.append(element('div', { className: 'empty-state' }, [
         element('span', { className: 'badge', text: 'Galeri menyusul' }),
-        element('p', { text: 'Foto kenangan Rifqi dan Nadzhifah akan ditambahkan di sini.' })
+        element('p', { text: 'Foto kenangan ' + coupleNames('dan') + ' akan ditambahkan di sini.' })
       ]));
     } else {
       stack.append(element('p', { className: 'modal-lead', text: 'Sentuh foto untuk melihat lebih dekat.' }));
@@ -589,17 +589,36 @@
   }
 
   /* Pos 06 — Pelaminan */
+  // Nama, keterangan orang tua, foto (opsional) dan pesan penutup dari Konten Undangan (default: config.js).
+  function couplePerson(person) {
+    const parts = [];
+    const photo = validImageSource(person.photo);
+    if (photo) parts.push(element('img', { className: 'couple-photo', src: photo, alt: 'Foto ' + text(person.name, 80), loading: 'lazy', decoding: 'async' }));
+    parts.push(element('h3', { text: text(person.name, 80) }));
+    if (text(person.parents, 160)) parts.push(element('p', { className: 'couple-parents', text: text(person.parents, 160) }));
+    return element('div', { className: 'couple-person' }, parts);
+  }
+
   function renderCouple() {
+    const couple = isPlainObject(config.couple) ? config.couple : {};
+    const groom = isPlainObject(couple.groom) ? couple.groom : {};
+    const bride = isPlainObject(couple.bride) ? couple.bride : {};
     dialogContent.append(element('div', { className: 'modal-stack couple-card' }, [
       element('span', { className: 'badge', text: 'Wilujeng sumping' }),
       element('p', { className: 'modal-lead', text: 'Senang sekali kamu hadir dalam perjalanan kecil menuju hari bahagia kami.' }),
       element('div', { className: 'couple-names' }, [
-        element('h3', { text: 'Rifqi Iyadul Husni' }),
+        couplePerson(groom),
         element('span', { 'aria-hidden': 'true', text: '&' }),
-        element('h3', { text: 'Nadzhifah Syarifah Rahmani' })
+        couplePerson(bride)
       ]),
-      element('p', { text: 'Terima kasih sudah menemani Rifqi dan Nadzhifah. Semoga doa dan kebahagiaan baik selalu menyertai kita.' })
+      element('p', { text: text(couple.closing, 300) || ('Terima kasih sudah menemani ' + coupleNames('dan') + '. Semoga doa dan kebahagiaan baik selalu menyertai kita.') })
     ]));
+  }
+
+  function coupleNames(joiner) {
+    const couple = isPlainObject(config.couple) ? config.couple : {};
+    const short = person => (isPlainObject(person) && text(person.shortName, 24)) || '';
+    return [short(couple.groom) || 'Rifqi', short(couple.bride) || 'Nadzhifah'].join(' ' + joiner + ' ');
   }
 
   /* ---------- Layar penuh ---------- */

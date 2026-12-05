@@ -133,13 +133,13 @@
     { sheet: 'female', tint: 'hue-rotate(32deg) saturate(.9)', x: 4560, min: 4420, max: 4740, scale: 0.9 },
     { sheet: 'male', tint: 'hue-rotate(-30deg) saturate(1.1)', x: 5520, min: 5440, max: 5700, scale: 0.92 }
   ].map((n, i) => Object.assign(n, { dir: i % 2 ? -1 : 1, facing: i % 2 ? -1 : 1, pause: 1 + i, walk: 0, moving: false, say: '', sayUntil: 0, cool: 0 }));
+  // Kalimat dari Konten Undangan bisa sedikit atau semuanya cocok dengan filter: pilih dari kandidat, tanpa perulangan tak berujung.
   function pickLine(n) {
     const atEnd = n.x > 4700;
-    let line;
-    do { line = pick(NPC_LINES); } while ((atEnd && /ujung jalan|buku tamu/i.test(line)) || line === n.say);
-    return line;
+    const pool = NPC_LINES.filter(line => line !== n.say && !(atEnd && /ujung jalan|buku tamu/i.test(line)));
+    return pick(pool.length ? pool : NPC_LINES);
   }
-  const NPC_LINES = [
+  const NPC_LINES = Array.isArray(window.WEDDING_NPC_LINES) && window.WEDDING_NPC_LINES.length ? window.WEDDING_NPC_LINES : [
     'Wilujeng sumping!', 'Sudah isi buku tamu?', 'Galerinya manis sekali.',
     'Pelaminan ada di ujung jalan, lho.', 'Jangan lupa titip doa, ya.', 'Dekorasinya cantik, masya Allah.',
     'Coba ketuk pohon kambojanya!', 'Sampai jumpa di resepsi!', 'Lampunya nyala kalau sudah senja.'
