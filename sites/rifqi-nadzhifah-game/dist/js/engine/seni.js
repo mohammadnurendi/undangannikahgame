@@ -3,6 +3,10 @@
 // Semua fungsi menggambar dalam satuan dunia; pemanggil yang mengatur transformasi kanvas.
 (function () {
   'use strict';
+  // Inisial pengantin untuk monogram pelaminan, dari nama panggilan (config.js / Konten Undangan).
+  const COUPLE = (window.WEDDING_CONFIG && window.WEDDING_CONFIG.couple) || {};
+  const initial = (person, fallback) => ((person && typeof person.shortName === 'string' && person.shortName.trim()) || fallback).charAt(0).toUpperCase();
+  const MONOGRAM = initial(COUPLE.groom, 'Yadul') + '&' + initial(COUPLE.bride, 'Rahma');
 
   const TAU = Math.PI * 2;
   const OUT = '#5a3d29';
@@ -458,15 +462,15 @@
     rr(c, -350, -48, 700, 48, 6); fs(c, '#f3e6cc', OUT, 2.5);
     c.fillStyle = '#d9b25e'; c.fillRect(-348, -36, 696, 6);
     for (let x = -330; x <= 330; x += 30) diamond(c, x, -16, 5, '#e3c98f');
-    // monogram R & N di latar pelaminan
+    // monogram inisial nama panggilan (Yadul & Rahma → Y&R) di latar pelaminan
     c.save(); c.translate(0, -318);
     circle(c, 0, 0, 58); c.fillStyle = 'rgba(255,240,205,.16)'; c.fill();
     circle(c, 0, 0, 50); c.strokeStyle = '#e3bf73'; c.lineWidth = 3; c.stroke();
     circle(c, 0, 0, 43); c.strokeStyle = 'rgba(227,191,115,.6)'; c.lineWidth = 1.5; c.stroke();
     for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; diamond(c, Math.cos(a) * 58, Math.sin(a) * 58, 4, '#e3bf73'); }
     c.font = '400 34px ' + SERIF; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.lineWidth = 5; c.strokeStyle = '#6b4320'; c.strokeText('R&N', 0, 2);
-    c.fillStyle = '#ffe9b0'; c.fillText('R&N', 0, 2);
+    c.lineWidth = 5; c.strokeStyle = '#6b4320'; c.strokeText(MONOGRAM, 0, 2);
+    c.fillStyle = '#ffe9b0'; c.fillText(MONOGRAM, 0, 2);
     c.restore();
   }
   function pelaminanFront(c, t) {

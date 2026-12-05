@@ -460,14 +460,42 @@
     return '';
   }
 
+  // Hitung mundur ke acara pertama yang punya tanggal & jam (akad). Semua waktu dalam WIB (UTC+7).
+  function eventStart(event) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(text(event.date, 10)) || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(text(event.time, 5))) return null;
+    const at = new Date(event.date + 'T' + event.time + ':00+07:00');
+    return Number.isNaN(at.getTime()) ? null : at;
+  }
+
+  function countdownText(target, title) {
+    const ms = target.getTime() - Date.now();
+    if (ms <= 0) return 'Alhamdulillah, ' + title.toLowerCase() + ' sudah berlangsung. Terima kasih atas doanya.';
+    const minutes = Math.floor(ms / 60000), days = Math.floor(minutes / 1440), hours = Math.floor((minutes % 1440) / 60);
+    return 'Menuju ' + title.toLowerCase() + ': ' + (days ? days + ' hari ' : '') + hours + ' jam ' + (minutes % 60) + ' menit lagi';
+  }
+
   function renderEvent() {
+    const seq = renderSeq;
     const stack = element('div', { className: 'modal-stack' });
     const events = Array.isArray(config.events) ? config.events.filter(isPlainObject) : [];
+    const first = events.find(eventStart);
+    if (first) {
+      const target = eventStart(first), title = text(first.title, 100) || 'Acara';
+      const counter = element('p', { className: 'event-countdown', role: 'timer', 'aria-live': 'off', text: countdownText(target, title) });
+      stack.append(counter);
+      const timer = window.setInterval(() => {
+        if (seq !== renderSeq || !dialog.open) { window.clearInterval(timer); return; }
+        counter.textContent = countdownText(target, title);
+      }, 30000);
+    }
     events.forEach(event => {
+      const time = formatTime(event.time, event.endTime);
+      const note = text(event.timeNote, 40);
       stack.append(element('article', { className: 'event-card' }, [
         element('h3', { text: text(event.title, 100) || 'Acara pernikahan' }),
         element('p', { className: 'event-date', text: formatDate(event.date) }),
-        element('p', { text: formatTime(event.time, event.endTime) })
+        element('p', { text: note && time !== 'Waktu menyusul' ? time + ' – ' + note : time }),
+        text(event.place, 120) ? element('p', { className: 'event-place', text: text(event.place, 120) }) : null
       ]));
     });
     if (!events.length) stack.append(note('Informasi acara akan ditambahkan.'));
@@ -596,6 +624,10 @@
     if (photo) parts.push(element('img', { className: 'couple-photo', src: photo, alt: 'Foto ' + text(person.name, 80), loading: 'lazy', decoding: 'async' }));
     parts.push(element('h3', { text: text(person.name, 80) }));
     if (text(person.parents, 160)) parts.push(element('p', { className: 'couple-parents', text: text(person.parents, 160) }));
+    const handle = text(person.instagram, 30);
+    if (/^[A-Za-z0-9._]{1,30}$/.test(handle)) {
+      parts.push(element('a', { className: 'couple-instagram', href: 'https://www.instagram.com/' + handle + '/', target: '_blank', rel: 'noopener noreferrer', text: '@' + handle }));
+    }
     return element('div', { className: 'couple-person' }, parts);
   }
 
@@ -618,7 +650,7 @@
   function coupleNames(joiner) {
     const couple = isPlainObject(config.couple) ? config.couple : {};
     const short = person => (isPlainObject(person) && text(person.shortName, 24)) || '';
-    return [short(couple.groom) || 'Rifqi', short(couple.bride) || 'Nadzhifah'].join(' ' + joiner + ' ');
+    return [short(couple.groom) || 'Yadul', short(couple.bride) || 'Rahma'].join(' ' + joiner + ' ');
   }
 
   /* ---------- Layar penuh ---------- */

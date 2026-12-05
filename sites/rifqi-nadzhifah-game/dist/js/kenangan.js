@@ -225,7 +225,7 @@
     Promise.all(['audio', 'video'].map(kind => loadDraft(draftKey(session.profileId, kind)).then(draft => { drafts[kind] = draft; }))).then(() => {
       if (!isCurrent(session, loading)) return;
       show([
-        h('p', { className: 'modal-lead', text: 'Titip doa dan kenangan untuk Rifqi & Nadzhifah. Semuanya pilihan — kamu bisa langsung lanjut ke Pelaminan.' }),
+        h('p', { className: 'modal-lead', text: 'Titip doa dan kenangan untuk ' + ((window.WEDDING_CONFIG && window.WEDDING_CONFIG.couple && window.WEDDING_CONFIG.couple.groom.shortName) || 'Yadul') + ' & ' + ((window.WEDDING_CONFIG && window.WEDDING_CONFIG.couple && window.WEDDING_CONFIG.couple.bride.shortName) || 'Rahma') + '. Semuanya pilihan — kamu bisa langsung lanjut ke Pelaminan.' }),
         message ? note(message.text, message.type, 'status') : null,
         h('div', { className: 'memory-grid' }, ['text', 'audio', 'video'].map(kind => kindCard(kind, drafts[kind]))),
         h('p', { className: 'modal-note', text: CONSENT }),

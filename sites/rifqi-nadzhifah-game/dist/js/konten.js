@@ -37,6 +37,10 @@
     if (couple) couple.subtitle = couple.dialogTitle = config.couple.groom.shortName + ' & ' + config.couple.bride.shortName;
   }
   if (config.couple && config.couple.groom && config.couple.bride) {
+    document.querySelectorAll('[data-couple]').forEach(node => {
+      const person = config.couple[node.getAttribute('data-couple')];
+      if (person && typeof person.shortName === 'string' && person.shortName) node.textContent = person.shortName;
+    });
     document.title = 'Jalan Berdua — ' + config.couple.groom.shortName + ' & ' + config.couple.bride.shortName;
   }
 

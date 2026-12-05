@@ -1,4 +1,4 @@
-// Dunia game layar penuh — Rifqi & Nadzhifah.
+// Dunia game layar penuh — Yadul & Rahma.
 // Seluruh pemandangan digambar langsung di <canvas> (parallax berlapis, langit yang
 // berganti pagi → senja → malam, partikel, cahaya). Papan pos tetap berupa <button>
 // agar bisa dipakai lewat keyboard dan pembaca layar.
@@ -489,7 +489,7 @@
   function artCouple(c, t, st) {
     A.pelaminanBack(c);
     // pengantin duduk (sprite idle)
-    if (coupleImage) {
+    if (coupleImage && (!FACES || FACES.coupleReady())) {
       const sc = COUPLE_SC, fw = 768, fh = 512;
       let frame = 0;
       const cycle = (S.t * 1000) % 4540;
@@ -498,6 +498,7 @@
       const bob = REDUCED ? 0 : Math.sin(S.t * 1.6) * 1.2;
       const k = coupleImage.naturalWidth / (fw * 2);
       c.drawImage(coupleImage, (frame % 2) * fw * k, Math.floor(frame / 2) * fh * k, fw * k, fh * k, -fw * sc / 2, -46 - 465 * sc + bob, fw * sc, fh * sc);
+      if (FACES) FACES.onCouple(c, -fw * sc / 2, -46 - 465 * sc + bob, fw * sc, fh * sc);
       if (S.mode === 'cutscene' && S.speaker) {
         const sx = (S.speaker === 'groom' ? -0.17 : 0.17) * fw * sc;
         const hy = -46 - 465 * sc + fh * sc * 0.32;
@@ -717,7 +718,16 @@
   }
 
   /* ---------- Karakter ---------- */
+  // Pengantin berjalan (layar judul): badan asli + wajah foto (js/engine/wajah.js). Selama wajah dimuat tokoh
+  // belum digambar (tidak pernah tanpa kepala); bila semua wajahnya gagal, sprite asli dipakai.
+  const FACES = window.WeddingFaces || null;
+  const COUPLE_WHO = { groom: 'yadul', bride: 'rahma' };
   function drawSprite(c, key, img, frame, x, footY, sc, facing, squash) {
+    const who = COUPLE_WHO[key];
+    if (who && FACES) {
+      if (FACES.failed(who)) key = loadSheet(key + 'Orig') ? key + 'Orig' : key;
+      else if (!FACES.image(who, FACES.couple[who])) return;
+    }
     const sheet = sheets[key];
     if (!sheet || !sheet.ready) return;
     const m = sheet.meta, fw = m.frameWidth, fh = m.frameHeight;
@@ -728,6 +738,7 @@
     // Gambar boleh diperkecil (hemat unduhan); potong frame menurut ukuran aslinya.
     const src = img || sheet.img, k = (src.naturalWidth || src.width) / (m.columns * fw);
     c.drawImage(src, (frame % m.columns) * fw * k, Math.floor(frame / m.columns) * fh * k, fw * k, fh * k, -fw / 2 + (f.offsetX || 0), -(m.footY || 500) + (f.offsetY || 0), fw, fh);
+    if (who && FACES && !key.endsWith('Orig')) FACES.onSprite(c, key, frame, m, facing, who, FACES.couple[who], REDUCED ? 0 : Math.sin(S.t * 3 + frame) * 0.025);
     c.restore();
   }
   function walkFrame(key, moving, time) {
@@ -1562,6 +1573,7 @@
     C.land = document.createElement('canvas'); C.l = C.land.getContext('2d');
     buildSigns();
     ['male', 'female', 'groom', 'bride'].forEach(loadSheet);
+    if (FACES) FACES.preload(['yadul/' + FACES.couple.yadul, 'rahma/' + FACES.couple.rahma]);
     loadCouple();
 
     D.canvas.addEventListener('pointerdown', onPointerDown);

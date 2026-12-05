@@ -201,3 +201,7 @@
 @media (prefers-reduced-motion: reduce) {
   .talk-portrait img, .talk-voice i { animation: none !important; }
 }
+
+/* Wajah foto (Phase 6.1): stiker utuh dengan lis putih, tidak dicerminkan */
+.talk-box.is-photo .talk-portrait img { object-fit: contain; transform: none; }
+.talk-box.is-photo.is-bride.is-talking .talk-portrait img { animation-name: talk-bob; }

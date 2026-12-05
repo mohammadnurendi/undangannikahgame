@@ -67,11 +67,13 @@
      Naskah
      ========================================================= */
   const DEFAULT_CHAPTERS = {
-    sd: { seconds: 8.4, title: 'Sejak SD', text: 'Kami sudah saling kenal sejak SD. Belum ada rasa apa-apa, hanya dua anak yang berteman seperti biasa.' },
-    pondok: { seconds: 7.8, title: 'Dua Pondok', text: 'Lulus SD, kami mondok di tempat berbeda: Rifqi di Pondok Pesantren Baitul Hidayah, Nadzhifah di Pondok Pesantren Daarul Huda.' },
-    sahabat: { seconds: 8, title: 'Sahabat', text: 'Jarak tidak membuat kami asing. Kami tetap berteman, bahkan menjadi sahabat.' },
-    rasa: { seconds: 7.4, title: 'Tumbuh Rasa', text: 'Beranjak dewasa, perlahan tumbuh rasa yang berbeda.' },
-    bersama: { seconds: 7.8, title: 'Melangkah Bersama', text: 'Kami memutuskan untuk menjalani hubungan dan melangkah bersama.' },
+    sd: { seconds: 7, title: 'Sejak SD', text: 'Sejak SD kami sudah berteman. Belum ada rasa apa-apa, cuma dua bocah yang seru bermain bersama.' },
+    lulus: { seconds: 5.6, title: 'Lulus SD', text: 'Lulus SD, kami berpisah untuk melanjutkan pendidikan masing-masing.' },
+    pondok: { seconds: 7, title: 'Enam Tahun Mondok', text: 'Enam tahun kami mondok di tempat yang berbeda, sibuk belajar dan mengaji.' },
+    sahabat: { seconds: 7, title: 'Kabar Baru', text: 'Selesai mondok, di awal kuliah kami mulai berkabar lagi, berbagi cerita dan pengalaman.' },
+    rasa: { seconds: 6.6, title: 'Salah Tingkah', text: 'Sekitar semester empat, obrolan kami makin sering… dan entah kenapa jadi sering salah tingkah.' },
+    taaruf: { seconds: 6.4, title: 'Ta’aruf', text: 'Kami memutuskan untuk ta’aruf, saling mengenal dengan niat yang serius.' },
+    bersama: { seconds: 6.8, title: 'Mantap Melangkah', text: 'Setelah merasa cocok, kami mantap melangkah ke jenjang yang lebih serius.' },
     nikah: { seconds: 8.6, title: 'Menuju Halal', text: 'Dan kini, dengan izin Allah, kami akan menikah.' }
   };
   function chapter(id) {
@@ -79,14 +81,14 @@
     return Object.assign({}, DEFAULT_CHAPTERS[id], list.find(ch => ch && ch.id === id) || {});
   }
   const secs = id => clamp(Number(chapter(id).seconds) || DEFAULT_CHAPTERS[id].seconds, 4, 20);
-  const ENDING = Object.assign({ title: 'Bismillah', text: 'Kami ingin kamu hadir di hari bahagia kami.', seconds: 3.6 }, STORY.ending || {});
+  const ENDING = Object.assign({ title: 'Yadul & Rahma', text: 'Dengan penuh syukur, kami mengundangmu hadir di hari bahagia kami.', seconds: 3.6 }, STORY.ending || {});
   const PONDOK = {
-    groom: [(STORY.pondok && STORY.pondok.groom && STORY.pondok.groom.line1) || 'Pondok Pesantren', (STORY.pondok && STORY.pondok.groom && STORY.pondok.groom.line2) || 'Baitul Hidayah'],
-    bride: [(STORY.pondok && STORY.pondok.bride && STORY.pondok.bride.line1) || 'Pondok Pesantren', (STORY.pondok && STORY.pondok.bride && STORY.pondok.bride.line2) || 'Daarul Huda']
+    groom: [(STORY.pondok && STORY.pondok.groom && STORY.pondok.groom.line1) || 'Pondok', (STORY.pondok && STORY.pondok.groom && STORY.pondok.groom.line2) || 'Pesantren Putra'],
+    bride: [(STORY.pondok && STORY.pondok.bride && STORY.pondok.bride.line1) || 'Pondok', (STORY.pondok && STORY.pondok.bride && STORY.pondok.bride.line2) || 'Pesantren Putri']
   };
   const NAMES = {
-    groom: (window.WEDDING_CONFIG && window.WEDDING_CONFIG.couple && window.WEDDING_CONFIG.couple.groom.shortName) || 'Rifqi',
-    bride: (window.WEDDING_CONFIG && window.WEDDING_CONFIG.couple && window.WEDDING_CONFIG.couple.bride.shortName) || 'Nadzhifah'
+    groom: (window.WEDDING_CONFIG && window.WEDDING_CONFIG.couple && window.WEDDING_CONFIG.couple.groom.shortName) || 'Yadul',
+    bride: (window.WEDDING_CONFIG && window.WEDDING_CONFIG.couple && window.WEDDING_CONFIG.couple.bride.shortName) || 'Rahma'
   };
 
   /* =========================================================
@@ -113,9 +115,23 @@
   // Puncak rambut & garis dahi tiap frame sprite tamu laki-laki (px pada frame 240 × 320), untuk peci santri.
   const PECI = [[8, 48], [11, 50], [10, 48], [7, 46], [11, 50], [14, 52], [12, 50], [7, 46]];
 
-  const IMG = {
+  // Wajah foto (js/engine/wajah.js): tokoh film memakai badan tanpa kepala + stiker wajah per ekspresi.
+  const FACES = window.WeddingFaces || null;
+  const FACE_DATA = FACES && FACES.data;
+  const WHO = id => /^(rifqi|groom)/.test(id) ? 'yadul' : /^(nadzhifah|bride)/.test(id) ? 'rahma' : null;
+  const FACE_DEFAULT = { yadul: 'laugh', rahma: 'happy' };
+  // Efek suara adegan lewat mixer musik (ikut mute/volume; tidak berbunyi sebelum audio diizinkan).
+  const sfx = name => { if (window.WeddingMusic) window.WeddingMusic.sfx(name); };
+  // Sprite asli (dengan kepala lama) hanya dimuat bila semua wajah seseorang gagal dimuat.
+  const ORIGINAL = {
     male: (ANIM.male && ANIM.male.image) || 'img/guest-male-walk.webp',
     female: (ANIM.female && ANIM.female.image) || 'img/guest-female-walk.webp',
+    groom: (ANIM.groomOrig && ANIM.groomOrig.image) || 'img/groom-walk.webp',
+    bride: (ANIM.brideOrig && ANIM.brideOrig.image) || 'img/bride-walk.webp'
+  };
+  const IMG = {
+    male: FACE_DATA ? FACE_DATA.sheets.male.image : ORIGINAL.male,
+    female: FACE_DATA ? FACE_DATA.sheets.female.image : ORIGINAL.female,
     groom: (ANIM.groom && ANIM.groom.image) || 'img/groom-walk.webp',
     bride: (ANIM.bride && ANIM.bride.image) || 'img/bride-walk.webp',
     couple: 'img/couple-idle.webp',
@@ -134,14 +150,24 @@
       im.src = IMG[key];
     });
   }
-  const ready = keys => keys.every(k => IM[k] !== undefined);
+  function loadOriginal(key) {
+    const k = key + 'Orig';
+    if (IM[k] !== undefined || IMG[k]) return;
+    IMG[k] = ORIGINAL[key];
+    const im = new Image();
+    im.onload = () => { IM[k] = im; };
+    im.onerror = () => { IM[k] = false; };
+    im.src = IMG[k];
+  }
+  // Kunci "yadul/laugh" = wajah (siap bila termuat atau gagal; gagal → ekspresi lain / sprite asli).
+  const ready = keys => keys.every(k => k.indexOf('/') > 0 ? (!FACES || FACES.status(k) !== 'loading') : IM[k] !== undefined);
 
   function relLum(hex) { const [r, g, b] = hexRgb(hex); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; }
   function grey(v) { v = Math.round(clamp(v, 0, 1) * 255); return 'rgb(' + v + ',' + v + ',' + v + ')'; }
   // Mewarnai ulang tiap bagian pakaian: atur kecerahan (multiply / color-dodge) lalu ganti rona (blend "color").
   // Hanya memakai operasi komposit, jadi tetap jalan walau halaman dibuka langsung dari berkas.
-  function buildVariant(def) {
-    const img = IM[def.base], mask = IM[def.base === 'male' ? 'maskMale' : 'maskFemale'];
+  function buildVariant(def, baseKey) {
+    const img = IM[baseKey], mask = IM[def.base === 'male' ? 'maskMale' : 'maskFemale'];
     if (!img) return null;
     const W = img.naturalWidth, H = img.naturalHeight;
     const out = makeCanvas(W, H), o = out.getContext('2d');
@@ -166,7 +192,9 @@
         o.globalCompositeOperation = 'source-over'; o.drawImage(work, 0, 0);
       });
     }
-    if (def.peci) drawPeci(o, W / 960);
+    // Peci digambar di kepala lama; dengan wajah foto kepala itu sudah tidak ada.
+    if (def.peci && baseKey !== def.base) drawPeci(o, W / 960);
+    else if (def.peci && !FACE_DATA) drawPeci(o, W / 960);
     return out;
   }
   function drawPeci(o, k) {
@@ -192,19 +220,29 @@
     });
   }
   function sheetFor(id) {
-    if (id === 'groom' || id === 'bride') return IM[id] ? { meta: ANIM[id], img: IM[id] } : null;
-    const def = COSTUMES[id];
-    if (!def || !IM[def.base] || !ANIM[def.base]) return null;
-    if (VARIANT[id] === undefined) {
-      try { VARIANT[id] = buildVariant(def) || IM[def.base]; } catch (error) { VARIANT[id] = IM[def.base]; }
+    const who = WHO(id), orig = Boolean(who && FACES && FACES.failed(who));
+    if (id === 'groom' || id === 'bride') {
+      if (orig) loadOriginal(id);
+      const img = IM[orig ? id + 'Orig' : id];
+      return img ? { meta: ANIM[id], img, key: id, orig } : null;
     }
-    return { meta: ANIM[def.base], img: VARIANT[id] };
+    const def = COSTUMES[id];
+    if (!def || !ANIM[def.base]) return null;
+    if (orig) loadOriginal(def.base);
+    const baseKey = orig ? def.base + 'Orig' : def.base, vk = id + (orig ? '|orig' : '');
+    if (!IM[baseKey]) return null;
+    if (VARIANT[vk] === undefined) {
+      try { VARIANT[vk] = buildVariant(def, baseKey) || IM[baseKey]; } catch (error) { VARIANT[vk] = IM[baseKey]; }
+    }
+    return { meta: ANIM[def.base], img: VARIANT[vk], key: def.base, orig };
   }
   // Menggambar tokoh: kaki di (x, footY), skala sc, menghadap 1 (kanan) / -1 (kiri).
   function actor(c, id, x, footY, sc, facing, frame, o) {
     const sh = sheetFor(id);
     if (!sh || !sh.meta) return;
     o = o || {};
+    const who = sh.orig ? null : WHO(id), expr = o.face || (who && FACE_DEFAULT[who]);
+    if (who && FACES && !FACES.image(who, expr)) return; // tunggu wajahnya: tidak pernah tampil tanpa kepala
     const m = sh.meta, fw = m.frameWidth, fh = m.frameHeight, fr = m.frames[frame] || {};
     const src = sh.img, k = (src.naturalWidth || src.width) / (m.columns * fw);
     const lift = o.lift || 0;
@@ -216,6 +254,7 @@
     c.scale(sc / sq, sc * sq);
     c.drawImage(src, (frame % m.columns) * fw * k, Math.floor(frame / m.columns) * fh * k, fw * k, fh * k,
       -fw / 2 + (fr.offsetX || 0), -(m.footY || 500) + (fr.offsetY || 0), fw, fh);
+    if (who && FACES) FACES.onSprite(c, sh.key, frame, m, facing, who, expr, o.tilt != null ? o.tilt : (REDUCED ? 0 : Math.sin(F.rt * 3 + x * 0.01) * 0.03));
     c.restore();
   }
   const frameOf = (moving, phase) => moving ? Math.floor(F.rt * 8 + (phase || 0) * 8) % 8 : 2;
@@ -900,6 +939,13 @@
         c.beginPath(); c.moveTo(-2.4, -30); c.lineTo(11.8, -32.5); c.lineTo(11.8, -28); c.lineTo(-2.4, -25.5); c.closePath(); c.fill();
       } else if (kind === 'excl') {
         rr(c, -3, -35, 6, 15, 3); c.fillStyle = '#c0392b'; c.fill(); circle(c, 0, -14, 3.2); c.fill();
+      } else if (kind === 'book') {
+        c.lineWidth = 2; c.strokeStyle = '#3b2414'; c.lineJoin = 'round';
+        c.beginPath(); c.moveTo(0, -14); c.quadraticCurveTo(-6, -18, -12, -16); c.lineTo(-12, -29); c.quadraticCurveTo(-6, -31, 0, -27); c.closePath(); c.fillStyle = '#6f9e6b'; c.fill(); c.stroke();
+        c.beginPath(); c.moveTo(0, -14); c.quadraticCurveTo(6, -18, 12, -16); c.lineTo(12, -29); c.quadraticCurveTo(6, -31, 0, -27); c.closePath(); c.fillStyle = '#8fbf86'; c.fill(); c.stroke();
+      } else if (kind === 'chat') {
+        c.fillStyle = '#3b2414';
+        [-8, 0, 8].forEach((dx, i) => { circle(c, dx, -22 + (REDUCED ? 0 : Math.sin(F.rt * 8 + i) * 1.5), 2.6); c.fill(); });
       } else if (kind === 'smile') {
         c.strokeStyle = '#3b2414'; c.lineWidth = 2.4; c.lineCap = 'round';
         c.beginPath(); c.arc(-6, -24, 3, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
@@ -915,6 +961,16 @@
     rr(c, -17, -12, 34, 24, 3); fs(c, '#fff8e6', '#3b2414', 2);
     c.beginPath(); c.moveTo(-16, -11); c.lineTo(0, 2); c.lineTo(16, -11); c.strokeStyle = '#3b2414'; c.lineWidth = 1.6; c.stroke();
     heartPath(c, 0, 5, 5.5); c.fillStyle = '#d9465f'; c.fill();
+    c.restore();
+  }
+
+  function notif(c, x, y, rot, s, a) {
+    c.save(); c.setTransform(DPR, 0, 0, DPR, 0, 0); c.translate(x, y); c.rotate(rot); c.scale(s, s); c.globalAlpha = a;
+    c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(-6, 11); c.lineTo(-12, 19); c.lineTo(2, 11); c.closePath(); fs(c, '#fff8e6', '#3b2414', 2);
+    rr(c, -18, -12, 36, 24, 8); fs(c, '#fff8e6', '#3b2414', 2);
+    c.fillStyle = '#3b2414'; [-8, 0, 8].forEach(dx => { circle(c, dx, 0, 2.4); c.fill(); });
+    circle(c, 17, -11, 6); fs(c, '#d9465f', '#fff8e6', 1.6);
     c.restore();
   }
 
@@ -961,23 +1017,27 @@
     }
   }
 
-  // 1 — Sejak SD: pagi di halaman sekolah.
+  // 1 — Sejak SD lalu lulus: bermain di halaman sekolah, konfeti kelulusan, lalu berpisah ke arah masing-masing.
   function shotSD(t, D0) {
-    const k = D0 / 8.4, P = portrait();
+    const D1 = secs('sd'), k = D1 / 8.4, L = Math.max(1, D0 - D1), tt = t - D1, grad = t >= D1, P = portrait();
     const r1 = walk(t, 0.15 * k, 3.0 * k, -80, 560), n1 = walk(t, 0.35 * k, 3.1 * k, 1360, 700);
-    const r2 = walk(t, 4.9 * k, 8.4 * k, 560, 850), n2 = walk(t, 4.7 * k, 8.4 * k, 700, 960);
-    const rB = t < 4.9 * k, nB = t < 4.7 * k;
-    const rx = rB ? r1.x : r2.x, nx = nB ? n1.x : n2.x;
-    const rm = rB ? r1.moving : r2.moving, nm = nB ? n1.moving : n2.moving;
-    const nFace = nB ? -1 : 1;
-    const rl = hop(t, 3.55 * k, 26), nl = hop(t, 3.75 * k, 26);
+    const r2 = walk(t, 4.9 * k, 8.0 * k, 560, 760), n2 = walk(t, 4.7 * k, 8.0 * k, 700, 900);
+    const r3 = walk(tt, 0.5 * L, 0.96 * L, 760, 160), n3 = walk(tt, 0.55 * L, 0.98 * L, 900, 1440);
+    const rB = t < 4.9 * k, nB = t < 4.7 * k, apart = grad && tt >= 0.5 * L;
+    const rx = grad ? r3.x : rB ? r1.x : r2.x, nx = grad ? n3.x : nB ? n1.x : n2.x;
+    const rm = grad ? r3.moving : rB ? r1.moving : r2.moving, nm = grad ? n3.moving : nB ? n1.moving : n2.moving;
+    const rFace = apart ? -1 : 1, nFace = grad ? (apart ? 1 : -1) : nB ? -1 : 1;
+    const rl = hop(t, 3.55 * k, 26) + (grad ? hop(tt, 0.12 * L, 30) : 0), nl = hop(t, 3.75 * k, 26) + (grad ? hop(tt, 0.18 * L, 30) : 0);
     const mid = (rx + nx) / 2;
     const f = P
       ? { x: clamp(mid, 420, 940), y: 440, vw: 410, vh: 760, ay: 0.64, x0: 640, z: 1 }
-      : { x: lerp(630, 760, ease(seg(t, 3.6 * k, D0))), y: short() ? 390 : 370, vw: 1280, vh: short() ? 560 : 700, z: lerp(1, 1.07, ease(t / D0)), x0: 640, y0: 370 };
+      : { x: grad ? 830 : lerp(630, 760, ease(seg(t, 3.6 * k, D1))), y: short() ? 390 : 370, vw: 1280, vh: short() ? 560 : 700, z: grad ? lerp(1.07, 0.97, ease(seg(tt, 0.4 * L, L))) : lerp(1, 1.07, ease(t / D1)), x0: 640, y0: 370 };
     const V = view(0, 0, F.w, F.h, f);
-    scene(V, 0.1, { sun: [1060, 140], seed: 0 }, l => {
-      farLand(l, V, 0.1, { treeSeed: 3 });
+    const tod = grad ? lerp(0.1, 0.32, ease(seg(tt, 0, L))) : 0.1;
+    const yFace = grad ? 'cry' : (t > 3.2 * k && t < 4.6 * k ? 'surprised' : 'laugh');
+    const rFaceExpr = grad ? (apart ? 'smile' : 'sad') : 'laugh';
+    scene(V, tod, { sun: [1060, 140], seed: 0 }, l => {
+      farLand(l, V, tod, { treeSeed: 3 });
       useLayer(l, V, 1);
       tree(l, 'round', 1290, 1.0, 2);
       school(l, 920, 0);
@@ -987,8 +1047,8 @@
       tree(l, 'bush', 205, 1, 1, 0);
       tree(l, 'bush', 1180, 0.95, 2, 1);
       groundLayer(l, V);
-      actor(l, 'nadzhifah-sd', nx, GY - 6, KID, nFace, frameOf(nm, 0.4), { lift: nl });
-      actor(l, 'rifqi-sd', rx, GY + 2, KID, 1, frameOf(rm, 0), { lift: rl });
+      actor(l, 'nadzhifah-sd', nx, GY - 6, KID, nFace, frameOf(nm, 0.4), { lift: nl, face: rFaceExpr });
+      actor(l, 'rifqi-sd', rx, GY + 2, KID, rFace, frameOf(rm, 0), { lift: rl, face: yFace });
       frontLayer(l, V);
     });
     const ta = seg(t, 2.4 * k, 3.0 * k) * (1 - seg(t, 7.4 * k, 8.0 * k));
@@ -996,76 +1056,108 @@
     tagAt(V, nx, headY(GY - 6, KID) + nl, NAMES.bride, ta);
     emote(V, rx + 6, headY(GY + 2, KID) - 30 + rl, 'excl', seg(t, 3.2 * k, 4.6 * k));
     emote(V, nx - 6, headY(GY - 6, KID) - 30 + nl, 'note', seg(t, 3.5 * k, 4.9 * k));
-    if (!F.fired.sdBirds) { F.fired.sdBirds = true; }
+    if (!F.fired.bell && t > 0.2) { F.fired.bell = true; sfx('bell'); }
+    // kelulusan: konfeti & kelopak, lalu saling melambai dari jauh
+    if (grad && !F.fired.grad) {
+      F.fired.grad = true; sfx('graduate');
+      const [cx, cy] = toScreen(V, mid, GY - 320);
+      petals(cx, cy, 30, ['#f4d77d', '#f6c3cc', '#a8c8f0', '#fffaf0', '#9ccb98'], F.w * 0.7);
+    }
+    if (grad) emote(V, nx - 6, headY(GY - 6, KID) - 30 + nl, 'smile', seg(tt, 0.7 * L, L));
   }
 
-  // 2 — Dua pondok lalu sahabat: layar terbelah, sore → malam, surat bolak-balik.
+  // 2 — Enam tahun mondok (layar terbelah, siang-malam berganti, belajar) lalu awal kuliah: kabar lewat notifikasi.
   function shotPondok(t, D0) {
-    const D1 = secs('pondok'), k = D1 / 7.8, k2 = (D0 - D1) / 8;
+    const D1 = secs('pondok'), k = D1 / 7.8, k2 = (D0 - D1) / 8, kuliah = t >= D1;
     const P = portrait(), gap = 8;
-    const tod = t < D1 ? lerp(0.48, 0.6, t / D1) : lerp(0.6, 1, ease(seg(t, D1, D1 + 2.6 * k2)));
+    const cyc = t / (D1 / 3); // tiga putaran siang-malam: waktu berjalan
+    const tod = kuliah ? lerp(0.62, 0.92, ease(seg(t, D1, D1 + 3 * k2))) : 0.42 + 0.48 * (0.5 - 0.5 * Math.cos(cyc * TAU));
     const lit = smooth(seg(tod, 0.72, 0.95));
     const A1 = P ? [0, 0, F.w, F.h / 2 - gap / 2] : [0, 0, F.w / 2 - gap / 2, F.h];
     const A2 = P ? [0, F.h / 2 + gap / 2, F.w, F.h / 2 - gap / 2] : [F.w / 2 + gap / 2, 0, F.w / 2 - gap / 2, F.h];
-    const r = walk(t, 0.25 * k, 3.4 * k, 260, 600), n = walk(t, 0.45 * k, 3.6 * k, 1020, 680);
+    const r = kuliah ? walk(t, D1 + 0.2 * k2, D1 + 2.4 * k2, 300, 600) : walk(t, 0.25 * k, 3.4 * k, 260, 600);
+    const n = kuliah ? walk(t, D1 + 0.3 * k2, D1 + 2.5 * k2, 980, 680) : walk(t, 0.45 * k, 3.6 * k, 1020, 680);
     const push = ease(t / D0) * 0.08;
-    const fR = P ? { x: 600, y: 430, vw: 480, vh: 560, ay: 0.68, z: 1 + push } : { x: 600, y: short() ? 380 : 380, vw: 640, vh: short() ? 560 : 720, ay: 0.52, z: 1 + push };
+    const fR = P ? { x: 600, y: 430, vw: 480, vh: 560, ay: 0.68, z: 1 + push } : { x: 600, y: 380, vw: 640, vh: short() ? 560 : 720, ay: 0.52, z: 1 + push };
     const fN = Object.assign({}, fR, { x: 680 });
     const VR = view(A1[0], A1[1], A1[2], A1[3], fR), VN = view(A2[0], A2[1], A2[2], A2[3], fN);
-    // surat: [waktu mulai, dari Rifqi?]
-    const L = [[D1 + 1.5 * k2, true], [D1 + 3.3 * k2, false], [D1 + 5.1 * k2, true]];
-    const hopR = L.reduce((h, [s, fromR]) => h + (fromR ? 0 : hop(t, s + 1.3, 22)), 0);
-    const hopN = L.reduce((h, [s, fromR]) => h + (fromR ? hop(t, s + 1.3, 22) : 0), 0);
+    // kabar: [waktu mulai, dari Yadul?]
+    const L = [[D1 + 2.6 * k2, true], [D1 + 4.2 * k2, false], [D1 + 5.8 * k2, true]];
+    const hopR = L.reduce((h, [s0, fromR]) => h + (fromR ? 0 : hop(t, s0 + 1.3, 22)), 0);
+    const hopN = L.reduce((h, [s0, fromR]) => h + (fromR ? hop(t, s0 + 1.3, 22) : 0), 0);
+    // ekspresi: belajar (berpikir) selama mondok; terkejut lalu senang saat kabar datang
+    const arrived = toR => L.filter(([s0, fromR]) => fromR !== toR && t >= s0 + 1.3).map(([s0]) => s0 + 1.3).pop();
+    const mood = (toR, idle, happy) => { const a = arrived(toR); return a == null ? idle : t - a < 1.1 ? 'surprised' : happy; };
+    const rFace = kuliah ? mood(true, 'thinking', 'laugh') : (Math.floor(cyc) % 2 ? 'serious' : 'thinking');
+    const nFace = kuliah ? mood(false, 'smile', 'happy') : (Math.floor(cyc) % 2 ? 'happy' : 'confused');
+    const town = (l, V, seed, a, b) => {
+      farLand(l, V, tod, { treeSeed: seed, treeTypes: ['round', 'banana'] });
+      useLayer(l, V, 1);
+      house(l, a, 548, 0.78, seed * 0.07); house(l, b, 552, 0.72, seed * 0.13);
+      lampPost(l, 640, lit);
+      groundLayer(l, V);
+    };
     scene(VR, tod, { sun: [960, 210], moon: [400, 150], seed: 2 }, l => {
-      farLand(l, VR, tod, { treeSeed: 7, treeTypes: ['bamboo', 'round', 'banana'] });
-      useLayer(l, VR, 1);
-      tree(l, 'banana', 330, 0.95, 3);
-      masjid(l, 600, { s: 0.7, dome: '#4f8a5b', hi: '#9ccb98', trim: '#5f8f62', minaret: 290 }, lit);
-      tree(l, 'bamboo', 900, 0.9, 5);
-      gapura(l, 600, PONDOK.groom, lit, '#5f9a6a');
-      groundLayer(l, VR);
-      actor(l, 'rifqi-santri', r.x, GY, TEEN, 1, frameOf(r.moving, 0), { lift: hopR });
+      if (kuliah) town(l, VR, 7, 260, 860);
+      else {
+        farLand(l, VR, tod, { treeSeed: 7, treeTypes: ['bamboo', 'round', 'banana'] });
+        useLayer(l, VR, 1);
+        tree(l, 'banana', 330, 0.95, 3);
+        masjid(l, 600, { s: 0.7, dome: '#4f8a5b', hi: '#9ccb98', trim: '#5f8f62', minaret: 290 }, lit);
+        tree(l, 'bamboo', 900, 0.9, 5);
+        gapura(l, 600, PONDOK.groom, lit, '#5f9a6a');
+        groundLayer(l, VR);
+      }
+      actor(l, kuliah ? 'rifqi-dewasa' : 'rifqi-santri', r.x, GY, kuliah ? ADULT : TEEN, 1, frameOf(r.moving, 0), { lift: hopR, face: rFace });
       frontLayer(l, VR);
     });
     scene(VN, tod, { sun: [320, 210], moon: [880, 150], seed: 5 }, l => {
-      farLand(l, VN, tod, { treeSeed: 13, treeTypes: ['kamboja', 'round', 'bamboo'] });
-      useLayer(l, VN, 1);
-      tree(l, 'kamboja', 380, 0.95, 6);
-      masjid(l, 680, { s: 0.7, dome: '#d4a23a', hi: '#f7df92', trim: '#a8663f', minaret: -290 }, lit);
-      tree(l, 'round', 960, 0.9, 7);
-      gapura(l, 680, PONDOK.bride, lit, '#d8ad4c');
-      groundLayer(l, VN);
-      actor(l, 'nadzhifah-santri', n.x, GY - 4, TEEN, -1, frameOf(n.moving, 0.4), { lift: hopN });
+      if (kuliah) town(l, VN, 13, 380, 980);
+      else {
+        farLand(l, VN, tod, { treeSeed: 13, treeTypes: ['kamboja', 'round', 'bamboo'] });
+        useLayer(l, VN, 1);
+        tree(l, 'kamboja', 380, 0.95, 6);
+        masjid(l, 680, { s: 0.7, dome: '#d4a23a', hi: '#f7df92', trim: '#a8663f', minaret: -290 }, lit);
+        tree(l, 'round', 960, 0.9, 7);
+        gapura(l, 680, PONDOK.bride, lit, '#d8ad4c');
+        groundLayer(l, VN);
+      }
+      actor(l, kuliah ? 'nadzhifah-dewasa' : 'nadzhifah-santri', n.x, GY - 4, kuliah ? ADULT : TEEN, -1, frameOf(n.moving, 0.4), { lift: hopN, face: nFace });
       frontLayer(l, VN);
     });
     divider(A1, A2, P);
-    const ta = seg(t, 2.6 * k, 3.4 * k) * (1 - seg(t, D1 - 0.6, D1 - 0.1));
-    tagAt(VR, r.x, headY(GY, TEEN) + hopR, NAMES.groom, ta);
-    tagAt(VN, n.x, headY(GY - 4, TEEN) + hopN, NAMES.bride, ta);
+    const sc = kuliah ? ADULT : TEEN;
+    const ta = kuliah ? seg(t, D1 + 1.6 * k2, D1 + 2.2 * k2) * (1 - seg(t, D0 - 0.8, D0 - 0.3)) : seg(t, 2.6 * k, 3.4 * k) * (1 - seg(t, D1 - 0.6, D1 - 0.1));
+    tagAt(VR, r.x, headY(GY, sc) + hopR, NAMES.groom, ta);
+    tagAt(VN, n.x, headY(GY - 4, sc) + hopN, NAMES.bride, ta);
     fireflies(C.m, lit * 0.8, 0, F.h * 0.35, F.w, F.h * 0.55);
-    // surat bolak-balik
-    L.forEach(([s, fromR], i) => {
-      const u = (t - s) / 1.3;
+    if (!kuliah) {
+      // waktu berjalan: tahun ke-1 … 6, sambil belajar
+      const year = Math.min(6, 1 + Math.floor(t / (D1 / 6)));
+      const ya = seg(t, 0.4, 1) * (1 - seg(t, D1 - 0.5, D1));
+      UI.push(() => { const c = C.m; c.save(); c.setTransform(DPR, 0, 0, DPR, 0, 0); c.globalAlpha = ya; nameTag(c, F.w / 2, P ? 34 : 44, 'Tahun ke-' + year); c.restore(); });
+      const beat = (t % (D1 / 3)) / (D1 / 3);
+      emote(VR, r.x + 4, headY(GY, TEEN) - 6, 'book', seg(beat, 0.15, 0.85));
+      emote(VN, n.x - 4, headY(GY - 4, TEEN) - 6, 'book', seg(beat, 0.25, 0.95));
+      return;
+    }
+    // kabar bolak-balik lewat notifikasi
+    L.forEach(([s0, fromR], i) => {
+      const u = (t - s0) / 1.3;
       const from = fromR ? toScreen(VR, r.x + 16, GY - 70) : toScreen(VN, n.x - 16, GY - 74);
       const to = fromR ? toScreen(VN, n.x - 16, GY - 74) : toScreen(VR, r.x + 16, GY - 70);
       if (u > 0 && u < 1) {
         const e = ease(u), dx = to[0] - from[0], dy = to[1] - from[1], dist = Math.hypot(dx, dy);
         const cx = (from[0] + to[0]) / 2 + (P ? dist * 0.32 * (i % 2 ? -1 : 1) : 0), cy = (from[1] + to[1]) / 2 - (P ? 0 : dist * 0.42);
         const v = 1 - e, x = v * v * from[0] + 2 * v * e * cx + e * e * to[0], y = v * v * from[1] + 2 * v * e * cy + e * e * to[1];
-        const sc = (0.9 + 0.5 * Math.sin(Math.PI * u)) * U();
-        UI.push(() => {
-          const c = C.m;
-          c.save(); c.setTransform(DPR, 0, 0, DPR, 0, 0); c.globalCompositeOperation = 'lighter';
-          const spr = glowSprite('warm'), gr = 34 * sc; c.globalAlpha = 0.5; c.drawImage(spr, x - gr, y - gr, gr * 2, gr * 2);
-          c.restore();
-          envelope(c, x, y, (fromR ? 1 : -1) * (0.25 - 0.5 * e) + Math.sin(F.rt * 6) * 0.06, sc * 1.25, seg(u, 0, 0.08) * (1 - seg(u, 0.94, 1)));
-        });
-        if (Math.random() < 0.5) emit({ kind: 'spark', x: x + (Math.random() - 0.5) * 8, y: y + (Math.random() - 0.5) * 8, vx: (Math.random() - 0.5) * 20, vy: (Math.random() - 0.5) * 20, max: 0.6, size: 1.8 * U(), col: '#ffe7a8' });
+        const scl = (0.9 + 0.5 * Math.sin(Math.PI * u)) * U();
+        UI.push(() => notif(C.m, x, y, (fromR ? 1 : -1) * (0.2 - 0.4 * e) + Math.sin(F.rt * 6) * 0.05, scl * 1.2, seg(u, 0, 0.08) * (1 - seg(u, 0.94, 1))));
       }
-      const key = 'letter' + i;
+      const key = 'notif' + i;
+      if (u > 0 && !F.fired[key + 's']) { F.fired[key + 's'] = true; sfx('notif'); }
       if (u >= 1 && !F.fired[key]) { F.fired[key] = true; sparkles(to[0], to[1], 8, '#ffd98a'); }
-      if (fromR) emote(VN, n.x - 4, headY(GY - 4, TEEN) - 6, i === 2 ? 'heart' : 'smile', (t - s - 1.3) / 1.6);
-      else emote(VR, r.x + 4, headY(GY, TEEN) - 6, 'note', (t - s - 1.3) / 1.6);
+      if (fromR) emote(VN, n.x - 4, headY(GY - 4, ADULT) - 6, i === 2 ? 'heart' : 'smile', (t - s0 - 1.3) / 1.6);
+      else emote(VR, r.x + 4, headY(GY, ADULT) - 6, 'chat', (t - s0 - 1.3) / 1.6);
     });
   }
   function divider(A1, A2, P) {
@@ -1090,7 +1182,7 @@
     });
   }
 
-  // 3 — Tumbuh rasa: senja di bukit, saung, pohon kamboja.
+  // 3 — Salah tingkah (semester empat): senja di bukit, saung, pohon kamboja.
   function shotRasa(t, D0) {
     const k = D0 / 7.4, u = t / D0, P = portrait();
     const tod = lerp(0.72, 0.8, u);
@@ -1113,19 +1205,47 @@
       saung(l, 1190, 486, 0.82);
       drawTree(l, { type: 'kamboja', seed: 6, shake: 0 }, 1010, 492, 1.22, F.rt);
       groundLayer(l, V);
-      actor(l, 'nadzhifah-dewasa', nx, GY - 4, ADULT, nFace, 2);
-      actor(l, 'rifqi-dewasa', r.x, GY, ADULT, 1, frameOf(r.moving, 0));
+      actor(l, 'nadzhifah-dewasa', nx, GY - 4, ADULT, nFace, 2, { face: heartK >= 1 ? 'love' : 'shy' });
+      actor(l, 'rifqi-dewasa', r.x, GY, ADULT, 1, frameOf(r.moving, 0), { face: heartK >= 1 ? 'love' : 'nervous' });
       bigHeart(l, (r.x + nx) / 2 + 4, GY - 232, heartK, F.rt);
       frontLayer(l, V);
     });
     // kelopak kamboja berguguran & hati kecil
     if (!REDUCED && Math.random() < 3.2 * (1 / 60)) { const [tx, ty] = toScreen(V, 1010 + (Math.random() - 0.5) * 160, 330); petals(tx, ty, 1, ['#fffaf0', '#fff1d0', '#f6c3cc'], 40); }
-    if (heartK > 0 && !F.fired.heart) { F.fired.heart = true; const [hx, hy] = toScreen(V, (r.x + nx) / 2, GY - 245); sparkles(hx, hy, 18, '#ffd1dc'); }
+    if (t > 1.2 * k && !F.fired.gugup) { F.fired.gugup = true; sfx('nervous'); }
+    if (heartK > 0 && !F.fired.heart) { F.fired.heart = true; sfx('romance'); const [hx, hy] = toScreen(V, (r.x + nx) / 2, GY - 245); sparkles(hx, hy, 18, '#ffd1dc'); }
     if (heartK >= 1 && !REDUCED && Math.random() < 0.06) { const [hx, hy] = toScreen(V, (r.x + nx) / 2 + (Math.random() - 0.5) * 90, GY - 250); emit({ kind: 'heart', x: hx, y: hy, vy: -30 * U(), max: 1.8, size: (5 + Math.random() * 4) * U(), col: ['#e47a8a', '#f2a0b0', '#d9566b'][Math.floor(Math.random() * 3)] }); }
     fireflies(C.m, seg(t, 4.2 * k, D0) * 0.7, 0, F.h * 0.4, F.w, F.h * 0.5);
   }
 
-  // 4 — Melangkah bersama: hujan, payung geulis, lalu pelangi.
+  // 5 — Ta'aruf: siang teduh di depan rumah; berdiri berjarak sopan, saling mengenal dengan niat serius.
+  function shotTaaruf(t, D0) {
+    const k = D0 / 6.4, u = t / D0, P = portrait();
+    const tod = lerp(0.3, 0.42, u);
+    const r = walk(t, 0.1 * k, 2.2 * k, 120, 500), n = walk(t, 0.2 * k, 2.3 * k, 1180, 800);
+    const talk = t > 2.6 * k;
+    const f = P
+      ? { x: clamp((r.x + n.x) / 2, 420, 860), y: 440, vw: 440, vh: 760, ay: 0.64, x0: 640 }
+      : { x: lerp(640, 652, u), y: short() ? 390 : 372, vw: 1280, vh: short() ? 560 : 700, z: lerp(1, 1.1, ease(u)), x0: 640, y0: 372 };
+    const V = view(0, 0, F.w, F.h, f);
+    scene(V, tod, { sun: [980, 170], seed: 17 }, l => {
+      farLand(l, V, tod, { treeSeed: 27, treeTypes: ['round', 'banana', 'kamboja'] });
+      useLayer(l, V, 1);
+      house(l, 650, 548, 0.95, 0.4);
+      tree(l, 'kamboja', 250, 1, 5);
+      tree(l, 'bush', 1060, 0.95, 3, 1);
+      groundLayer(l, V);
+      actor(l, 'nadzhifah-dewasa', n.x, GY - 4, ADULT, -1, frameOf(n.moving, 0.4), { face: talk && t > 4.6 * k ? 'shy' : 'smile' });
+      // halo & sayap: sedang "jaga sikap" — humor ringan, bukan tentang ibadah
+      actor(l, 'rifqi-dewasa', r.x, GY, ADULT, 1, frameOf(r.moving, 0), { face: talk && t > 4.2 * k ? 'smile' : 'serious' });
+      frontLayer(l, V);
+    });
+    emote(V, r.x + 6, headY(GY, ADULT) - 30, 'chat', seg(t, 2.6 * k, 3.8 * k));
+    emote(V, n.x - 6, headY(GY - 4, ADULT) - 30, 'chat', seg(t, 3.4 * k, 4.6 * k));
+    emote(V, n.x - 6, headY(GY - 4, ADULT) - 30, 'smile', seg(t, 4.8 * k, D0));
+  }
+
+  // 6 — Melangkah bersama: hujan, payung geulis, lalu pelangi.
   function shotBersama(t, D0) {
     const k = D0 / 7.8, u = t / D0, P = portrait();
     const rain = 1 - smooth(seg(t, 3.9 * k, 5.7 * k));
@@ -1159,8 +1279,8 @@
         l.globalAlpha = 1;
       }
       for (let i = Math.floor((spanX(V, 1)[0] - 200) / 420); i <= Math.ceil((spanX(V, 1)[1] + 200) / 420); i++) lampPost(l, i * 420 + 120, 0.9);
-      actor(l, 'nadzhifah-dewasa', nx, GY - 6, ADULT, 1, frameOf(true, 0.5));
-      actor(l, 'rifqi-dewasa', rx, GY, ADULT, 1, frameOf(true, 0));
+      actor(l, 'nadzhifah-dewasa', nx, GY - 6, ADULT, 1, frameOf(true, 0.5), { face: arc > 0.5 ? 'happy' : 'shy' });
+      actor(l, 'rifqi-dewasa', rx, GY, ADULT, 1, frameOf(true, 0), { face: arc > 0.5 ? 'laugh' : 'love' });
       payung(l, x - 4, GY - 168, 1 - seg(t, 5.3 * k, 6.1 * k), F.rt);
       frontLayer(l, V);
     });
@@ -1173,7 +1293,7 @@
     }
   }
 
-  // 5 — Menuju halal: malam di pelaminan, lalu penutup dengan kembang api.
+  // 7 — Menuju halal: malam di pelaminan, lalu penutup dengan kembang api.
   function shotNikah(t, D0) {
     const D1 = secs('nikah'), k = D1 / 8.6, P = portrait();
     const walkEnd = 3.5 * k, seat = 3.75 * k;
@@ -1193,20 +1313,21 @@
       tree(l, 'bush', 300, 0.9, 3, 1); tree(l, 'bush', 985, 0.9, 4, 1);
       l.save(); l.translate(640, BASE);
       pelaminanBack(l);
-      if (seated && IM.couple) {
+      if (seated && IM.couple && (!FACES || FACES.coupleReady())) {
         const img = IM.couple, fw = 768, fh = 512, kk = img.naturalWidth / (fw * 2);
         const cyc = ((t - seat) * 1000) % 4540;
         const fr = cyc < 2200 ? 0 : cyc < 2320 ? 1 : cyc < 2440 ? 2 : 3;
         const bob = REDUCED ? 0 : Math.sin(F.rt * 1.6) * 1.2;
         l.drawImage(img, (fr % 2) * fw * kk, Math.floor(fr / 2) * fh * kk, fw * kk, fh * kk, -fw * COUPLE_SC / 2, -46 - 465 * COUPLE_SC + bob, fw * COUPLE_SC, fh * COUPLE_SC);
+        if (FACES) FACES.onCouple(l, -fw * COUPLE_SC / 2, -46 - 465 * COUPLE_SC + bob, fw * COUPLE_SC, fh * COUPLE_SC);
         A.glow(0, -170, 260, 'white', 0.25 * (1 - seg(t, seat, seat + 2)));
       }
       pelaminanFront(l, F.rt);
       l.restore();
       carpet(l, 640);
       if (!seated) {
-        actor(l, 'bride', g.x + 50, GY - 8, ADULT, 1, frameOf(g.moving, 0.4));
-        actor(l, 'groom', g.x, GY, ADULT, 1, frameOf(g.moving, 0));
+        actor(l, 'bride', g.x + 50, GY - 8, ADULT, 1, frameOf(g.moving, 0.4), { face: 'happy' });
+        actor(l, 'groom', g.x, GY, ADULT, 1, frameOf(g.moving, 0), { face: 'laugh' });
       }
       frontLayer(l, V);
     });
@@ -1237,13 +1358,18 @@
      Linimasa
      ========================================================= */
   const OPEN_SECS = 4.4;
+  // faces: ekspresi yang dipakai adegan (dimuat satu-dua adegan lebih awal; adegan menunggu wajahnya siap).
+  const shot = (o, needs, faces) => Object.assign(o, { needs: needs.concat(FACES ? faces : []), faces });
   const SHOTS = [
-    { id: 'opening', dur: OPEN_SECS, draw: shotOpening, needs: [] },
-    { id: 'sd', dur: secs('sd'), draw: shotSD, enter: 'flash', holdBefore: 1.15, needs: ['male', 'female', 'maskMale', 'maskFemale'] },
-    { id: 'pondok', dur: secs('pondok') + secs('sahabat'), draw: shotPondok, enter: 'split', needs: ['male', 'female'] },
-    { id: 'rasa', dur: secs('rasa'), draw: shotRasa, enter: 'dissolve', needs: ['male', 'female'] },
-    { id: 'bersama', dur: secs('bersama'), draw: shotBersama, enter: 'dissolve', needs: ['male', 'female'] },
-    { id: 'nikah', dur: secs('nikah') + clamp(Number(ENDING.seconds) || 3.6, 2, 8), draw: shotNikah, enter: 'dissolve', needs: ['groom', 'bride', 'couple'] }
+    shot({ id: 'opening', dur: OPEN_SECS, draw: shotOpening }, [], []),
+    shot({ id: 'sd', dur: secs('sd') + secs('lulus'), draw: shotSD, enter: 'flash', holdBefore: 1.15 }, ['male', 'female', 'maskMale', 'maskFemale'],
+      ['yadul/laugh', 'yadul/surprised', 'yadul/cry', 'rahma/laugh', 'rahma/sad', 'rahma/smile']),
+    shot({ id: 'pondok', dur: secs('pondok') + secs('sahabat'), draw: shotPondok, enter: 'split' }, ['male', 'female'],
+      ['yadul/thinking', 'yadul/serious', 'yadul/surprised', 'yadul/laugh', 'rahma/confused', 'rahma/happy', 'rahma/smile', 'rahma/surprised']),
+    shot({ id: 'rasa', dur: secs('rasa'), draw: shotRasa, enter: 'dissolve' }, ['male', 'female'], ['yadul/nervous', 'yadul/love', 'rahma/shy', 'rahma/love']),
+    shot({ id: 'taaruf', dur: secs('taaruf'), draw: shotTaaruf, enter: 'dissolve' }, ['male', 'female'], ['yadul/serious', 'yadul/smile', 'rahma/smile', 'rahma/shy']),
+    shot({ id: 'bersama', dur: secs('bersama'), draw: shotBersama, enter: 'dissolve' }, ['male', 'female'], ['yadul/love', 'yadul/laugh', 'rahma/shy', 'rahma/happy']),
+    shot({ id: 'nikah', dur: secs('nikah') + clamp(Number(ENDING.seconds) || 3.6, 2, 8), draw: shotNikah, enter: 'dissolve' }, ['groom', 'bride', 'couple'], ['yadul/laugh', 'rahma/happy'])
   ];
   let TOTAL = 0;
   SHOTS.forEach(s => { s.start = TOTAL; TOTAL += s.dur; });
@@ -1252,7 +1378,8 @@
   function captionAt(sh, t) {
     const win = (id, a, b) => (t >= a && t <= b) ? Object.assign({ key: id }, chapter(id)) : null;
     switch (sh.id) {
-      case 'sd': case 'rasa': case 'bersama': return win(sh.id, 0.6, sh.dur - 0.35);
+      case 'rasa': case 'taaruf': case 'bersama': return win(sh.id, 0.6, sh.dur - 0.35);
+      case 'sd': { const D1 = secs('sd'); return win('sd', 0.6, D1 - 0.3) || win('lulus', D1 + 0.35, sh.dur - 0.35); }
       case 'pondok': { const D1 = secs('pondok'); return win('pondok', 0.6, D1 - 0.3) || win('sahabat', D1 + 0.35, sh.dur - 0.35); }
       case 'nikah': { const D1 = secs('nikah'); return win('nikah', 0.6, D1 - 0.35) || ((t >= D1 && t <= sh.dur - 0.7) ? { key: 'ending', title: ENDING.title, text: ENDING.text, ending: true } : null); }
       default: return null;
@@ -1271,6 +1398,7 @@
     F.trans = sh.enter && F.shot >= 0 ? { kind: sh.enter, dur: sh.enter === 'split' ? 1.3 : sh.enter === 'flash' ? 0.9 : 1.1 } : null;
     F.shot = i;
     F.fired = {};
+    if (FACES) [i + 1, i + 2].forEach(j => SHOTS[j] && FACES.preload(SHOTS[j].faces));
     PS.length = 0;
   }
   function step(dt) {
@@ -1421,6 +1549,7 @@
     if (window.ResizeObserver) new ResizeObserver(resize).observe(D.screen);
     else window.addEventListener('resize', resize);
     loadAll();
+    if (FACES) FACES.preload(SHOTS[1].faces.concat(SHOTS[2].faces));
     return true;
   }
   function play(onDone) {

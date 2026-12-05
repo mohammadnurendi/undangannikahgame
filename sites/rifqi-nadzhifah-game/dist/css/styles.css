@@ -682,3 +682,6 @@ dialog h2 {
 .couple-parents { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); text-align: center; }
 .preview-banner { position: fixed; z-index: 99; top: calc(6px + var(--safe-t)); left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px); padding: 6px 12px; border: 2px solid var(--wood-dark); border-radius: 999px; background: #ffe08a; color: var(--ink); font: 600 13px var(--ui); text-align: center; box-shadow: 0 3px 0 var(--wood-dark); }
 .preview-banner a { color: inherit; }
+.couple-instagram { font: 600 13.5px var(--ui); color: var(--wood); }
+.event-countdown { margin: 0; padding: 10px 14px; border: 2px solid var(--gold-dark); border-radius: 12px; background: #fff3cf; font: 600 15px var(--ui); color: var(--ink); text-align: center; font-variant-numeric: tabular-nums; }
+.event-place { margin: 0; font-weight: 600; }

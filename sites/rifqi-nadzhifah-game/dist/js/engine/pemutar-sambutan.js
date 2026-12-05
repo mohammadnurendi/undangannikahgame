@@ -7,8 +7,16 @@
 
   const DATA = (window.WEDDING_GREETING && window.WEDDING_GREETING.lines) || [];
   const COUPLE = (window.WEDDING_CONFIG && window.WEDDING_CONFIG.couple) || {};
-  const NAMES = { groom: (COUPLE.groom && COUPLE.groom.shortName) || 'Rifqi', bride: (COUPLE.bride && COUPLE.bride.shortName) || 'Nadzhifah' };
+  const NAMES = { groom: (COUPLE.groom && COUPLE.groom.shortName) || 'Yadul', bride: (COUPLE.bride && COUPLE.bride.shortName) || 'Rahma' };
   const PORTRAITS = { groom: 'img/portrait-groom.webp', bride: 'img/portrait-bride.webp' };
+  // Wajah foto per kalimat (js/engine/wajah.js); potret lama hanya bila wajah tidak tersedia.
+  const FACES = window.WeddingFaces || null;
+  const WHO = { groom: 'yadul', bride: 'rahma' };
+  const LINE_FACE = [['serious', 'happy'], ['serious', 'love'], ['laugh', 'wink']]; // [groom, bride] per pasangan kalimat
+  function faceFor(who, index) {
+    const expr = LINE_FACE[Math.min(LINE_FACE.length - 1, Math.floor(index / 2))][who === 'groom' ? 0 : 1];
+    return FACES && FACES.has(WHO[who], expr) && !FACES.failed(WHO[who]) ? { who: WHO[who], expr } : null;
+  }
   const REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   let audio = null;
@@ -157,7 +165,16 @@
     void el.box.offsetWidth; // mulai ulang animasi masuk
     el.box.classList.add('is-' + who, 'is-in', 'is-talking');
     el.name.textContent = NAMES[who];
-    el.portrait.src = PORTRAITS[who];
+    const face = faceFor(who, index);
+    el.box.classList.toggle('is-photo', Boolean(face));
+    if (face) {
+      FACES.couple[face.who] = face.expr;
+      FACES.preload([face.who + '/' + face.expr]);
+      const next = DATA[index + 1] ? faceFor(DATA[index + 1].speaker === 'bride' ? 'bride' : 'groom', index + 1) : null;
+      if (next) FACES.preload([next.who + '/' + next.expr]);
+      el.portrait.onerror = () => { el.portrait.onerror = null; el.box.classList.remove('is-photo'); el.portrait.src = PORTRAITS[who]; };
+    }
+    el.portrait.src = face ? 'img/wajah/' + face.who + '/' + face.expr + '.webp' : PORTRAITS[who];
     el.portrait.alt = NAMES[who];
     el.count.textContent = (index + 1) + ' / ' + DATA.length;
     if (window.WeddingGame && window.WeddingGame.setSpeaker) window.WeddingGame.setSpeaker(who);
