@@ -1,0 +1,157 @@
+{
+  "canvas": {
+    "width": 320,
+    "height": 320
+  },
+  "anchor": {
+    "x": 160,
+    "y": 260
+  },
+  "note": "Anchor is approximate chin / hijab bottom for attaching the head layer to the existing body. Adjust per body pose after visual testing. White outline and original emotion symbols retained. No generated face.",
+  "characters": {
+    "yadul": {
+      "laugh": {
+        "file": "yadul/laugh.webp",
+        "anchor": [
+          160,
+          260
+        ]
+      },
+      "love": {
+        "file": "yadul/love.webp",
+        "anchor": [
+          160,
+          260
+        ]
+      },
+      "surprised": {
+        "file": "yadul/surprised.webp",
+        "anchor": [
+          160,
+          260
+        ]
+      },
+      "thinking": {
+        "file": "yadul/thinking.webp",
+        "anchor": [
+          160,
+          260
+        ]
+      },
+      "nervous": {
+        "file": "yadul/nervous.webp",
+        "anchor": [
+          160,
+          260
+        ]
+      },
+      "cry": {
+        "file": "yadul/cry.webp",
+        "anchor": [
+          160,
+          260
+        ]
+      },
+      "confused": {
+        "file": "yadul/confused.webp",
+        "anchor": [
+          160,
+          260
+        ]
+      },
+      "smile": {
+        "file": "yadul/smile.webp",
+        "anchor": [
+          160,
+          260
+        ]
+      },
+      "calm": {
+        "file": "yadul/calm.webp",
+        "anchor": [
+          160,
+          260
+        ]
+      },
+      "serious": {
+        "file": "yadul/serious.webp",
+        "anchor": [
+          160,
+          260
+        ]
+      }
+    },
+    "rahma": {
+      "smile": {
+        "file": "rahma/smile.webp",
+        "anchor": [
+          160,
+          260
+        ]
+      },
+      "happy": {
+        "file": "rahma/happy.webp",
+        "anchor": [
+          160,
+          260
+        ]
+      },
+      "love": {
+        "file": "rahma/love.webp",
+        "anchor": [
+          160,
+          260
+        ]
+      },
+      "wink": {
+        "file": "rahma/wink.webp",
+        "anchor": [
+          160,
+          260
+        ]
+      },
+      "surprised": {
+        "file": "rahma/surprised.webp",
+        "anchor": [
+          160,
+          260
+        ]
+      },
+      "cry": {
+        "file": "rahma/cry.webp",
+        "anchor": [
+          160,
+          260
+        ]
+      },
+      "confused": {
+        "file": "rahma/confused.webp",
+        "anchor": [
+          160,
+          260
+        ]
+      },
+      "shy": {
+        "file": "rahma/shy.webp",
+        "anchor": [
+          160,
+          260
+        ]
+      },
+      "sad": {
+        "file": "rahma/sad.webp",
+        "anchor": [
+          160,
+          260
+        ]
+      },
+      "laugh": {
+        "file": "rahma/laugh.webp",
+        "anchor": [
+          160,
+          260
+        ]
+      }
+    }
+  }
+}
