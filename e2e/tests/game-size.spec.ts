@@ -8,6 +8,8 @@ const BUDGET = 1_500_000;
 test('unduhan awal game tetap ≤ 1,5 MB', async ({ page }) => {
     const pending: Promise<void>[] = [];
     const totals = { local: 0, external: 0, requests: 0 };
+    const urls: string[] = [];
+    page.on('request', (request) => urls.push(request.url()));
     page.on('requestfinished', (request) => {
         pending.push(
             request.sizes().then((sizes) => {
@@ -27,4 +29,6 @@ test('unduhan awal game tetap ≤ 1,5 MB', async ({ page }) => {
 
     console.log(`game-size: local=${totals.local} external=${totals.external} total=${totals.local + totals.external} requests=${totals.requests}`);
     expect(totals.local + totals.external).toBeLessThanOrEqual(BUDGET);
+    // The recorder (Pos Ucapan) is lazy-loaded only when that station opens.
+    expect(urls.filter((url) => url.includes('kenangan'))).toEqual([]);
 });

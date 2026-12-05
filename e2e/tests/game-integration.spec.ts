@@ -10,6 +10,7 @@ const feedback = (page: Page) => page.locator('#station-dialog .notice[role="sta
 const nameField = (page: Page) => page.locator('#station-dialog input[name="name"]');
 const shot = (page: Page, info: TestInfo, name: string) => page.screenshot({ path: `artifacts/${info.project.name}-${name}.png` });
 const unique = (label: string, info: TestInfo) => `Uji E2E ${label} ${info.project.name.replace('game-integration-', '')} ${Date.now() % 100000}`;
+const TURNSTILE_DUMMY_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
 
 /** Server-side facts for one profile, read straight from the dev database. */
 function profileFacts(name: string): { visited: number; run: number; history: number; rsvps: number } {
@@ -52,7 +53,8 @@ test('tamu baru menyelesaikan perjalanan tanpa hadiah/kenangan, lalu datanya mun
     for (const id of ['gallery', 'event', 'gift', 'wishes']) {
         await openStation(page, id);
         if (id === 'wishes') {
-            await expect(page.locator('#station-dialog')).toContainText('belum terkirim');
+            // Memories are optional: the guest can move on without sending anything.
+            await expect(page.locator('#station-dialog').getByRole('button', { name: 'Lewati, lanjut ke Pelaminan' })).toBeVisible();
         }
         await closeStation(page);
         if (id === 'event') {
@@ -125,7 +127,10 @@ test('tiga profil di satu browser: ganti profil, batas profil, dan draf tidak bo
 
     // No bypass by calling the API directly.
     const csrf = await guestApi(page);
-    const fourth = await page.request.post('/api/v1/profiles', { headers: { 'X-CSRF-Token': csrf }, data: { displayName: 'Uji E2E Keempat', avatar: 'male' } });
+    const fourth = await page.request.post('/api/v1/profiles', {
+        headers: { 'X-CSRF-Token': csrf, 'X-Turnstile-Token': TURNSTILE_DUMMY_TOKEN },
+        data: { displayName: 'Uji E2E Keempat', avatar: 'male' },
+    });
     expect(fourth.status()).toBe(409);
     expect((await fourth.json()).code).toBe('PROFILE_LIMIT_REACHED');
 
@@ -345,5 +350,82 @@ test('RSVP ditutup admin: tamu tetap bisa melanjutkan perjalanan', async ({ page
     } finally {
         tinker("App\\Models\\WeddingSetting::where('key', 'rsvp.enabled')->update(['value' => json_encode(true)]);");
     }
+    expect(errors).toEqual([]);
+});
+
+test('dua tab dengan profil berbeda: progres dan data tidak pernah tertukar', async ({ page, context }, info) => {
+    const errors = watchErrors(page, [/status of 409/, /Failed to load resource/]);
+    const ayah = unique('TabAyah', info);
+    const ibu = unique('TabIbu', info);
+    await newGuest(page, ayah, 'male');
+    await openStation(page, 'rsvp');
+    await submitRsvp(page, 'attending', 2);
+    await expect(feedback(page)).toContainText('terkirim');
+    await closeStation(page);
+    await expect.poll(() => profileFacts(ayah).visited, { timeout: 15_000 }).toBe(1);
+
+    // Second tab, same browser session: switches the session's active profile to a new one.
+    const tab2 = await context.newPage();
+    await tab2.goto('/');
+    await skipFilm(tab2);
+    await tab2.click('#new-profile-button');
+    await tab2.fill('#guest-name', ibu);
+    await tab2.click('#start-button');
+    await skipIntro(tab2);
+    await waitForPlay(tab2);
+
+    // Back in the first tab (still showing Ayah): the write is refused, nothing lands on Ibu.
+    await page.bringToFront();
+    await openStation(page, 'gallery');
+    await closeStation(page);
+    await expect(page.locator('#sync-status')).toContainText('Profil tamu diganti di tab lain', { timeout: 15_000 });
+    expect(profileFacts(ayah).visited).toBe(1);
+    expect(profileFacts(ibu).visited).toBe(0);
+    expect(errors).toEqual([]);
+});
+
+test('Turnstile (kunci uji resmi Cloudflare): token dummy terkirim, widget gagal ditolak, script gagal dimuat bisa dicoba lagi', async ({ page }, info) => {
+    const errors = watchErrors(page, [/challenges\.cloudflare\.com/, /Failed to load resource/, /status of 403/]);
+    let token: string | null = null;
+    page.on('request', (r) => {
+        if (r.url().endsWith('/api/v1/profiles') && r.method() === 'POST') token = r.headers()['x-turnstile-token'] ?? null;
+    });
+
+    // 1) Script unreachable: friendly message, nothing created, works after retry.
+    await page.route('https://challenges.cloudflare.com/turnstile/**', (route) => route.abort('internetdisconnected'));
+    await page.goto('/');
+    await skipFilm(page);
+    const name = unique('Turnstile', info);
+    await page.fill('#guest-name', name);
+    await page.click('#start-button');
+    await expect(page.locator('#welcome-error')).toContainText('Verifikasi keamanan belum dapat dimuat');
+    expect(token).toBeNull();
+    await page.unroute('https://challenges.cloudflare.com/turnstile/**');
+
+    // 2) Always-fail test sitekey (2x…AB): the widget refuses, no request with a token is made.
+    await page.route('**/api/v1/session', async (route) => {
+        // Replayed from the test runner: keep the browser's same-origin marker, or the CSRF check (rightly) refuses it.
+        const response = await route.fetch({ headers: { ...route.request().headers(), 'sec-fetch-site': 'same-origin' } });
+        const body = await response.json();
+        if (!body.data) throw new Error(`session ${response.status()}: ${JSON.stringify(body)}`);
+        body.data.turnstileSiteKey = '2x00000000000000000000AB';
+        await route.fulfill({ response, json: body });
+    });
+    await page.reload();
+    await skipFilm(page);
+    await page.fill('#guest-name', name);
+    await page.click('#start-button');
+    await expect(page.locator('#welcome-error')).toContainText('Verifikasi keamanan gagal', { timeout: 20_000 });
+    expect(token).toBeNull();
+    await page.unroute('**/api/v1/session');
+
+    // 3) Always-pass test sitekey (dev .env): the dummy token reaches the server, which verifies it with the test secret.
+    await page.reload();
+    await skipFilm(page);
+    await page.fill('#guest-name', name);
+    await page.click('#start-button');
+    await skipIntro(page);
+    expect(token).toBe(TURNSTILE_DUMMY_TOKEN);
+    expect(tinker(`echo App\\Models\\GuestProfile::where('display_name', '${name}')->count();`)).toBe('1');
     expect(errors).toEqual([]);
 });

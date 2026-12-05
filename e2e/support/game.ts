@@ -8,8 +8,10 @@ const repoRoot = resolve(import.meta.dirname, '../..');
 /** Collects page errors, failed requests and console errors (CSP violations are console errors). */
 export function watchErrors(page: Page, allow: RegExp[] = []): string[] {
     const errors: string[] = [];
+    // Cloudflare Turnstile (testing keys in dev) cancels its own internal blob: worker once the challenge is solved.
+    const thirdParty = [/^failed: blob:https:\/\/challenges\.cloudflare\.com\/[0-9a-f-]+ net::ERR_ABORTED$/];
     const keep = (message: string) => {
-        if (!allow.some((pattern) => pattern.test(message))) errors.push(message);
+        if (![...thirdParty, ...allow].some((pattern) => pattern.test(message))) errors.push(message);
     };
     page.on('pageerror', (e) => keep(e.message));
     page.on('requestfailed', (r) => keep(`failed: ${r.url()} ${r.failure()?.errorText ?? ''}`));
@@ -81,6 +83,8 @@ export function cleanupE2eGuests(): void {
         "$ids = App\\Models\\GuestProfile::where('display_name', 'like', 'Uji E2E%')->pluck('browser_session_id')->unique();" +
             "$ids = App\\Models\\BrowserSession::whereIn('id', $ids)->where('is_demo', false)->whereDoesntHave('profiles', fn ($q) => $q->where('display_name', 'not like', 'Uji E2E%'))->pluck('id');" +
             "$p = App\\Models\\GuestProfile::whereIn('browser_session_id', $ids)->pluck('id');" +
+            // Memory files first (rows cascade with the profiles).
+            "Storage::disk(config('wedding.memories.disk'))->delete(DB::table('memory_versions as v')->join('memories as m', 'm.id', '=', 'v.memory_id')->whereIn('m.guest_profile_id', $p)->whereNotNull('v.storage_key')->pluck('v.storage_key')->all());" +
             "DB::table('rsvp_history')->whereIn('rsvp_id', DB::table('rsvps')->whereIn('guest_profile_id', $p)->select('id'))->delete();" +
             "DB::table('rsvps')->whereIn('guest_profile_id', $p)->delete();" +
             "DB::table('browser_sessions')->whereIn('id', $ids)->update(['active_profile_id' => null]);" +

@@ -52,6 +52,9 @@ test('dashboard pages at every size, light and dark', async ({ page }) => {
         ['audit-log', '/admin/audit-log'],
         ['laporan', '/admin/reports'],
         ['keamanan', '/admin/settings/security'],
+        ['ucapan', '/admin/memories/text'],
+        ['voice-note', '/admin/memories/audio'],
+        ['video', '/admin/memories/video'],
     ];
 
     for (const theme of ['light', 'dark'] as const) {
