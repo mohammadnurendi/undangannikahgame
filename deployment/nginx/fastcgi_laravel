@@ -1,5 +1,8 @@
 # Every request in these locations goes to Laravel's front controller in the app container.
-fastcgi_pass app:9000;
+# Resolved per request via Docker DNS (resolver in default.conf): a recreated app container gets a new IP,
+# and a name fixed at startup would answer 502 until web restarts.
+set $jb_php app:9000;
+fastcgi_pass $jb_php;
 include fastcgi_params;
 fastcgi_param SCRIPT_FILENAME /app/public/index.php;
 fastcgi_param DOCUMENT_ROOT /app/public;

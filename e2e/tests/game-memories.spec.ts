@@ -1,6 +1,7 @@
 import type { Page, TestInfo } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { closeStation, newGuest, openStation, skipFilm, tinker, waitForPlay, watchErrors } from '../support/game';
+import { devLogin } from '../support/admin';
 
 // Pos Ucapan against the real API with Chromium's fake camera/microphone (beep + test pattern).
 // These are real MediaRecorder recordings validated by the real server, but NOT real phones or real voices.
@@ -51,7 +52,7 @@ async function record(page: Page, kind: 'audio' | 'video', stopAfterMs?: number)
 }
 
 async function send(page: Page, kind: 'audio' | 'video'): Promise<void> {
-    await dialog(page).locator('.memory-consent input').check();
+    await dialog(page).locator('input[name="consent"]').check();
     await dialog(page).getByRole('button', { name: kind === 'audio' ? /Kirim (voice note|revisi|lagi)/ : /Kirim (video|revisi|lagi)/ }).click();
 }
 
@@ -69,20 +70,73 @@ test('ucapan tulisan: draf, pratinjau, kirim, revisi, lalu kesempatan habis', as
 
     await dialog(page).getByRole('button', { name: 'Kirim ucapan' }).click();
     await expect(dialog(page)).toContainText('Centang persetujuan penyimpanan terlebih dahulu.');
-    await dialog(page).locator('.memory-consent input').check();
+    await dialog(page).locator('input[name="consent"]').check();
     await dialog(page).getByRole('button', { name: 'Kirim ucapan' }).click();
     await expect(dialog(page)).toContainText('Ucapanmu sudah diterima mempelai.');
     await expect(dialog(page).locator('.memory-card[data-kind="text"]')).toContainText('Sisa 1 kali revisi.');
 
     await dialog(page).getByRole('button', { name: 'Ubah ucapan' }).click();
     await page.fill('#memory-text', 'Revisi: barakallahu lakuma.');
-    await dialog(page).locator('.memory-consent input').check();
+    await dialog(page).locator('input[name="consent"]').check();
     await dialog(page).getByRole('button', { name: 'Kirim revisi' }).click();
     await expect(dialog(page).locator('.memory-card[data-kind="text"]')).toContainText('Kesempatan kirim sudah habis');
     await expect(dialog(page).locator('.memory-card[data-kind="text"] button')).toHaveCount(0);
     await shot(page, info, '32-kuota-habis');
 
     expect(facts(name)).toEqual([expect.objectContaining({ kind: 'text', used: 2, versions: 2 })]);
+    expect(errors).toEqual([]);
+});
+
+test('Doa-doa Baik: hanya ucapan yang diizinkan tampil, rekaman tetap pribadi, admin bisa menyembunyikan', async ({ page, browser }, info) => {
+    test.skip(info.project.name !== 'game-memories-desktop', 'Alur lintas tamu & dashboard cukup diuji di satu ukuran.');
+    test.setTimeout(150_000);
+    const errors = watchErrors(page);
+    const name = unique('Publik', info);
+    const words = `Doa terbuka dari ${name}`;
+    await atWishes(page, name);
+    await expect(dialog(page).locator('.wish-section')).toContainText('Doa-doa Baik');
+
+    await dialog(page).locator('.memory-card[data-kind="text"] button').click();
+    await page.fill('#memory-text', words);
+    await dialog(page).locator('input[name="consent"]').check();
+    await expect(dialog(page).locator('input[name="public"]')).not.toBeChecked(); // private unless the guest opts in
+    await dialog(page).locator('input[name="public"]').check();
+    await dialog(page).getByRole('button', { name: 'Kirim ucapan' }).click();
+    await expect(dialog(page)).toContainText('Ucapanmu sudah diterima mempelai.');
+    await expect(dialog(page).locator('.wish-card', { hasText: words })).toBeVisible({ timeout: 15_000 });
+
+    // A voice note from the same guest never becomes public.
+    await dialog(page).locator('.memory-card[data-kind="audio"] button').click();
+    await dialog(page).getByRole('button', { name: 'Mulai merekam' }).click();
+    await expect(dialog(page).locator('.memory-rec')).toBeVisible();
+    await page.waitForTimeout(1500);
+    await dialog(page).getByRole('button', { name: 'Berhenti' }).click();
+    await send(page, 'audio');
+    await expect(dialog(page)).toContainText('Voice note kamu sudah diterima mempelai.', { timeout: 30_000 });
+    const list = (await (await page.request.get('/api/v1/wishes')).json()) as { data: Record<string, unknown>[] };
+    expect(list.data.find((w) => w.text === words)).toBeTruthy();
+    for (const wish of list.data) expect(Object.keys(wish)).toEqual(['name', 'avatar', 'text', 'at']);
+
+    // Another guest (own browser session) cannot reach this recording.
+    const other = await browser.newContext({ baseURL: info.project.use.baseURL });
+    const guestB = await other.newPage();
+    await newGuest(guestB, unique('Lain', info));
+    expect((await guestB.request.get('/api/v1/me/memories/audio/media')).status()).toBe(404);
+    expect((await guestB.request.get('/admin/memories/audio', { maxRedirects: 0 })).status()).toBe(302);
+    await other.close();
+
+    // Moderation: the couple hides it from the public list, then shows it again.
+    const adminContext = await browser.newContext({ baseURL: info.project.use.baseURL });
+    const admin = await adminContext.newPage();
+    await devLogin(admin);
+    await admin.goto('/admin/memories/text?q=' + encodeURIComponent(name));
+    await admin.getByRole('button', { name: /^Sembunyikan dari Doa-doa Baik/ }).click();
+    await expect(admin.getByRole('button', { name: /^Tampilkan lagi di Doa-doa Baik/ })).toBeVisible();
+    const hidden = (await (await page.request.get('/api/v1/wishes')).json()) as { data: { text: string }[] };
+    expect(hidden.data.find((w) => w.text === words)).toBeUndefined();
+    await admin.getByRole('button', { name: /^Tampilkan lagi di Doa-doa Baik/ }).click();
+    await expect(admin.getByRole('button', { name: /^Sembunyikan dari Doa-doa Baik/ })).toBeVisible();
+    await adminContext.close();
     expect(errors).toEqual([]);
 });
 
@@ -93,7 +147,7 @@ test('respons revisi ucapan hilang: refresh lalu konfirmasi dengan kunci yang sa
     const text = dialog(page).locator('.memory-card[data-kind="text"]');
     await text.getByRole('button', { name: 'Tulis ucapan' }).click();
     await page.fill('#memory-text', 'Ucapan pertama untuk kedua mempelai.');
-    await dialog(page).locator('.memory-consent input').check();
+    await dialog(page).locator('input[name="consent"]').check();
     await dialog(page).getByRole('button', { name: 'Kirim ucapan' }).click();
     await expect(dialog(page)).toContainText('Ucapanmu sudah diterima mempelai.');
 
@@ -108,7 +162,7 @@ test('respons revisi ucapan hilang: refresh lalu konfirmasi dengan kunci yang sa
     await text.getByRole('button', { name: 'Ubah ucapan' }).click();
     const revision = 'Revisi terakhir. Semoga selalu bahagia.';
     await page.fill('#memory-text', revision);
-    await dialog(page).locator('.memory-consent input').check();
+    await dialog(page).locator('input[name="consent"]').check();
     await dialog(page).getByRole('button', { name: 'Kirim revisi' }).click();
     await expect(dialog(page)).toContainText('Pengiriman belum terkonfirmasi.', { timeout: 15_000 });
     expect([200, 201]).toContain(storedStatus);
@@ -124,7 +178,7 @@ test('respons revisi ucapan hilang: refresh lalu konfirmasi dengan kunci yang sa
     await expect(text).toContainText('Kesempatan kirim sudah habis');
     await text.getByRole('button', { name: 'Lanjutkan draf' }).click();
     await expect(page.locator('#memory-text')).toHaveValue(revision);
-    await dialog(page).locator('.memory-consent input').check();
+    await dialog(page).locator('input[name="consent"]').check();
     const [retried] = await Promise.all([
         page.waitForRequest((request) => request.method() === 'PUT' && request.url().endsWith('/api/v1/me/memories/text')),
         dialog(page).getByRole('button', { name: 'Kirim lagi' }).click(),
@@ -295,14 +349,22 @@ test('respons hilang setelah server menerima unggahan: dicoba ulang dengan kunci
 
 test('izin mikrofon ditolak dan browser tanpa perekam: penjelasan ramah, ucapan tulisan tetap bisa', async ({ page }, info) => {
     const errors = watchErrors(page);
+    // The first request is denied; after the guest allows it in the browser, "Coba lagi" records.
     await page.addInitScript(() => {
-        navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('denied', 'NotAllowedError'));
+        const native = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+        let asked = false;
+        navigator.mediaDevices.getUserMedia = (c) => (asked ? native(c) : ((asked = true), Promise.reject(new DOMException('denied', 'NotAllowedError'))));
     });
     await atWishes(page, unique('Ditolak', info));
     await dialog(page).locator('.memory-card[data-kind="audio"] button').click();
     await dialog(page).getByRole('button', { name: 'Mulai merekam' }).click();
-    await expect(dialog(page)).toContainText('Izin mikrofon ditolak.');
+    await expect(dialog(page)).toContainText('Izin mikrofon belum diberikan.');
+    await expect(dialog(page)).toContainText('tulis ucapan saja');
     await shot(page, info, '39-izin-ditolak');
+    await dialog(page).getByRole('button', { name: 'Coba lagi' }).click();
+    await expect(dialog(page).locator('.memory-rec')).toBeVisible();
+    await dialog(page).getByRole('button', { name: 'Berhenti' }).click();
+    await expect(dialog(page).getByRole('heading', { name: 'Pratinjau voice note' })).toBeVisible({ timeout: 15_000 });
     await dialog(page).getByRole('button', { name: 'Kembali' }).click();
     await expect(dialog(page).locator('.memory-card[data-kind="text"] button')).toBeEnabled();
 

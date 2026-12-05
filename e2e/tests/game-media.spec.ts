@@ -206,6 +206,20 @@ test('konten terpublikasi: dua lagu asli, 16 foto, video MP4 asli, jeda saat vid
 
 // Review HP: holding the arrow pads never leaves the character walking, and only the game controls block
 // selection / the long-press menu (the rest of the page, e.g. account numbers, stays selectable).
+test('resolusi adaptif: kanvas memakai lebih sedikit piksel saat frame lambat (min. 1×), game tetap berjalan', async ({ browser }, info) => {
+    const context = await browser.newContext({ baseURL: info.project.use.baseURL, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const page = await context.newPage();
+    await newGuest(page, `Uji E2E Resolusi ${Date.now() % 100000}`);
+    const ratio = () => page.locator('#scene').evaluate((c: HTMLCanvasElement) => c.width / c.clientWidth);
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 20 }); // a weak phone
+    await expect.poll(ratio, { timeout: 30_000 }).toBeLessThan(1.9);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    expect(await ratio()).toBeGreaterThanOrEqual(0.99);
+    await expect(page.locator('#game-root')).toHaveClass(/is-playing/);
+    await context.close();
+});
+
 test('kontrol arah: berhenti saat jari dilepas di mana pun; tanpa seleksi & menu tekan-lama khusus kontrol', async ({ page }) => {
     await newGuest(page, `Uji E2E Kontrol ${Date.now() % 100000}`);
     const fire = (selector: string, type: string, id: number) =>
