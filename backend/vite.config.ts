@@ -24,6 +24,9 @@ export default defineConfig({
             formVariants: true,
         }),
     ]),
+    // New asset URLs (/build/a/…): Cloudflare still held 1-year cached 401s for /build/assets/… from the
+    // removed staging Basic Auth. Content-hashed names keep long caching safe.
+    build: { assetsDir: 'a' },
     server: {
         watch: {
             ignored: [
