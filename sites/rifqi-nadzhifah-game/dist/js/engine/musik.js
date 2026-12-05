@@ -380,8 +380,8 @@
     if (S.started) { resume(); return true; }
     if (!AC) return false;
     try {
-      // iOS: tetap berbunyi walau sakelar senyap aktif
-      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+      // iOS: tetap berbunyi walau sakelar senyap aktif (kecuali sedang merekam: lihat capture()).
+      if (navigator.audioSession && !S.capture) navigator.audioSession.type = 'playback';
     } catch (error) { /* abaikan */ }
     try { S.ctx = new AC({ latencyHint: 'playback' }); } catch (error) { try { S.ctx = new AC(); } catch (e) { return false; } }
     const ctx = S.ctx;
@@ -498,6 +498,22 @@
     else resume();
     syncButtons();
   }
+  // iOS WebKit menolak getUserMedia selama kategori AudioSession 'playback' ("AudioSession category is not
+  // compatible with audio capture"). Selama kamera/mikrofon dipakai: musik ditahan, kategori 'play-and-record';
+  // sesudahnya (track sudah dihentikan) kategori & keadaan musik sebelumnya dipulihkan.
+  function capture(on) {
+    const session = navigator.audioSession;
+    if (on) {
+      if (!S.capture) { S.capture = { type: session ? session.type : null, held: S.held }; hold(true); }
+      try { if (session && session.type !== 'play-and-record') session.type = 'play-and-record'; } catch (error) { /* tidak didukung */ }
+      return;
+    }
+    if (!S.capture) return;
+    const prev = S.capture;
+    S.capture = null;
+    try { if (session && prev.type && session.type !== prev.type) session.type = prev.type; } catch (error) { /* tidak didukung */ }
+    hold(prev.held);
+  }
   function toggle() {
     // Ketukan yang baru saja membuka izin suara tidak ikut mematikan musik.
     if (locked() || performance.now() - (S.unlockAt || 0) < 600) { unlock(); return; }
@@ -554,12 +570,12 @@
   // Baca-saja (diagnostik & test): track berkas yang aktif dan apakah sedang berbunyi.
   function state() {
     const f = S.file;
-    return { track: !f ? null : S.fileSrc === CONFIG.gameSrc ? 'game' : 'intro', src: S.fileSrc || null, playing: Boolean(f && !f.paused), muted: S.muted, held: Boolean(S.held), synth: Boolean(S.timer), failed: Boolean(S.fileFailed), lastSfx: S.lastSfx || 0,
+    return { track: !f ? null : S.fileSrc === CONFIG.gameSrc ? 'game' : 'intro', src: S.fileSrc || null, playing: Boolean(f && !f.paused), muted: S.muted, held: Boolean(S.held), capture: Boolean(S.capture), synth: Boolean(S.timer), failed: Boolean(S.fileFailed), lastSfx: S.lastSfx || 0,
       gain: S.fileGain ? S.fileGain.gain.value : f ? f.volume : null, bus: S.bus.mood ? S.bus.mood.gain.value : null };
   }
 
   window.WeddingMusic = {
-    start, setMood, duck, toggle, hold, sfx, renderPreview, bindButtons, state,
+    start, setMood, duck, toggle, hold, capture, sfx, renderPreview, bindButtons, state,
     isMuted: () => S.muted,
     isStarted: () => S.started,
     isLocked: locked

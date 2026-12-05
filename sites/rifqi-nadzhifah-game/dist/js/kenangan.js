@@ -80,9 +80,14 @@
     if (window.WeddingGame && typeof window.WeddingGame.pause === 'function') window.WeddingGame.pause(on);
   }
 
+  // Kategori AudioSession iOS untuk merekam (lihat WeddingMusic.capture); dipulihkan hanya setelah semua track berhenti.
+  function captureAudio(on) {
+    if (window.WeddingMusic && typeof window.WeddingMusic.capture === 'function') window.WeddingMusic.capture(on);
+  }
+
   // Hentikan kamera/mikrofon, timer dan URL sementara. Dipanggil saat batal, selesai, pindah tampilan atau dialog ditutup.
   function release() {
-    if (!active) return;
+    if (!active) { captureAudio(false); return; }
     // Dibatalkan di tengah rekaman: lepas handler dulu agar rekaman yang dibatalkan tidak menjadi draf.
     try {
       if (active.recorder) {
@@ -96,6 +101,7 @@
     active.timers.forEach(id => { window.clearTimeout(id); window.cancelAnimationFrame(id); window.clearInterval(id); });
     active.urls.forEach(url => URL.revokeObjectURL(url));
     active = null;
+    captureAudio(false);
     setLeaveGuard(false);
   }
 
@@ -415,7 +421,9 @@
     let types = '-';
     try { types = (pickType('audio') || 'tidak ada') + ' / ' + (pickType('video') || 'tidak ada'); } catch (error) { /* abaikan */ }
     const ua = (navigator.userAgent || '').replace(/^Mozilla\/5\.0 \(/, '(').slice(0, 110);
+    const as = navigator.audioSession;
     return ' [Detail teknis: ' + (detail || '-') + ' · https=' + window.isSecureContext + ' · MediaRecorder=' + Boolean(window.MediaRecorder) +
+      ' · audioSession=' + (as ? as.type + '/' + (as.state || '-') : 'n/a') +
       ' · format=' + types + ' · ' + ua + ']';
   }
   function errName(error) { return error ? (error.name || 'Error') + (error.message ? ': ' + String(error.message).slice(0, 140) : '') : '-'; }
@@ -518,6 +526,7 @@
       video: { facingMode: facing || 'user', width: { ideal: VIDEO_STEPS[step].width }, height: { ideal: VIDEO_STEPS[step].height }, frameRate: { ideal: 24 } }
     };
     let stream;
+    captureAudio(true);
     try {
       try {
         stream = await navigator.mediaDevices.getUserMedia(constraints);
@@ -527,10 +536,12 @@
         stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: { facingMode: facing || 'user' } });
       }
     } catch (error) {
+      const detail = diag(errName(error)); // kategori saat gagal, sebelum dipulihkan
+      captureAudio(false);
       if (!isCurrent(session, stage)) return;
       feedback.hidden = false;
       feedback.className = 'notice notice--warning';
-      feedback.textContent = permissionText(error, kind) + diag(errName(error));
+      feedback.textContent = permissionText(error, kind) + detail;
       start.disabled = false;
       start.textContent = 'Coba lagi';
       return;
@@ -538,6 +549,7 @@
     // Dialog atau tampilan bisa ditutup sementara browser masih menunggu izin.
     if (!isCurrent(session, stage) || document.hidden) {
       stream.getTracks().forEach(track => track.stop());
+      captureAudio(false);
       start.disabled = false;
       start.textContent = 'Coba lagi';
       return;

@@ -140,6 +140,82 @@ test('Doa-doa Baik: hanya ucapan yang diizinkan tampil, rekaman tetap pribadi, a
     expect(errors).toEqual([]);
 });
 
+// iOS WebKit: getUserMedia fails with InvalidStateError while navigator.audioSession.type is a playback-only
+// category. Chromium has no AudioSession API, so a faithful stand-in records every category change.
+test('AudioSession iOS: play-and-record saat merekam, dipulihkan sesudahnya; izin ditolak, ulang & video', async ({ page }, info) => {
+    test.skip(info.project.name !== 'game-memories-390', 'Perilaku iPhone: cukup ukuran HP.');
+    test.setTimeout(150_000);
+    const errors = watchErrors(page);
+    await page.addInitScript(() => {
+        const log: string[] = [];
+        let type = 'auto';
+        let denyNext = false;
+        const session = { get type() { return type; }, set type(v: string) { type = v; log.push(v); }, state: 'inactive' };
+        Object.defineProperty(navigator, 'audioSession', { value: session, configurable: true });
+        const native = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+        navigator.mediaDevices.getUserMedia = (c) => {
+            log.push('gUM@' + type);
+            if (denyNext) { denyNext = false; return Promise.reject(new DOMException('denied', 'NotAllowedError')); }
+            if (type === 'playback' || type === 'ambient' || type === 'transient' || type === 'transient-solo')
+                return Promise.reject(new DOMException('AudioSession category is not compatible with audio capture.', 'InvalidStateError'));
+            return native(c);
+        };
+        Object.assign(window, { __as: { log, deny: () => { denyNext = true; } } });
+    });
+    const as = () => page.evaluate(() => ({ type: navigator.audioSession!.type, log: (window as unknown as { __as: { log: string[] } }).__as.log.slice() }));
+    const music = () => page.evaluate(() => (window as unknown as { WeddingMusic: { state(): { held: boolean; capture: boolean } } }).WeddingMusic.state());
+
+    await atWishes(page, unique('AudioSession', info));
+    expect((await as()).type).toBe('playback'); // set by the music engine on the first tap
+
+    // 1. Voice note: capture category before getUserMedia; sound effects/music start cannot switch it back.
+    await dialog(page).locator('.memory-card[data-kind="audio"] button').click();
+    await dialog(page).getByRole('button', { name: 'Mulai merekam' }).click();
+    await expect(dialog(page).locator('.memory-rec')).toBeVisible();
+    await page.evaluate(() => { const m = (window as unknown as { WeddingMusic: { start(): void; sfx(k: string): void } }).WeddingMusic; m.start(); m.sfx('click'); });
+    expect((await as()).type).toBe('play-and-record');
+    expect(await music()).toMatchObject({ held: true, capture: true });
+    await dialog(page).getByRole('button', { name: 'Berhenti' }).click();
+    await expect(dialog(page).getByRole('heading', { name: 'Pratinjau voice note' })).toBeVisible({ timeout: 15_000 });
+    expect((await as()).type).toBe('playback'); // restored once the tracks stopped
+    expect((await as()).log).toContain('gUM@play-and-record');
+    expect((await as()).log).not.toContain('gUM@playback');
+
+    // 2. Permission denied: category restored, the message carries the AudioSession diagnostics, retry works.
+    await dialog(page).getByRole('button', { name: 'Rekam ulang' }).click();
+    await page.evaluate(() => (window as unknown as { __as: { deny(): void } }).__as.deny());
+    await dialog(page).getByRole('button', { name: 'Mulai merekam' }).click();
+    await expect(dialog(page)).toContainText('Izin mikrofon belum diberikan.');
+    await expect(dialog(page)).toContainText('audioSession=play-and-record');
+    expect((await as()).type).toBe('playback');
+    await dialog(page).getByRole('button', { name: 'Coba lagi' }).click();
+    await expect(dialog(page).locator('.memory-rec')).toBeVisible();
+    expect((await as()).type).toBe('play-and-record');
+
+    // 3. Backgrounding during capture stops the recording and restores the category.
+    await page.evaluate(() => {
+        Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect(dialog(page).getByRole('heading', { name: 'Pratinjau voice note' })).toBeVisible({ timeout: 15_000 });
+    expect((await as()).type).toBe('playback');
+    await page.evaluate(() => {
+        Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+    // 4. Video, then cancel: same category handling; closing the station resumes the game & music state.
+    await dialog(page).getByRole('button', { name: 'Kembali' }).click();
+    await dialog(page).locator('.memory-card[data-kind="video"] button').click();
+    await dialog(page).getByRole('button', { name: 'Nyalakan kamera' }).click();
+    await expect(dialog(page).locator('video')).toBeVisible();
+    expect((await as()).type).toBe('play-and-record');
+    await closeStation(page);
+    expect((await as()).type).toBe('playback');
+    expect(await music()).toMatchObject({ held: false, capture: false });
+    expect(errors).toEqual([]);
+});
+
 test('respons revisi ucapan hilang: refresh lalu konfirmasi dengan kunci yang sama walau kuota habis', async ({ page }, info) => {
     const errors = watchErrors(page, [/memories\/text.*ERR_CONNECTION_RESET/, /Failed to load resource: net::ERR_CONNECTION_RESET/]);
     const name = unique('Revisi Ulang', info);
