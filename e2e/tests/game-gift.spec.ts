@@ -190,3 +190,20 @@ test('transfer bank anonim: konfirmasi + bukti, review admin, anonim tidak bocor
     await openStation(page, 'gift');
     await expect(dialog(page).locator('.amplop-history')).toContainText('Diterima — terima kasih!');
 });
+
+// Review HP: real touch taps (not a mouse click) on the box and on the label toggle "Kirim sebagai anonim".
+test('checkbox anonim bisa dicentang & dibatalkan dengan ketukan pada kotak maupun label', async ({ page }, info) => {
+    test.skip(!info.project.use.hasTouch, 'touch only');
+    await atGift(page, unique('Ketuk', info));
+    const box = page.locator('#amplop-anon');
+    const label = page.locator('label.amplop-check');
+    await box.scrollIntoViewIfNeeded();
+    await box.tap();
+    await expect(box).toBeChecked();
+    await box.tap();
+    await expect(box).not.toBeChecked();
+    await label.locator('strong').tap();
+    await expect(box).toBeChecked();
+    await label.locator('small').tap();
+    await expect(box).not.toBeChecked();
+});

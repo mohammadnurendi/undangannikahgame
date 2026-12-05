@@ -23,9 +23,9 @@
 .amplop-chip input:checked + span { border-color: var(--wood-dark); background: linear-gradient(180deg, #ffe08a, var(--gold)); box-shadow: 0 3px 0 var(--wood-dark); }
 .amplop-chip input:focus-visible + span { outline: 3px solid var(--gold-dark); outline-offset: 2px; }
 .amplop-chip:active span { transform: translateY(2px); box-shadow: 0 1px 0 #c9a774; }
-.amplop-check { display: flex; align-items: flex-start; gap: 10px; margin: 4px 0 16px; }
+.amplop-check { display: flex; align-items: flex-start; gap: 10px; margin: 4px 0 16px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .amplop-check input { flex-shrink: 0; width: 22px; height: 22px; margin-top: 2px; accent-color: var(--wood); }
-.amplop-check label { display: flex; flex-direction: column; gap: 2px; font-size: 15px; color: var(--ink); cursor: pointer; }
+.amplop-check-text { display: flex; flex-direction: column; gap: 2px; font-size: 15px; color: var(--ink); }
 .amplop-check small { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
 .amplop-methods .button { flex: 1 1 180px; }
 .amplop-history { margin-top: 18px; padding-top: 14px; border-top: 2px dashed #d9c08f; }

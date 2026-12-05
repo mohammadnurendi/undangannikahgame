@@ -203,3 +203,33 @@ test('konten terpublikasi: dua lagu asli, 16 foto, video MP4 asli, jeda saat vid
     await expect.poll(() => music(page)).toMatchObject({ held: false, track: 'game', playing: true });
     await expect.poll(() => playingBgm(page)).toBe(1);
 });
+
+// Review HP: holding the arrow pads never leaves the character walking, and only the game controls block
+// selection / the long-press menu (the rest of the page, e.g. account numbers, stays selectable).
+test('kontrol arah: berhenti saat jari dilepas di mana pun; tanpa seleksi & menu tekan-lama khusus kontrol', async ({ page }) => {
+    await newGuest(page, `Uji E2E Kontrol ${Date.now() % 100000}`);
+    const fire = (selector: string, type: string, id: number) =>
+        page.evaluate(([s, t, i]) => {
+            const target = s === 'window' ? window : document.querySelector(s as string)!;
+            target.dispatchEvent(new PointerEvent(t as string, { pointerId: i as number, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true }));
+        }, [selector, type, id] as const);
+    const right = page.locator('#move-right');
+
+    await fire('#move-right', 'pointerdown', 41);
+    await expect(right).toHaveClass(/is-held/);
+    await fire('window', 'pointerup', 41); // finger lifted outside the button
+    await expect(right).not.toHaveClass(/is-held/);
+    await fire('#move-right', 'pointerdown', 42);
+    await fire('window', 'pointercancel', 42); // long-press menu / system gesture interrupted the touch
+    await expect(right).not.toHaveClass(/is-held/);
+
+    const prevented = (selector: string) => page.evaluate((s) => {
+        const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+        document.querySelector(s)!.dispatchEvent(event);
+        return event.defaultPrevented;
+    }, selector);
+    expect(await prevented('#move-right')).toBe(true);
+    expect(await prevented('#guest-name') ?? false).toBe(false);
+    expect(await right.evaluate((el) => getComputedStyle(el).userSelect)).toBe('none');
+    expect(await page.evaluate(() => getComputedStyle(document.body).userSelect)).not.toBe('none');
+});

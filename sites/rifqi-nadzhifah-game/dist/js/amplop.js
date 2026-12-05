@@ -169,9 +169,10 @@
           h('small', { id: 'amplop-amount-hint', text: 'Rupiah tanpa desimal.' }), error
         ])
       ]),
-      h('div', { className: 'amplop-check' }, [
+      // Satu label yang membungkus kotak + teks: ketukan di mana pun pada baris ini mencentang/membatalkan.
+      h('label', { className: 'amplop-check' }, [
         anon,
-        h('label', { for: 'amplop-anon' }, [
+        h('span', { className: 'amplop-check-text' }, [
           h('strong', { text: 'Kirim sebagai anonim' }),
           h('small', { text: 'Namamu tidak ditampilkan ke pengantin di daftar hadiah. Data pembayaran tetap tercatat untuk pencocokan, jadi anonim bukan jaminan mutlak.' })
         ])

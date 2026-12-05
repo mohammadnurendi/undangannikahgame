@@ -621,3 +621,13 @@
 @media (prefers-reduced-motion: reduce) {
   .sign-board, .interact-button, .journey-marker, .sign-arrow, .next-hint { animation: none !important; }
 }
+
+/* Kontrol game di HP: menahan tombol tidak memunculkan seleksi teks, callout salin, atau seret.
+   Hanya untuk kontrol game; teks lain (mis. nomor rekening) tetap bisa disalin. */
+.game-controls, .game-controls * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+}
+.game-controls .pad-button { touch-action: none; }

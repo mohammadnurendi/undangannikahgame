@@ -43,6 +43,7 @@
      Keadaan
      ========================================================= */
   const S = {
+    quality: 1,
     mounted: false, mode: 'idle', w: 1, h: 1, dpr: 1, s: 1, k: 1, offY: 0, viewW: 1280,
     cam: 0, t: 0, last: null, tod: 0, night: 0, wind: 0,
     name: 'Tamu', avatar: 'male',
@@ -1507,14 +1508,20 @@
       button.classList.add('is-held');
       try { button.setPointerCapture(e.pointerId); } catch (_) { /* abaikan */ }
     });
-    const stop = e => {
-      heldPointers.delete(e.pointerId);
-      if (!Array.from(heldPointers.values()).includes(direction)) button.classList.remove('is-held');
-    };
+    const stop = e => releasePointer(e.pointerId);
     button.addEventListener('pointerup', stop);
     button.addEventListener('pointercancel', stop);
     button.addEventListener('lostpointercapture', stop);
   }
+  // Jari dilepas di mana pun (di luar tombol, setelah menu tekan-lama, capture gagal): karakter tetap berhenti.
+  function releasePointer(id) {
+    if (!heldPointers.delete(id)) return;
+    const held = Array.from(heldPointers.values());
+    if (D.left && !held.includes(-1)) D.left.classList.remove('is-held');
+    if (D.right && !held.includes(1)) D.right.classList.remove('is-held');
+  }
+  ['pointerup', 'pointercancel'].forEach(type => window.addEventListener(type, e => releasePointer(e.pointerId)));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearMovement(); });
 
   /* ---------- Layar penuh ---------- */
   function fullscreenSupported() { return !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen); }
@@ -1572,7 +1579,7 @@
   }
   function resize() {
     const w = Math.max(1, D.viewport.clientWidth), h = Math.max(1, D.viewport.clientHeight);
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2) * S.quality);
     if (w * h * dpr * dpr > 4.6e6) dpr = Math.sqrt(4.6e6 / (w * h));
     S.w = w; S.h = h; S.dpr = dpr;
     const portrait = h > w * 1.05;
@@ -1586,11 +1593,24 @@
     S.cam = clamp(S.cam, 0, Math.max(0, W - S.viewW));
     if (S.last !== null) render();
   }
+  // Resolusi adaptif (HP lemah): bila rata-rata frame > 22 ms selama 2 dtk, kanvas digambar dengan lebih sedikit
+  // piksel (DPR turun bertahap, min. 1×); naik lagi bila lancar. Gambar & animasi sama, hanya ketajaman sementara.
+  const Q = { sum: 0, n: 0, good: 0 };
+  function adaptQuality(dt) {
+    if (!dt) return;
+    Q.sum += dt; Q.n += 1;
+    if (Q.sum < 2) return;
+    const avg = (Q.sum / Q.n) * 1000, max = Math.min(window.devicePixelRatio || 1, 2);
+    Q.sum = 0; Q.n = 0;
+    if (avg > 22 && max * S.quality > 1.01) { S.quality = Math.max(1 / max, S.quality - 0.15); Q.good = 0; resize(); }
+    else if (avg < 15 && S.quality < 1 && ++Q.good >= 4) { S.quality = Math.min(1, S.quality + 0.1); Q.good = 0; resize(); }
+  }
   function loop(now) {
     window.requestAnimationFrame(loop);
     if (document.hidden || S.paused) { S.last = null; return; }
     const dt = S.last === null ? 0 : Math.min((now - S.last) / 1000, 0.05);
     S.last = now;
+    adaptQuality(dt);
     S.t += dt;
     update(dt);
     render();
@@ -1624,6 +1644,9 @@
     window.addEventListener('pointercancel', onPointerUp);
     bindMoveButton(D.left, -1);
     bindMoveButton(D.right, 1);
+    // Tahan tombol di HP: tanpa menu tekan-lama, seleksi teks, atau seret (hanya di area kontrol game).
+    const controls = document.querySelector('.game-controls');
+    if (controls) ['contextmenu', 'selectstart', 'dragstart'].forEach(type => controls.addEventListener(type, e => e.preventDefault()));
     if (D.jump) D.jump.addEventListener('click', () => { if (!dialogOpen()) jump(); });
     if (D.interact) D.interact.addEventListener('click', () => { const near = nearestStation(); if (near) openStation(near.id); });
     if (D.fullscreen) {
