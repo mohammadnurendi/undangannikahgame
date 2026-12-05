@@ -1,15 +1,13 @@
-import { execFileSync } from 'node:child_process';
-import { resolve } from 'node:path';
+import { inApp } from './container';
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { freshTotp } from '../tests/totp';
 
-// Local development only: drives the real Artisan commands inside the Docker app container.
-const repoRoot = resolve(import.meta.dirname, '../..');
+// Drives the real Artisan commands in the app container (local Docker dev, or the isolated QA stack; see container.ts).
 
 export function artisan(...args: string[]): string {
     // Output may contain a one-time password: callers parse it and never print it.
-    return execFileSync('docker', ['compose', 'exec', '-T', 'app', 'php', 'artisan', ...args], { cwd: repoRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    return inApp(['php', 'artisan', ...args]).toString('utf8');
 }
 
 /** Creates the account, or resets an existing one, and returns its one-time password (never logged). */

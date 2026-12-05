@@ -40,7 +40,8 @@ test('film → judul → profil server → sambutan → game → pos berurutan �
     await sound.click();
 
     // Sequential guard: choosing a locked station redirects to the first unfinished one.
-    await page.locator('#journey-menu [data-station="event"]').click({ force: true });
+    // DOM click: the route bar is hidden on phone portrait by design (progress lives in the HUD).
+    await page.locator('#journey-menu [data-station="event"]').evaluate((el: HTMLElement) => el.click());
     await expect(page.locator('#toast')).toContainText('Selesaikan Pos 01 · Buku Tamu dulu, ya.');
     await expect(page.locator('#station-dialog')).toHaveAttribute('open', '', { timeout: 15_000 });
     await expect(page.locator('#dialog-title')).toHaveText('Konfirmasi kehadiran');

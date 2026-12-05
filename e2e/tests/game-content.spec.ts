@@ -1,5 +1,4 @@
-import { execFileSync } from 'node:child_process';
-import { resolve } from 'node:path';
+import { inApp } from '../support/container';
 import type { Browser, Page, TestInfo } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { devLogin } from '../support/admin';
@@ -120,9 +119,7 @@ test('jadwal WIB dan foto galeri tampil di pos game setelah dipublikasikan', asy
     await publish(page, 1);
 
     // Gallery: a real PNG made by ffmpeg in the dev container, uploaded through the editor.
-    const png = execFileSync('docker', ['compose', 'exec', '-T', 'app', 'ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=pink:size=480x320', '-frames:v', '1', '-f', 'image2pipe', '-vcodec', 'png', '-'], {
-        cwd: resolve(import.meta.dirname, '../..'),
-    });
+    const png = inApp(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=pink:size=480x320', '-frames:v', '1', '-f', 'image2pipe', '-vcodec', 'png', '-']);
     await page.goto('/admin/content/gallery');
     await page.getByRole('button', { name: /Tambah foto/ }).click();
     await field(page, 'f-items-0-image').setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: png });

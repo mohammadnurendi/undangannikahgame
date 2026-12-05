@@ -1,9 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
-import { resolve } from 'node:path';
-
-const repoRoot = resolve(import.meta.dirname, '../..');
+import { inApp } from './container';
 
 /** Collects page errors, failed requests and console errors (CSP violations are console errors). */
 export function watchErrors(page: Page, allow: RegExp[] = []): string[] {
@@ -71,11 +68,7 @@ export async function submitRsvp(page: Page, status: 'attending' | 'not_attendin
 
 /** Runs PHP inside the Docker app container (local development only; never against production). */
 export function tinker(php: string): string {
-    return execFileSync('docker', ['compose', 'exec', '-T', 'app', 'php', 'artisan', 'tinker', '--execute', php], {
-        cwd: repoRoot,
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'pipe'],
-    }).trim();
+    return inApp(['php', 'artisan', 'tinker', '--execute', php]).toString('utf8').trim();
 }
 
 /** Removes guests created by these E2E tests (names start with "Uji E2E"); never demo or other data. */
