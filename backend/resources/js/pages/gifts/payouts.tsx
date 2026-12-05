@@ -315,56 +315,106 @@ export default function Payouts({
                     <h2 className="border-b border-border px-4 py-2.5 text-sm font-semibold">
                         Rekonsiliasi QRIS online
                     </h2>
-                    <Table>
-                        <caption className="sr-only">
-                            Rekonsiliasi hadiah online dengan pencairan
-                        </caption>
-                        <TableHeader>
-                            <TableRow className="hover:bg-transparent">
-                                <TableHead scope="col">Jenis</TableHead>
-                                <TableHead scope="col" className="text-right">
-                                    Hadiah berhasil
-                                </TableHead>
-                                <TableHead scope="col" className="text-right">
-                                    Dana masuk tercatat
-                                </TableHead>
-                                <TableHead scope="col" className="text-right">
-                                    Biaya tercatat
-                                </TableHead>
-                                <TableHead scope="col" className="text-right">
-                                    Belum tercatat
-                                </TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {reconciliation.map((r) => (
-                                <TableRow key={r.environment}>
-                                    <TableCell>
-                                        {r.environment === 'live' ? (
-                                            'Uang nyata'
-                                        ) : (
-                                            <TestMoneyBadge />
-                                        )}
-                                    </TableCell>
-                                    <TableCell className="text-right tabular-nums">
-                                        {formatRupiah(r.gross)}
-                                        <span className="block text-xs text-muted-foreground">
-                                            {r.giftCount} hadiah
-                                        </span>
-                                    </TableCell>
-                                    <TableCell className="text-right tabular-nums">
-                                        {formatRupiah(r.paidOut)}
-                                    </TableCell>
-                                    <TableCell className="text-right tabular-nums">
-                                        {formatRupiah(r.fees)}
-                                    </TableCell>
-                                    <TableCell className="text-right font-medium tabular-nums">
-                                        {formatRupiah(r.unaccounted)}
-                                    </TableCell>
+                    <div className="hidden md:block">
+                        <Table>
+                            <caption className="sr-only">
+                                Rekonsiliasi hadiah online dengan pencairan
+                            </caption>
+                            <TableHeader>
+                                <TableRow className="hover:bg-transparent">
+                                    <TableHead scope="col">Jenis</TableHead>
+                                    <TableHead
+                                        scope="col"
+                                        className="text-right"
+                                    >
+                                        Hadiah berhasil
+                                    </TableHead>
+                                    <TableHead
+                                        scope="col"
+                                        className="text-right"
+                                    >
+                                        Dana masuk tercatat
+                                    </TableHead>
+                                    <TableHead
+                                        scope="col"
+                                        className="text-right"
+                                    >
+                                        Biaya tercatat
+                                    </TableHead>
+                                    <TableHead
+                                        scope="col"
+                                        className="text-right"
+                                    >
+                                        Belum tercatat
+                                    </TableHead>
                                 </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
+                            </TableHeader>
+                            <TableBody>
+                                {reconciliation.map((r) => (
+                                    <TableRow key={r.environment}>
+                                        <TableCell>
+                                            {r.environment === 'live' ? (
+                                                'Uang nyata'
+                                            ) : (
+                                                <TestMoneyBadge />
+                                            )}
+                                        </TableCell>
+                                        <TableCell className="text-right tabular-nums">
+                                            {formatRupiah(r.gross)}
+                                            <span className="block text-xs text-muted-foreground">
+                                                {r.giftCount} hadiah
+                                            </span>
+                                        </TableCell>
+                                        <TableCell className="text-right tabular-nums">
+                                            {formatRupiah(r.paidOut)}
+                                        </TableCell>
+                                        <TableCell className="text-right tabular-nums">
+                                            {formatRupiah(r.fees)}
+                                        </TableCell>
+                                        <TableCell className="text-right font-medium tabular-nums">
+                                            {formatRupiah(r.unaccounted)}
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </div>
+                    <dl className="divide-y divide-border md:hidden">
+                        {reconciliation.map((r) => (
+                            <div
+                                key={r.environment}
+                                className="space-y-1 px-4 py-3 text-sm"
+                            >
+                                <dt className="font-medium">
+                                    {r.environment === 'live' ? (
+                                        'Uang nyata'
+                                    ) : (
+                                        <TestMoneyBadge />
+                                    )}
+                                </dt>
+                                {(
+                                    [
+                                        ['Hadiah berhasil', r.gross],
+                                        ['Dana masuk tercatat', r.paidOut],
+                                        ['Biaya tercatat', r.fees],
+                                        ['Belum tercatat', r.unaccounted],
+                                    ] as const
+                                ).map(([label, value]) => (
+                                    <dd
+                                        key={label}
+                                        className="flex justify-between gap-3"
+                                    >
+                                        <span className="text-muted-foreground">
+                                            {label}
+                                        </span>
+                                        <span className="tabular-nums">
+                                            {formatRupiah(value)}
+                                        </span>
+                                    </dd>
+                                ))}
+                            </div>
+                        ))}
+                    </dl>
                     <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
                         "Belum tercatat" = hadiah berhasil − dana masuk − biaya
                         yang sudah dicatat. Bisa berisi dana yang belum
