@@ -2,7 +2,7 @@
 
 ## 2026-12-05 · Review visual Phase 6.1 disetujui owner (dengan revisi terakhir) · Phase 7 belum dimulai
 - Doa setelah salaman: transliterasi diganti sesuai owner ("Barakallahu lakuma wa baraka ‘alaikuma wa jama‘a bainakuma fi khair."), Arab & terjemahan tetap; salaman bisa diulang. Playwright salaman desktop + 360 PASS.
-- Whitelist Google Login (lokal): akun **owner (pengantin)** dibuat dengan `admin:create` (Google saja, tanpa kata sandi). Akun **developer** belum: batas 3 akun di DB dev terisi dua akun uji sintetis — menunggu keputusan owner. Slot pengantin kedua belum diaktifkan. Staging/production: lihat ADMIN_RUNBOOK "Provisioning admin".
+- Whitelist Google Login (lokal, `admin:create`, Google saja tanpa kata sandi): **owner (pengantin)** dan **developer**. Atas persetujuan owner, dua akun uji sintetis di DB lokal dihapus untuk membebaskan slot (audit log tetap). Sisa 1 slot untuk pengantin kedua (belum diaktifkan). Catatan: test E2E "login pertama" membuat akun ujinya sendiri dan akan memakai slot itu bila dijalankan — hapus akun ujinya lagi sesudahnya atau jalankan sebelum slot pengantin kedua diisi. Staging/production: ADMIN_RUNBOOK "Provisioning admin".
 - Persetujuan rekening tidak dilonggarkan: dengan satu owner, developer mengusulkan dan owner menyetujui (reauth); owner tidak menyetujui usulannya sendiri.
 - Foto galeri & backsound final menyusul.
 
