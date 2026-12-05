@@ -97,7 +97,7 @@ Stack undangan **tidak** memakai 80/443, tidak mengubah Nginx/Certbot/container/
 4. Jalankan stack dengan `--profile tunnel`. Container `cloudflared` hanya membuat koneksi **keluar**, dan hanya berada di network `front` bersama `web`, sehingga tidak bisa menjangkau database.
 5. **IP asli:** Cloudflare mengisi `CF-Connecting-IP`, dan Nginx hanya mempercayai header itu dari alamat privat. Hanya `cloudflared` (dan VPS sendiri lewat 127.0.0.1) yang bisa menjangkau `web`, jadi header tidak bisa dipalsukan dari internet. Laravel menerima IP itu sebagai `REMOTE_ADDR`, sehingga rate limit per IP berjalan normal.
 6. **HTTPS:** TLS berakhir di edge Cloudflare, dan dari edge ke VPS terenkripsi di dalam tunnel. Nginx memberi tahu Laravel bahwa request adalah HTTPS (`FASTCGI_HTTPS=on`), sehingga cookie secure, HSTS dan URL https tetap benar.
-7. Pastikan pinned image `cloudflare/cloudflared:2025.1.0` masih tersedia (`docker pull`). Kalau tidak, pin versi stabil terbaru dan catat di STATUS.
+7. Pastikan pinned image `cloudflare/cloudflared:2026.11.2` masih tersedia (`docker pull`). Kalau tidak, pin versi stabil terbaru dan catat di STATUS.
 
 Alternatif tanpa tunnel (tidak dipakai): menambah server block di Nginx existing ke `127.0.0.1:<WEB_PORT>`. Alternatif ini mengubah konfigurasi situs lain, jadi butuh persetujuan terpisah.
 
@@ -120,11 +120,11 @@ Alternatif tanpa tunnel (tidak dipakai): menambah server block di Nginx existing
 - **Staging saja:** di dashboard Midtrans sandbox, isi Notification URL `https://staging.finallynotjustfriends.site/api/v1/webhooks/midtrans`. Bayar lewat simulator QRIS. Status harus menjadi paid lewat webhook asli. Ini release blocker pembayaran (ROADMAP).
 
 ## 7. Backup, restore, rollback
-- **Backup harian** dengan cron root, 02.00 WIB:
+- **Backup harian** lewat crontab user `insafiadmin` (tanpa root), 02.00 WIB:
   ```cron
-  0 19 * * * cd /opt/jalan-berdua && STAGE=production BACKUP_PASSPHRASE_FILE=/root/.jb-backup-pass deployment/scripts/backup.sh >> /var/log/jb-backup.log 2>&1
+  0 19 * * * cd ~/jalan-berdua/app && STAGE=production BACKUP_PASSPHRASE_FILE=$HOME/.jb-backup-pass-production deployment/scripts/backup.sh >> ~/jalan-berdua/backup.log 2>&1
   ```
-  Salin `/var/backups/jalan-berdua` ke luar VPS setiap hari (rclone/rsync ke penyimpanan owner).
+  Salin `~/jalan-berdua/backups` ke luar VPS setiap hari (rclone/rsync ke penyimpanan owner).
 - **Latihan restore** di staging sebulan sekali, atau sebelum hari H:
   ```sh
   STAGE=staging deployment/scripts/restore.sh <prefix> --yes-replace-staging

@@ -87,7 +87,7 @@ services:
   # Cloudflare Tunnel: outbound-only connection, no inbound port on the VPS. Token from the Zero Trust dashboard
   # (public hostname → http://web:8080). Same network as web only; it cannot reach the database.
   cloudflared:
-    image: cloudflare/cloudflared:2025.1.0
+    image: cloudflare/cloudflared:2026.11.2
     profiles: [tunnel]
     command: ["tunnel", "--no-autoupdate", "run"]
     env_file:

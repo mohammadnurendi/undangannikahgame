@@ -2,12 +2,12 @@
 # Encrypted backup of ONE stage: database (consistent InnoDB snapshot) + private storage (memories, CMS media).
 # Usage (on the VPS, from the repository root): STAGE=production deployment/scripts/backup.sh
 # Needs: BACKUP_PASSPHRASE_FILE (chmod 600, kept OFF this VPS as well, e.g. in the owner's password manager),
-#        BACKUP_DIR (default /var/backups/jalan-berdua). Copy the result off the VPS (see DEPLOY_RUNBOOK.md).
+#        BACKUP_DIR (default ~/jalan-berdua/backups). Copy the result off the VPS (see DEPLOY_RUNBOOK.md).
 set -eu
 : "${STAGE:?set STAGE}"
 PASS="${BACKUP_PASSPHRASE_FILE:?set BACKUP_PASSPHRASE_FILE}"
 [ -r "$PASS" ] || { echo "passphrase file not readable" >&2; exit 1; }
-DIR="${BACKUP_DIR:-/var/backups/jalan-berdua}/$STAGE"
+DIR="${BACKUP_DIR:-$HOME/jalan-berdua/backups}/$STAGE"
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 DC="docker compose -f deployment/compose.yaml"
 umask 077

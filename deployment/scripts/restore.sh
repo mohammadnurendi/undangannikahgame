@@ -1,10 +1,10 @@
 #!/bin/sh
 # Restore ONE stage from an encrypted backup made by backup.sh. Destructive: replaces the database and the
 # private storage of that stage. Usage:
-#   STAGE=staging BACKUP_PASSPHRASE_FILE=… deployment/scripts/restore.sh /var/backups/jalan-berdua/staging/<STAMP> --yes-replace-staging
+#   STAGE=staging BACKUP_PASSPHRASE_FILE=… deployment/scripts/restore.sh ~/jalan-berdua/backups/staging/<STAMP> --yes-replace-staging
 set -eu
 : "${STAGE:?set STAGE}"
-PREFIX="${1:?backup prefix, e.g. /var/backups/jalan-berdua/staging/20270101T000000Z}"
+PREFIX="${1:?backup prefix, e.g. ~/jalan-berdua/backups/staging/20270101T000000Z}"
 [ "${2:-}" = "--yes-replace-$STAGE" ] || { echo "Refusing: add --yes-replace-$STAGE to confirm" >&2; exit 1; }
 PASS="${BACKUP_PASSPHRASE_FILE:?set BACKUP_PASSPHRASE_FILE}"
 DC="docker compose -f deployment/compose.yaml"
