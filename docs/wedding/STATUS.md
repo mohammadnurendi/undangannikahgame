@@ -1,6 +1,12 @@
 # Development status
 
-## 2026-12-05 · Phase 6 (CMS) selesai · menunggu review gate
+## 2026-12-05 · Phase 6.1 (Game & Animation Refinement) selesai · menunggu review visual owner
+Phase 6 disetujui. Laporan lengkap: `PHASE6.1-REPORT.md`; brief: `PHASE6.1-REVISION.md` (termasuk revisi 2a: sambutan tanpa suara). Branch sama, tanpa push/deploy/pembayaran live/Phase 7.
+- Wajah foto Yadul & Rahma (body-only non-destruktif + layer stiker, dimuat per adegan, fallback aman), film 8 bab, sambutan dialog animasi tanpa VN, salaman & doa (lokal, berulang), SFX sintetis, data resmi + countdown akad, pratinjau admin tanpa data tamu (ADR-051…054).
+- Hasil: PHPUnit 297/2635 PASS; Pint/Larastan PASS; Playwright Phase 6.1 (desktop/360/844), regresi game, ukuran, integrasi, CMS, Amplop PASS. Unduhan awal 1.407.815 B / 41 request.
+- Menunggu owner: review visual, URL Maps dari QR undangan, input rekening BNI lewat dashboard, backsound/galeri/foto OG.
+
+## 2026-12-05 · Phase 6 (CMS) selesai · disetujui
 Phase 5 disetujui. Laporan lengkap: `PHASE6-REPORT.md`. Branch sama, tanpa push/merge/deploy; pembayaran production nonaktif; kenangan tidak dihapus otomatis.
 - Konten Undangan: Profil Pengantin, Jadwal Acara, Galeri, Kisah Kami, Audio & Sambutan, Pengaturan Game — draf, pratinjau di game sungguhan, publikasi, riwayat & rollback, validasi upload, audit (ADR-046…050).
 - Game: `published.js` + `js/konten.js` menimpa hanya bagian terpublikasi; nama pengantin tidak lagi tertanam di kartu Pelaminan/galeri/sambutan; musik kustom dimuat setelah audio diizinkan. Animasi/karakter/alur tidak diubah (Phase 6.1).
