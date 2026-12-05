@@ -34,7 +34,7 @@ test('wajah foto: sprite body-only, dimuat bertahap, tanpa kepala lama; film bis
 
     await skipFilm(page);
     await expect(page.locator('.logo-name').first()).toHaveText('Yadul');
-    await expect(page).toHaveTitle('Jalan Berdua — Yadul & Rahma');
+    await expect(page).toHaveTitle('Jalan Berdua — Yadul & Nazhifa');
     await page.waitForTimeout(800);
     await shot(page, info, '60-judul');
 
@@ -56,7 +56,7 @@ test('sambutan: dialog animasi tanpa suara rekaman, percepat, ketukan pintu, ula
     await page.locator('.avatar-option input[value="male"]').check({ force: true });
     await page.click('#start-button');
     const box = page.locator('#talk-box');
-    await expect(page.locator('#talk-name')).toHaveText('Yadul & Rahma', { timeout: 15_000 });
+    await expect(page.locator('#talk-name')).toHaveText('Yadul & Nazhifa', { timeout: 15_000 });
     await expect(box).toHaveClass(/is-both/);
     await expect(page.locator('#talk-portrait-2')).toBeVisible();
     await expect(page.locator('#talk-text')).toHaveText('Surprise! It’s our special day!', { timeout: 10_000 });
@@ -80,9 +80,9 @@ test('sambutan: dialog animasi tanpa suara rekaman, percepat, ketukan pintu, ula
     await expect(page.locator('#intro-enter')).toBeVisible({ timeout: 10_000 });
     const lines = await page.evaluate(() => (window as unknown as { __lines: string[][] }).__lines);
     expect(lines.map(([speaker, text]) => [speaker, text])).toEqual([
-        ['Rahma', 'Terima kasih sudah membuka undangan ini.'], ['Yadul', 'Knock, knock!'], ['Rahma', 'Who’s there?'],
-        ['Yadul & Rahma', 'Dua orang yang sedang berbahagia dan ingin berbagi kabar baik!'], ['Yadul', 'Kami sedang mempersiapkan satu hari penuh makna, cerita, dan kebahagiaan.'],
-        ['Rahma', 'Semoga kalian bisa merasakan antusiasmenya yaaa!'], ['Yadul & Rahma', 'Your presence means a lot to us!']]);
+        ['Nazhifa', 'Terima kasih sudah membuka undangan ini.'], ['Yadul', 'Knock, knock!'], ['Nazhifa', 'Who’s there?'],
+        ['Yadul & Nazhifa', 'Dua orang yang sedang berbahagia dan ingin berbagi kabar baik!'], ['Yadul', 'Kami sedang mempersiapkan satu hari penuh makna, cerita, dan kebahagiaan.'],
+        ['Nazhifa', 'Semoga kalian bisa merasakan antusiasmenya yaaa!'], ['Yadul & Nazhifa', 'Your presence means a lot to us!']]);
     expect(lines[1][2], 'door-knock effect on "Knock, knock!"').toBe('knock');
     await page.click('#intro-replay');
     await expect(page.locator('#talk-count')).toHaveText('1 / 8', { timeout: 10_000 });

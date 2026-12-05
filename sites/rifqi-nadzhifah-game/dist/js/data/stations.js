@@ -13,5 +13,5 @@ window.WEDDING_STATIONS = [
   { id: 'event', x: 2540, title: 'Acara', subtitle: 'Waktu & lokasi', dialogTitle: 'Hari bahagia kami', guard: 'Catat dulu waktu & tempat acaranya, ya.' },
   { id: 'gift', x: 3360, title: 'Amplop', subtitle: 'Tanda kasih', dialogTitle: 'Hadiah pernikahan', guard: 'Mampir dulu ke pos Amplop, ya.' },
   { id: 'wishes', x: 4180, title: 'Ucapan', subtitle: 'Doa untuk berdua', dialogTitle: 'Doa & ucapan', guard: 'Titip doa untuk pengantin dulu, yuk!' },
-  { id: 'couple', x: 5060, title: 'Pelaminan', subtitle: 'Yadul & Rahma', dialogTitle: 'Yadul & Rahma' }
+  { id: 'couple', x: 5060, title: 'Pelaminan', subtitle: 'Yadul & Nazhifa', dialogTitle: 'Yadul & Nazhifa' }
 ];

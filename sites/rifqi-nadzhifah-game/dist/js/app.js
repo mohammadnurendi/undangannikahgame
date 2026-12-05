@@ -711,7 +711,7 @@
   function coupleNames(joiner) {
     const couple = isPlainObject(config.couple) ? config.couple : {};
     const short = person => (isPlainObject(person) && text(person.shortName, 24)) || '';
-    return [short(couple.groom) || 'Yadul', short(couple.bride) || 'Rahma'].join(' ' + joiner + ' ');
+    return [short(couple.groom) || 'Yadul', short(couple.bride) || 'Nazhifa'].join(' ' + joiner + ' ');
   }
 
   /* ---------- Layar penuh ---------- */

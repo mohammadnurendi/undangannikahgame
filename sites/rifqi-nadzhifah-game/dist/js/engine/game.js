@@ -1,4 +1,4 @@
-// Dunia game layar penuh — Yadul & Rahma.
+// Dunia game layar penuh — Yadul & Nazhifa.
 // Seluruh pemandangan digambar langsung di <canvas> (parallax berlapis, langit yang
 // berganti pagi → senja → malam, partikel, cahaya). Papan pos tetap berupa <button>
 // agar bisa dipakai lewat keyboard dan pembaca layar.

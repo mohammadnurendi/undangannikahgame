@@ -11,10 +11,10 @@
         parents: 'Putra pertama dari tiga bersaudara, dari Bapak Samuri, M.Pd. dan Ibu Yayah Rockayah, S.Pd.'
       },
       bride: {
-        name: 'Nazhifa Rahmani Syarifah', shortName: 'Rahma', instagram: 'nazzzhhhhhhhhhh',
+        name: 'Nazhifa Rahmani Syarifah', shortName: 'Nazhifa', instagram: 'nazzzhhhhhhhhhh',
         parents: 'Putri ketiga dari tiga bersaudara, dari Bapak Drs. H. Syarif Abdullah, M.Ag. dan Ibu Oneng Roesmiati, S.Pd.'
       },
-      closing: 'Terima kasih sudah menemani Yadul dan Rahma. Semoga doa dan kebahagiaan baik selalu menyertai kita.'
+      closing: 'Terima kasih sudah menemani Yadul dan Nazhifa. Semoga doa dan kebahagiaan baik selalu menyertai kita.'
     },
     // Tanggal YYYY-MM-DD dan jam HH:MM dalam WIB. Jam selesai dikosongkan bila belum pasti.
     events: [

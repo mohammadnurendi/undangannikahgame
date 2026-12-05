@@ -67,7 +67,7 @@ class ContentSchema
         'event' => ['Acara', 'Waktu & lokasi', 'Hari bahagia kami', 'Catat dulu waktu & tempat acaranya, ya.'],
         'gift' => ['Amplop', 'Tanda kasih', 'Hadiah pernikahan', 'Mampir dulu ke pos Amplop, ya.'],
         'wishes' => ['Ucapan', 'Doa untuk berdua', 'Doa & ucapan', 'Titip doa untuk pengantin dulu, yuk!'],
-        'couple' => ['Pelaminan', 'Yadul & Rahma', 'Yadul & Rahma', null],
+        'couple' => ['Pelaminan', 'Yadul & Nazhifa', 'Yadul & Nazhifa', null],
     ];
 
     public const NPC_LINES = [
@@ -76,7 +76,7 @@ class ContentSchema
         'Coba ketuk pohon kambojanya!', 'Sampai jumpa di resepsi!', 'Lampunya nyala kalau sudah senja.',
     ];
 
-    private const SPEAKERS = ['groom' => 'Yadul', 'bride' => 'Rahma', 'both' => 'Bersama'];
+    private const SPEAKERS = ['groom' => 'Yadul', 'bride' => 'Nazhifa', 'both' => 'Bersama'];
 
     /**
      * Field descriptors: key (dot path), label, type (text|textarea|number|color|datetime|url|image|audio|list),
@@ -165,9 +165,9 @@ class ContentSchema
             'couple' => [
                 'groom' => ['name' => 'Muhammad Rifqi Iyadul Husni', 'shortName' => 'Yadul', 'instagram' => 'rifqimuhammad522',
                     'parents' => 'Putra pertama dari tiga bersaudara, dari Bapak Samuri, M.Pd. dan Ibu Yayah Rockayah, S.Pd.', 'photo' => null],
-                'bride' => ['name' => 'Nazhifa Rahmani Syarifah', 'shortName' => 'Rahma', 'instagram' => 'nazzzhhhhhhhhhh',
+                'bride' => ['name' => 'Nazhifa Rahmani Syarifah', 'shortName' => 'Nazhifa', 'instagram' => 'nazzzhhhhhhhhhh',
                     'parents' => 'Putri ketiga dari tiga bersaudara, dari Bapak Drs. H. Syarif Abdullah, M.Ag. dan Ibu Oneng Roesmiati, S.Pd.', 'photo' => null],
-                'closing' => 'Terima kasih sudah menemani Yadul dan Rahma. Semoga doa dan kebahagiaan baik selalu menyertai kita.',
+                'closing' => 'Terima kasih sudah menemani Yadul dan Nazhifa. Semoga doa dan kebahagiaan baik selalu menyertai kita.',
             ],
             // Ahad, 27 Desember 2026 (WIB → UTC). No end times: the reception runs "sampai selesai".
             'event' => [
@@ -177,10 +177,10 @@ class ContentSchema
             ],
             'gallery' => ['items' => []],
             'story' => [
-                'intro' => ['kicker' => 'Bismillahirrahmanirrahim', 'title' => 'Kisah Kami', 'names' => 'Yadul & Rahma'],
+                'intro' => ['kicker' => 'Bismillahirrahmanirrahim', 'title' => 'Kisah Kami', 'names' => 'Yadul & Nazhifa'],
                 'pondok' => ['groom' => ['line1' => 'Pondok', 'line2' => 'Pesantren Putra'], 'bride' => ['line1' => 'Pondok', 'line2' => 'Pesantren Putri']],
                 'chapters' => collect(self::CHAPTERS)->map(fn ($c) => ['title' => $c[0], 'text' => $c[2], 'seconds' => $c[1]])->all(),
-                'ending' => ['title' => 'Yadul & Rahma', 'text' => 'Dengan penuh syukur, kami mengundangmu hadir di hari bahagia kami.', 'seconds' => 3.6],
+                'ending' => ['title' => 'Yadul & Nazhifa', 'text' => 'Dengan penuh syukur, kami mengundangmu hadir di hari bahagia kami.', 'seconds' => 3.6],
                 'costumes' => self::COSTUMES,
             ],
             'audio' => ['lines' => collect(self::GREETING)->map(fn ($l) => ['text' => $l[1], 'audio' => null])->all(), 'music' => null],

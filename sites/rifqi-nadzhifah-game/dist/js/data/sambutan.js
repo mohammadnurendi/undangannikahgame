@@ -1,6 +1,6 @@
 // Naskah sambutan pengantin sebelum tamu masuk ke game (Phase 6.1, revisi owner): tanpa VN/voice over.
 // Dialog animasi: teks diketik, suara ketik halus, wajah ekspresif & gestur (lihat pemutar-sambutan.js).
-// speaker: 'groom' (Yadul), 'bride' (Rahma) atau 'both' (bersama). {nama} diganti nama tamu.
+// speaker: 'groom' (Yadul), 'bride' (Nazhifa) atau 'both' (bersama). {nama} diganti nama tamu.
 // Teks boleh diubah di dashboard (Konten Undangan → Audio & Sambutan); urutan 8 kalimat tetap.
 (function () {
   'use strict';

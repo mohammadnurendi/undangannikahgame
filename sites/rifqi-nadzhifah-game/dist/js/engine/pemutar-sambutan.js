@@ -8,13 +8,13 @@
 
   const DATA = (window.WEDDING_GREETING && window.WEDDING_GREETING.lines) || [];
   const COUPLE = (window.WEDDING_CONFIG && window.WEDDING_CONFIG.couple) || {};
-  const NAMES = { groom: (COUPLE.groom && COUPLE.groom.shortName) || 'Yadul', bride: (COUPLE.bride && COUPLE.bride.shortName) || 'Rahma' };
+  const NAMES = { groom: (COUPLE.groom && COUPLE.groom.shortName) || 'Yadul', bride: (COUPLE.bride && COUPLE.bride.shortName) || 'Nazhifa' };
   NAMES.both = NAMES.groom + ' & ' + NAMES.bride;
   const PORTRAITS = { groom: 'img/portrait-groom.webp', bride: 'img/portrait-bride.webp' };
   const FACES = window.WeddingFaces || null;
   const REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-  // Rencana per kalimat: ekspresi [Yadul, Rahma] (pembicara & pendengar), gestur potret, efek, jeda sebelum (ms).
+  // Rencana per kalimat: ekspresi [Yadul, Nazhifa] (pembicara & pendengar), gestur potret, efek, jeda sebelum (ms).
   const PLAN = [
     { face: ['laugh', 'laugh'], gesture: 'hop', fx: 'confetti' },
     { face: ['laugh', 'smile'], gesture: 'nod' },

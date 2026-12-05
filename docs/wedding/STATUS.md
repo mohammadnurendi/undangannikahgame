@@ -1,5 +1,9 @@
 # Development status
 
+## 2026-12-05 · Nama panggilan pengantin wanita: "Rahma" → "Nazhifa" (keputusan owner)
+- Branding kini "Jalan Berdua — Yadul & Nazhifa"; monogram Y&N. Diubah di nilai bawaan game & CMS (nama tampilan saja; identifier teknis seperti folder wajah `rahma/` tetap). Konten CMS yang sudah dipublikasikan (bila ada) diubah lewat dashboard Profil Pengantin & Kisah Kami.
+- Diuji: PHPUnit ContentTest 12/12, Playwright Phase 6.1 desktop 3/3 + judul 360px PASS.
+
 ## 2026-12-05 · Midtrans Sandbox asli: konfigurasi disiapkan (belum diuji dengan key asli)
 - Verifikasi notifikasi kini memakai Signature Secret Key (ADR-055), rotasi didukung, key berformat production ditolak; test PHPUnit gift 24/24 PASS, Larastan PASS.
 - Owner mengisi sendiri di `backend/.env` (tidak di-commit): `MIDTRANS_SERVER_KEY`, `MIDTRANS_SIGNATURE_SECRET_KEY` (opsional `MIDTRANS_SIGNATURE_SECRET_KEY_PREVIOUS`), lalu `GIFT_PROVIDER=midtrans_sandbox`. Client Key tidak dipakai. Production tetap nonaktif.

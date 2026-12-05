@@ -81,14 +81,14 @@
     return Object.assign({}, DEFAULT_CHAPTERS[id], list.find(ch => ch && ch.id === id) || {});
   }
   const secs = id => clamp(Number(chapter(id).seconds) || DEFAULT_CHAPTERS[id].seconds, 4, 20);
-  const ENDING = Object.assign({ title: 'Yadul & Rahma', text: 'Dengan penuh syukur, kami mengundangmu hadir di hari bahagia kami.', seconds: 3.6 }, STORY.ending || {});
+  const ENDING = Object.assign({ title: 'Yadul & Nazhifa', text: 'Dengan penuh syukur, kami mengundangmu hadir di hari bahagia kami.', seconds: 3.6 }, STORY.ending || {});
   const PONDOK = {
     groom: [(STORY.pondok && STORY.pondok.groom && STORY.pondok.groom.line1) || 'Pondok', (STORY.pondok && STORY.pondok.groom && STORY.pondok.groom.line2) || 'Pesantren Putra'],
     bride: [(STORY.pondok && STORY.pondok.bride && STORY.pondok.bride.line1) || 'Pondok', (STORY.pondok && STORY.pondok.bride && STORY.pondok.bride.line2) || 'Pesantren Putri']
   };
   const NAMES = {
     groom: (window.WEDDING_CONFIG && window.WEDDING_CONFIG.couple && window.WEDDING_CONFIG.couple.groom.shortName) || 'Yadul',
-    bride: (window.WEDDING_CONFIG && window.WEDDING_CONFIG.couple && window.WEDDING_CONFIG.couple.bride.shortName) || 'Rahma'
+    bride: (window.WEDDING_CONFIG && window.WEDDING_CONFIG.couple && window.WEDDING_CONFIG.couple.bride.shortName) || 'Nazhifa'
   };
 
   /* =========================================================

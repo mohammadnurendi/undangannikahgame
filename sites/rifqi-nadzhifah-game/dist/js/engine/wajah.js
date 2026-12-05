@@ -1,4 +1,4 @@
-// Wajah foto Yadul & Rahma: stiker dari owner (assets/expressions → img/wajah, dibuat tools/wajah.py) dipasang
+// Wajah foto Yadul & Nazhifa: stiker dari owner (assets/expressions → img/wajah, dibuat tools/wajah.py) dipasang
 // sebagai layer kepala di atas badan asli. Sprite jalan pengantin memakai salinan body-only (img/badan);
 // pelaminan duduk menutup kepala lama dengan stiker. Ekspresi dimuat per kebutuhan, tidak sekaligus.
 // Stiker tidak pernah dicerminkan (ada simbol & tulisan). Bila semua wajah seseorang gagal dimuat, engine
