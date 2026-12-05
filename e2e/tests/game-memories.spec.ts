@@ -46,6 +46,8 @@ async function record(page: Page, kind: 'audio' | 'video', stopAfterMs?: number)
         await dialog(page).getByRole('button', { name: 'Berhenti' }).click();
     }
     await expect(dialog(page).getByRole('heading', { name: /^Pratinjau/ })).toBeVisible({ timeout: 20_000 });
+    // The preview opens at the top (landscape regression: it used to keep the recorder's scroll position).
+    expect(await dialog(page).locator('.dialog-body').evaluate((body) => body.scrollTop)).toBe(0);
 }
 
 async function send(page: Page, kind: 'audio' | 'video'): Promise<void> {

@@ -59,6 +59,9 @@
   function show(nodes) {
     if (!isCurrent(ctx)) return;
     root.replaceChildren(h('div', { className: 'modal-stack memories' }, nodes));
+    // A new view starts at the top; the recorder's focused Stop button left the body scrolled down (landscape).
+    const body = root.closest('.dialog-body');
+    if (body) body.scrollTop = 0;
     const first = root.querySelector('h3, button, textarea');
     if (first && first.tagName !== 'H3') first.focus({ preventScroll: true });
   }
