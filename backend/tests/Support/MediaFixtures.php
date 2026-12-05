@@ -20,7 +20,7 @@ trait MediaFixtures
         'audio-nodur.webm' => ['-f', 'lavfi', '-i', 'sine=frequency=440:duration=4', '-ac', '1', '-c:a', 'libopus', '-b:a', '32k', '-live', '1'],
         'audio-long.webm' => ['-f', 'lavfi', '-i', 'sine=frequency=440:duration=12', '-ac', '1', '-c:a', 'libopus', '-b:a', '16k'],
         'audio-over-limit.webm' => ['-f', 'lavfi', '-i', 'sine=frequency=440:duration=10.2', '-ac', '1', '-c:a', 'libopus', '-b:a', '16k'],
-        'audio-big.webm' => ['-f', 'lavfi', '-i', 'anoisesrc=d=9:c=white', '-ac', '2', '-c:a', 'libopus', '-b:a', '256k'],
+        'audio-big-500k.webm' => ['-f', 'lavfi', '-i', 'anoisesrc=d=9.5:c=white', '-ac', '2', '-c:a', 'libopus', '-b:a', '510k', '-vbr', 'off'],
         'photo.png' => ['-f', 'lavfi', '-i', 'color=c=pink:size=320x240', '-frames:v', '1'],
         'photo-big.png' => ['-f', 'lavfi', '-i', 'color=c=skyblue:size=400x300', '-frames:v', '1'],
         'photo-tiny.png' => ['-f', 'lavfi', '-i', 'color=c=pink:size=120x90', '-frames:v', '1'],
@@ -28,7 +28,7 @@ trait MediaFixtures
         'video.mp4' => ['-f', 'lavfi', '-i', 'testsrc=size=640x480:rate=24:duration=3', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=3', '-c:v', 'libx264', '-profile:v', 'baseline', '-pix_fmt', 'yuv420p', '-b:v', '300k', '-c:a', 'aac', '-b:a', '32k', '-shortest', '-movflags', '+faststart'],
         'video-small.webm' => ['-f', 'lavfi', '-i', 'testsrc=size=160x120:rate=12:duration=1', '-c:v', 'libvpx', '-b:v', '50k', '-an'],
         'video-over-limit.webm' => ['-f', 'lavfi', '-i', 'testsrc=size=320x240:rate=24:duration=5.25', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=5.25', '-c:v', 'libvpx', '-b:v', '100k', '-c:a', 'libopus', '-b:a', '24k', '-shortest'],
-        'video-big.webm' => ['-f', 'lavfi', '-i', 'testsrc2=size=640x480:rate=24:duration=4', '-f', 'lavfi', '-i', 'anoisesrc=d=4', '-c:v', 'libvpx', '-b:v', '3M', '-minrate', '3M', '-c:a', 'libopus', '-b:a', '64k', '-shortest'],
+        'video-big-2m.webm' => ['-f', 'lavfi', '-i', 'testsrc2=size=640x480:rate=24:duration=4', '-f', 'lavfi', '-i', 'anoisesrc=d=4', '-vf', 'noise=alls=80:allf=t', '-c:v', 'libvpx', '-b:v', '5M', '-minrate', '5M', '-c:a', 'libopus', '-b:a', '64k', '-shortest'],
         'video-1080-with-audio.webm' => ['-f', 'lavfi', '-i', 'color=c=blue:size=1920x1080:rate=10:duration=1', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=1', '-c:v', 'libvpx', '-b:v', '200k', '-c:a', 'libopus', '-b:a', '24k', '-shortest'],
     ];
 

@@ -24,6 +24,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $read_at
  * @property Carbon|null $favorite_at
  * @property Carbon|null $flagged_at
+ * @property Carbon|null $public_at
+ * @property Carbon|null $hidden_at
  * @property Carbon $created_at
  * @property-read MemoryVersion|null $activeVersion
  * @property-read GuestProfile $guestProfile

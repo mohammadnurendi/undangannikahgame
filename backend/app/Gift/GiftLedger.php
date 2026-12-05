@@ -234,7 +234,8 @@ class GiftLedger
             return $gift;
         }
         if ($dedupeKey !== null && GiftEvent::where('dedupe_key', $dedupeKey)->exists()) {
-            return $gift;
+            // Already applied by a parallel delivery: report the committed status, not the one loaded before it.
+            return $gift->refresh();
         }
         $remote = $provider->fetchStatus($gift);
 

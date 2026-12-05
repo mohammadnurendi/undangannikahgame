@@ -27,8 +27,8 @@ class WishesController extends Controller
             'total' => $page->total(),
             'nextPage' => $page->hasMorePages() ? $page->currentPage() + 1 : null,
             'data' => array_map(fn (Memory $m) => [
-                'name' => $m->guestProfile?->display_name,
-                'avatar' => $m->guestProfile?->avatar,
+                'name' => $m->guestProfile->display_name,
+                'avatar' => $m->guestProfile->avatar,
                 'text' => $m->activeVersion?->body,
                 'at' => $m->public_at?->toIso8601String(),
             ], $page->items()),

@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Api\V1\ContentController;
-use App\Http\Controllers\Api\V1\WishesController;
 use App\Http\Controllers\Api\V1\GameProgressController;
 use App\Http\Controllers\Api\V1\GiftWebhookController;
 use App\Http\Controllers\Api\V1\GuestGiftController;
@@ -11,6 +10,7 @@ use App\Http\Controllers\Api\V1\GuestRsvpController;
 use App\Http\Controllers\Api\V1\GuestSessionController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Controllers\Api\V1\WishesController;
 use App\Http\Middleware\EnsureIdempotency;
 use App\Http\Middleware\VerifyTurnstile;
 use Illuminate\Support\Facades\Route;

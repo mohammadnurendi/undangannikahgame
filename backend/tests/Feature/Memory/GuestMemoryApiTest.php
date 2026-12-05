@@ -151,9 +151,9 @@ class GuestMemoryApiTest extends TestCase
         return [
             'voice note longer than 10 s' => ['audio', 'audio-long.webm', 422, 'MEDIA_INVALID'],
             'voice note just over 10 s' => ['audio', 'audio-over-limit.webm', 422, 'MEDIA_INVALID'],
-            'voice note larger than 100 KB' => ['audio', 'audio-big.webm', 413, 'MEDIA_TOO_LARGE'],
+            'voice note larger than 500 KB' => ['audio', 'audio-big-500k.webm', 413, 'MEDIA_TOO_LARGE'],
             'video just over 5 s' => ['video', 'video-over-limit.webm', 422, 'MEDIA_INVALID'],
-            'video larger than 500 KB' => ['video', 'video-big.webm', 413, 'PAYLOAD_TOO_LARGE|MEDIA_TOO_LARGE'],
+            'video larger than 2 MB' => ['video', 'video-big-2m.webm', 413, 'PAYLOAD_TOO_LARGE|MEDIA_TOO_LARGE'],
             'video above 1280 px' => ['video', 'video-1080-with-audio.webm', 422, 'MEDIA_INVALID'],
             'video without audio' => ['video', 'video-small.webm', 422, 'MEDIA_INVALID'],
             'corrupted file' => ['video', 'corrupt.webm', 422, 'MEDIA_INVALID'],

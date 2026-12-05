@@ -111,7 +111,7 @@ class AdminMemoryTest extends TestCase
 
         $this->post("/admin/memories/item/{$a->id}/favorite", ['value' => true])->assertRedirect();
         $this->post("/admin/memories/item/{$a->id}/flagged", ['value' => true])->assertRedirect();
-        $this->post("/admin/memories/item/{$a->id}/hidden", ['value' => true])->assertNotFound();
+        $this->post("/admin/memories/item/{$a->id}/deleted", ['value' => true])->assertNotFound();
         $this->post('/admin/memories/read', ['ids' => [$a->id, $b->id]])->assertRedirect();
         $this->post('/admin/memories/read', ['ids' => ['../../etc/passwd']])->assertSessionHasErrors('ids.0');
 
