@@ -36,6 +36,15 @@ Pemulihan (tidak ada reset lewat email) adalah tindakan sensitif: ikuti `docs/we
 
 Review dashboard lokal: buka `http://127.0.0.1:8000/admin/login`, masuk dengan akun yang dibuat di atas.
 
+## Turnstile (kunci uji resmi Cloudflare)
+Development dan test otomatis memakai kunci uji resmi (tanpa akun Cloudflare): di `backend/.env` isi `TURNSTILE_SITE_KEY=1x00000000000000000000AA` dan `TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA` (selalu lolos). Widget dimuat dari `challenges.cloudflare.com` hanya saat membuat profil. PHPUnit memaksa Turnstile mati kecuali test Turnstile; grup `network` (`php artisan test --group=network`) memanggil siteverify sungguhan dengan tiga secret uji dan otomatis SKIPPED bila offline. Production menolak boot dengan kunci kosong atau kunci uji.
+
+## Kenangan (ucapan, voice note, video)
+- Image dev berisi `ffmpeg`/`ffprobe` untuk validasi media dan media uji sintetis. Setelah menarik perubahan Dockerfile: `docker compose build app && docker compose up -d app queue scheduler`.
+- Berkas tersimpan di `backend/storage/app/private/media` (di-gitignore, tidak pernah `storage:link`). ZIP ekspor di `storage/app/private/memory-exports`, kedaluwarsa 24 jam.
+- Worker queue (`queue`) membangun ZIP; scheduler menjalankan `wedding:memories-cleanup` tiap 10 menit. Hapus kenangan atas permintaan tamu: `php artisan wedding:memories-delete <guest-id>` (lihat ADMIN_RUNBOOK.md).
+- Kamera/mikrofon butuh *secure context*: `http://127.0.0.1:8000` dan `http://localhost:8000` dihitung aman oleh browser; alamat IP LAN (mis. menguji dari HP) **tidak**, jadi perekaman di HP sungguhan butuh HTTPS (mis. tunnel atau sertifikat lokal) — belum disiapkan.
+
 ## Data demo (development saja)
 ```bash
 docker compose exec app php artisan wedding:demo-data --profiles=2000   # ditolak di production
@@ -52,12 +61,14 @@ docker compose exec app sh -c 'vendor/bin/pint --test && vendor/bin/phpstan anal
 docker compose exec app sh -c 'npm run types:check && npm run check && npm run build'
 # Audit dependensi
 docker compose exec app sh -c 'composer audit && npm audit'
-# Browser (host, Docker app harus jalan): regresi game 4 ukuran, integrasi game↔API↔dashboard (desktop + 360×640),
-# ukuran unduhan awal game (≤1,5 MB), login pertama admin, review visual dashboard
+# Setelah PHPUnit selesai, jalankan Playwright di host dengan Docker app dan queue aktif.
+# Suite mencakup regresi game, integrasi API, rekaman, ZIP, ukuran awal dan review dashboard.
 cd e2e && npm ci && npx playwright test
 ```
-Test game membuat tamu bernama `Uji E2E …` di DB dev dan menghapusnya di akhir (`e2e/support/teardown.ts`; data demo dan tamu lain tidak disentuh). Sebagian test mensimulasikan koneksi putus/lambat dan respons hilang dengan `page.route`, dan sementara menutup RSVP lewat tinker (dipulihkan di `finally`).
-Test admin memakai akun testing lokal (review visual) dan membuat/mereset sendiri akun `e2e-first-login@example.test` (jalur cadangan password + 2FA) lewat Artisan (memakai 1 slot admin di DB dev; hapus bila slot dibutuhkan), tidak pernah mencetak password/secret, tidak merekam trace, dan tidak memotret QR 2FA. Review visual mengosongkan lalu membuat 2.000 profil demo, memotret 7 halaman × 5 ukuran × terang/gelap dan gagal bila ada horizontal overflow. Screenshot di `e2e/artifacts/` (di-gitignore). Di Windows Playwright memakai Microsoft Edge yang terpasang; di Linux jalankan `npx playwright install chromium` sekali.
+Test kenangan memakai kamera/mikrofon palsu bawaan Chromium/Edge (`--use-fake-device-for-media-stream`: pola uji + bunyi bip) — rekaman MediaRecorder sungguhan, tetapi **bukan** perangkat atau suara nyata. Test game membuat tamu bernama `Uji E2E …` di DB dev dan menghapusnya (beserta berkas kenangannya) di akhir (`e2e/support/teardown.ts`; data demo dan tamu lain tidak disentuh). Sebagian test mensimulasikan koneksi putus/lambat dan respons hilang dengan `page.route`, dan sementara menutup RSVP lewat tinker (dipulihkan di `finally`).
+Test admin memakai akun testing lokal (review visual) dan membuat/mereset sendiri akun `e2e-first-login@example.test` (jalur cadangan password + 2FA) lewat Artisan (memakai 1 slot admin di DB dev; hapus bila slot dibutuhkan), tidak pernah mencetak password/secret, tidak merekam trace, dan tidak memotret QR 2FA. Review visual membangun ulang 2.000 profil demo, memotret dashboard di lima ukuran dengan tema terang/gelap dan gagal bila ada horizontal overflow. Screenshot di `e2e/artifacts/` (di-gitignore). Di Windows Playwright memakai Microsoft Edge yang terpasang. Di Linux jalankan `npx playwright install chromium` sekali.
+
+Untuk demo Gate Phase 4 di DB dev, jalankan `npx playwright test --project=game-memories-desktop --project=admin-memories` dari `e2e/`. Proyek game merekam pola kamera dan bunyi uji lewat MediaRecorder, lalu mengirim file ke API. Proyek admin memutar sampel sintetis dari `wedding:demo-data`, memilih dua voice note dan mengunduh ZIP hasil worker. Bukti visual tersimpan sebagai `game-memories-desktop-*.png` dan `admin-memories-*.png`. Simpan tangkapan layar dan unduhan yang berisi data uji di luar Git.
 
 ## Backup lokal
 `docker compose exec app php artisan wedding:backup-database` → `backend/storage/app/private/backups/*.sql.gz` (izin 0600, di-gitignore). Enkripsi + salinan off-site dikerjakan di Phase 7/8.

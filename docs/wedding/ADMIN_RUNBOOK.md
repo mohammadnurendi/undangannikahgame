@@ -42,5 +42,17 @@ Efek: secret TOTP dan recovery code dihapus, semua sesi diakhiri; akun harus men
 3. Pemilik mengamankan akun Google-nya (ganti password Google, aktifkan verifikasi 2 langkah Google, cek perangkat di myaccount.google.com).
 4. Periksa **Audit Log** (filter admin + rentang tanggal) untuk login, export, blokir dan perubahan pengaturan yang mencurigakan.
 
+## Permintaan tamu menghapus kenangannya
+Verifikasi dulu bahwa peminta memang pemilik profil (mis. lewat mempelai yang mengenalnya); nama profil tidak membuktikan identitas. Cari Guest ID di **Data Tamu → Detail Tamu**, lalu:
+```bash
+docker compose exec app php artisan wedding:memories-delete <guest-id> --kind=all|text|audio|video
+```
+Berkas dan baris kenangan dihapus permanen. Perintah juga membatalkan ZIP yang masih di server untuk jenis yang dihapus serta ZIP lintas jenis, karena arsip itu berpotensi memuat salinannya. Admin bisa membuat ZIP baru setelah penghapusan. Salinan yang telah diunduh perlu ditangani di luar aplikasi. Profil, RSVP dan progres dipertahankan. Audit log mencatat tindakan dan jenis kenangan, tanpa isi pesan atau rekaman. Kebijakan retensi final disepakati sebelum produksi (PRODUCT.md).
+
+## Pemulihan upload/ZIP yang terhenti
+`wedding:memories-cleanup` berjalan otomatis tiap 10 menit lewat scheduler (melepas reservasi upload macet, menghapus berkas sementara/yatim/versi lama dan ZIP kedaluwarsa; berkas aktif tidak pernah disentuh). Bisa dijalankan manual dengan perintah yang sama.
+
+ZIP membutuhkan dua ruang untuk periode singkat apabila berkas masuk ketika ZIP dibuat. Worker memeriksa ruang kosong dan margin disk sebelum menulis, serta membatasi antrean ke dua ekspor aktif. Tinjau status di bagian **Unduhan ZIP**. Jika ada entri `berkas hilang`, manifest menyebutkan berkas yang dilewati. Bila ZIP gagal, periksa kapasitas disk serta status container `queue` dan `scheduler`, lalu minta ekspor baru dari dashboard.
+
 ## Batas kemampuan audit log
 Aplikasi hanya menambah catatan audit (tidak ada fitur ubah/hapus, dan model menolak update/delete). Namun siapa pun dengan akses langsung ke database atau VPS tetap mampu mengubah data secara teknis. Audit log **bukan** bukti tak terubah sampai ada mekanisme tambahan (mis. salinan append-only di luar server), yang direncanakan bersama backup off-site di Phase 7/8.

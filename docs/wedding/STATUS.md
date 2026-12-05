@@ -1,5 +1,73 @@
 # Development status
 
+## 2026-12-05 · Phase 4 (Wedding Memories) selesai · menunggu review gate
+Phase 3 disetujui. Branch sama, tanpa push/merge/deploy. `assets/` dan `_arsip/` tidak diubah. Engine game: `game.js` tidak berubah di Phase 4; `musik.js` +`hold()` (menahan gamelan saat merekam tanpa mengubah pilihan suara tamu).
+
+### Catatan Phase 3 yang diselesaikan
+- Tombol Putar kisah/Suara di lanskap & indikator simpan yang tertutup peta: sudah diperbaiki di commit Phase 3 (`f29b204`), diverifikasi ulang dengan screenshot.
+- **Antrean progres lama setelah "Main ulang":** kunjungan kini membawa nomor run; server menolak run lama (409 STALE_RUN), klien membuang antrean run lama (test PHPUnit + E2E).
+- **Banyak tab:** E2E dua tab dengan profil berbeda membuktikan tulisan tab lama ditolak (PROFILE_CHANGED) dan data tidak tertukar.
+- **Turnstile (kunci uji resmi Cloudflare)** di dev & E2E: berhasil (token dummy sampai server), sitekey selalu-gagal, script gagal dimuat → coba lagi, token sudah dipakai (`timeout-or-duplicate`), timeout/outage (fail closed 503), retry dengan token baru, token kebesaran. Production menolak boot dengan kunci kosong atau kunci uji, dan memeriksa `hostname`. **Temuan:** secret uji selalu-lolos ternyata menerima token apa pun (bukan hanya token dummy seperti di dokumentasi) — alasan tambahan kunci uji tidak boleh ke production (ADR-037).
+
+### Implementasi Phase 4
+- **Game (lazy-load `js/kenangan.js` 9,0 KB gzip + `css/kenangan.css` 1,5 KB, hanya saat Pos Ucapan dibuka):** tiga kartu (Tulis Ucapan, Rekam Suara, Rekam Video) dengan status, pratinjau kiriman aktif, sisa kesempatan, tombol buat/rekam, persetujuan, lewati pos. Ucapan: textarea, penghitung, draf otomatis (meneruskan draf Phase 3), pratinjau, kirim + 1 revisi. Suara: izin hanya saat ditekan, timer, meter level, berhenti otomatis 10 dtk, pratinjau, rekam ulang, unggah dengan progres. Video: kamera depan, ganti kamera bila ada, hitung mundur 3, berhenti otomatis 5 dtk, pratinjau, unggah. Negosiasi MIME (`isTypeSupported`), kualitas adaptif per perangkat, ukuran dicek sebelum kirim. Draf rekaman di IndexedDB per profil (24 jam), dihapus hanya setelah 2xx; kunci idempoten disimpan bersama draf (juga untuk ucapan) sehingga refresh setelah respons hilang tidak menggandakan. Musik & render game ditahan selama merekam/pratinjau; track, timer, dan object URL dilepas saat batal/tutup/ganti tampilan; izin yang baru diberikan setelah dialog ditutup langsung dilepas; rekaman dihentikan bila tab disembunyikan.
+- **Server:** migrasi `2026_12_07_000001_create_memories_tables` (`memories`, `memory_versions`, `memory_exports`), `App\Memory\MemoryStore` (reservasi → validasi → pindah → commit, ADR-033), `MediaProbe` (magic bytes + ffprobe + decode penuh + deteksi terpotong, ADR-034), `MediaResponse` (Range, no-store), endpoint `GET /me/memories`, `PUT /me/memories/text`, `POST /me/memories/{audio|video}`, `GET /me/memories/{kind}/media`; rate limit unggah per sesi (bukan per IP); batas transport 600 000 B; kuota storage global aman terhadap unggahan paralel; cleanup terjadwal dan perintah hapus atas permintaan tamu.
+- **Dashboard:** menu Ucapan / Voice Note / Video aktif (cari nama/Guest ID, filter baca, favorit, perlu ditinjau, status kiriman, sumber, tanggal, urutan, paginasi server, pilih banyak, tandai dibaca, putar lazy, unduh individual, ZIP pilihan/semua sesuai filter dengan status antrean, CSV ucapan); Overview panel Kenangan (jumlah per jenis, belum dibaca, storage); Detail Tamu bagian Kenangan; Pengaturan Kenangan (sakelar utama + per jenis, batas karakter 50–1000, kuota storage 100–20 480 MB). Data demo: 825 ucapan, 332 voice note, 198 video sintetis untuk 2.000 profil.
+- **Dev:** image Docker dev kini berisi `ffmpeg`/`ffprobe` 7.1.5.
+
+### Perubahan dari luar sesi ini
+Selama Phase 4, beberapa berkas di worktree diubah di luar sesi Claude ini (pemiliknya tidak diketahui dari sesi ini; satu sesi lain di mesin berstatus idle). Isinya ditinjau baris per baris, konsisten, dan dipertahankan: penjaga sesi async di `kenangan.js`, kunci idempoten ucapan yang bertahan setelah refresh, draf yang dihapus hanya bila kuncinya cocok, header `X-Guest-Profile` eksplisit, `profileId` eksplisit di draf `tamu.js`, pemuat aset per berkas di `app.js`, cleanup ekspor yang aman terhadap race, dua test E2E baru (revisi ucapan respons hilang; izin mikrofon setelah dialog ditutup), pemeriksaan isi ZIP di E2E admin, ZIP "semua kenangan" (migrasi `2026_12_07_000002`, `kind = all`), `retry_after` queue 930 dtk (di atas timeout job ZIP 900 dtk — nilai lama 90 dtk akan menjalankan ulang job ZIP yang masih berjalan secara paralel), dan README game yang diperbarui.
+
+### Perintah & hasil (dijalankan)
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Pint / Larastan level 7 | PASS (163 berkas) / PASS (0 error) |
+| PHPUnit (MariaDB) | PASS **256 test / 1991 assertion**, 0 skipped (termasuk grup `network`: siteverify Cloudflare sungguhan) |
+| TypeScript / lint+format / build dashboard | PASS / PASS / PASS |
+| composer audit, npm audit (backend, e2e) | PASS (0 kerentanan) |
+| Playwright run penuh terakhir yang selesai | 50 / 54 PASS; 4 gagal diperbaiki lalu diverifikasi ulang: tiga profil (desktop ✔), ZIP admin ✔, video 390 ✔ ×3, + 2 test baru ✔ |
+| Playwright run konfirmasi final | **Dihentikan otomatis karena memori sistem hampir habis** setelah 5/5 PASS (regresi game 4 ukuran + integrasi). Tidak dijalankan ulang. |
+
+**Belum diverifikasi ulang setelah perbaikan:** "tiga profil" pada proyek 360 (perbaikan test sama dengan desktop yang sudah PASS). Run penuh perlu diulang saat memori cukup.
+
+### Ukuran & kualitas rekaman (perangkat palsu Edge — bukan HP nyata)
+- Voice note: `audio/webm` (Opus) 38 112 B, 9 840 ms (berhenti otomatis), sama di desktop/390/844.
+- Video: `video/mp4` (H.264) 171–175 KB, 4,8 dtk, 640×480 (desktop, 390, 844). Di bawah 500 KB dengan langkah kualitas pertama.
+- Fixture sintetis ffmpeg (PHPUnit): Opus/WebM, Opus/Ogg, AAC/MP4, WebM tanpa header durasi, VP8+Opus/WebM, H.264+AAC/MP4 diterima; >10 dtk, >100 KB, >5 dtk, >500 KB, >1280 px, terpotong, PHP/PNG berganti nama, jenis tertukar ditolak.
+
+### Pemakaian resource (PC dev, Docker Desktop Windows — bukan VPS)
+- Validasi per berkas: 250–300 ms wall, 160–185 ms CPU proses anak, puncak RSS 57–113 MB (batas 512 MB virtual, 10 dtk).
+- Unggah end-to-end lokal (HTTP, termasuk validasi): 0,49–0,58 dtk.
+- ZIP massal: 332 voice note → 5,6 MB dalam 9,8 dtk; 198 video → 13,3 MB dalam 6,8 dtk; memori PHP ±28 MB konstan; CPU ±0,1–0,3 dtk (I/O bind-mount mendominasi).
+- Dashboard 2.000 profil: halaman Kenangan 106–184 ms, 6 query; Overview 177 ms, 15 query.
+- Storage demo: 530 berkas aktif, 18,8 MB.
+- **Unduhan awal game:** 1 350 858 B / 32 request (Phase 3: 1 346 436 B; +4,4 KB), di bawah 1,5 MB; perekam tidak termasuk (dicek otomatis).
+
+### Temuan selama Phase 4 (sudah ditangani)
+- Berkas terpotong lolos pemeriksaan header → decode penuh + perbandingan durasi header vs paket.
+- `prlimit` 256 MB menggagalkan thread ffmpeg; decode acak gagal karena arena malloc → 512 MB + `MALLOC_ARENA_MAX=2` (stabil 40/40).
+- Peringatan stderr ffmpeg pada MP4 yang sah sempat menolak rekaman valid → hanya kegagalan decode (exit) yang menolak; peringatan dicatat ringkas.
+- Tandai dibaca otomatis saat diputar membuat item hilang dari daftar "belum dibaca" → ditandai manual.
+- Pemutar audio inline lebar 0 → lebar tetap.
+- Halaman POST di balik konfirmasi kata sandi berakhir 405 → route GET pendamping.
+- Iterator direktori PHP di mount 9p hanya melihat 90/601 berkas → cleanup memakai `readdir()` (ADR-038); 340 berkas yatim dev terhapus.
+- Test lama yang menjalankan data demo sempat menulis berkas sintetis ke storage dev → `Storage::fake`.
+
+### Risiko & keterbatasan
+- **Belum diuji di perangkat nyata:** Android Chrome, iOS Safari, Firefox, WebView WhatsApp/Instagram. Semua rekaman E2E memakai kamera/mikrofon palsu Edge. Perekaman di HP lewat IP LAN butuh HTTPS (belum disiapkan).
+- Kualitas suara/wajah nyata, perilaku `interactive-widget`, dan FPS di HP belum diukur.
+- Temuan terbuka (kecil): pratinjau rekaman di lanskap 844×390 terbuka dalam keadaan tergulir ke bawah sehingga pemutar perlu digulir ke atas.
+- Kebijakan retensi & penghapusan final belum disepakati (dibutuhkan sebelum production).
+- Moderasi hanya penanda internal; tidak ada penyaringan otomatis isi rekaman (sengaja, tidak ada AI/pihak ketiga).
+- Angka performa dari PC dev; uji beban di Phase 7.
+
+### Keputusan diperlukan
+1. Setujui Phase 4 dan lanjut Phase 5 (Wedding Gift: transfer manual + review, tunai, koreksi append-only, adapter mock + Midtrans sandbox).
+2. Kebijakan retensi kenangan setelah acara (simpan sampai dihapus pemilik, atau batas waktu tertentu).
+
+### Rollback
+Commit Phase 4 terpisah (`git revert` per commit). Migrasi: `php artisan migrate:rollback --step=1` (menghapus tabel kenangan; jalankan `wedding:memories-delete`/hapus folder `storage/app/private/media` bila perlu). Data demo: `wedding:demo-data --clear` (termasuk berkas).
+
 ## 2026-12-05 · Phase 3 (Game Integration) selesai · menunggu review gate
 Phase 2.1 disetujui (Google OAuth sungguhan tetap wajib diuji sebelum production). Branch sama, tanpa push/merge/deploy. `assets/`, `_arsip/`, `film.js`, `musik.js`, `seni.js`, `pemutar-sambutan.js` tidak diubah; `game.js` hanya +19 baris (dua hook).
 

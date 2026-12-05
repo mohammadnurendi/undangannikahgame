@@ -5,6 +5,8 @@ Single event Rifqi Iyadul Husni & Nadzhifah Syarifah Rahmani; ~2,000 people incl
 
 Owner decisions 2026-12-04: (Q2) no public wish wall — a guest sees only their own wishes/recordings; bride, groom and developer see everything in the dashboard. (Q3) the opening film always autoplays and is skippable; the couple's greeting (sambutan) autoplays only on a profile's first play, then a replay button is offered; returning guests resume progress. One recipient bank account; changing it needs bride/groom approval + reauthentication. RSVP max party size is a dashboard setting. Backend is Laravel (DECISIONS.md ADR-007).
 
+Owner decisions 2026-12-05 (Phase 4): written wishes, voice notes (≤10 s, ≤100 KB) and videos (≤5 s, ≤500 KB, target 480p/24 fps, adaptive) are optional and private (owner + authorized admins only, no public wall); per profile and kind one active item and at most two successful submissions (first + one revision), failed/retried/preview attempts never count; explicit storage consent before sending; dashboard switches for memories overall and per kind, text length and a global media quota (default 5 GB); closing never deletes received memories; deletion on guest request via documented procedure; retention policy still to be agreed before production. Turnstile uses Cloudflare testing keys until production activation.
+
 Owner decision 2026-12-05 (Phase 2.1): admins sign in with **Login with Google**; only the three whitelisted Google accounts (Rifqi, Nadzhifah, developer) are accepted, no extra TOTP after Google sign-in. Password + TOTP remains an optional fallback. A local-only test account may log in without TOTP during development only.
 
 ## Guest flow
