@@ -524,7 +524,15 @@
     setLeaveGuard(true);
     levelMeter(meter);
 
-    recorder.ondataavailable = event => { if (event.data && event.data.size) chunks.push(event.data); };
+    // Batas byte dijaga SELAMA merekam: sebagian HP (mis. Safari iOS) mengabaikan bitrate yang diminta, sehingga
+    // rekaman bisa melebihi batas server dan tidak bisa dikirim. Berhenti otomatis sebelum batas (perkiraan 2 potongan lagi).
+    let bytes = 0, sizeStop = false;
+    recorder.ondataavailable = event => {
+      if (!event.data || !event.data.size) return;
+      chunks.push(event.data);
+      bytes += event.data.size;
+      if (recorder.state === 'recording' && bytes + event.data.size * 2 > info.maxBytes * 0.97) { sizeStop = true; recorder.stop(); }
+    };
     recorder.onstop = () => {
       if (active !== capture || !isCurrent(session, stage)) return;
       recorder.onstop = null;
@@ -534,7 +542,8 @@
       release();
       const draft = { blob, mime: blob.type, durationMs, idempotencyKey: key, kind };
       const review = message => { if (isCurrent(session, stage)) reviewView(kind, draft, message); };
-      saveDraft(storageKey, draft).then(() => review()).catch(() => review('Draf tidak bisa disimpan di perangkat ini (penyimpanan browser penuh atau dimatikan). Kirim sebelum menutup halaman, ya.'));
+      const early = sizeStop && blob.size <= info.maxBytes ? 'Rekaman berhenti otomatis di ' + seconds(durationMs) + ' agar ukurannya muat di batas ' + kb(info.maxBytes) + '. Silakan dengarkan/tonton lalu kirim.' : undefined;
+      saveDraft(storageKey, draft).then(() => review(early)).catch(() => review('Draf tidak bisa disimpan di perangkat ini (penyimpanan browser penuh atau dimatikan). Kirim sebelum menutup halaman, ya.'));
     };
     stop.addEventListener('click', () => { stop.disabled = true; if (recorder.state !== 'inactive') recorder.stop(); });
 
