@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use LogicException;
 use RuntimeException;
@@ -20,6 +21,11 @@ class GiftWebhookAndLedgerTest extends TestCase
     use GiftTestHelpers, RefreshDatabase;
 
     private const SB_KEY = 'SB-Mid-server-TESTONLY0000000000000';
+
+    // Fake test values only. Since 28 Oct 2026 notifications are signed with the Signature Secret Key, not the Server Key.
+    private const SIG_KEY = 'TEST-signature-secret-current';
+
+    private const SIG_KEY_OLD = 'TEST-signature-secret-previous';
 
     protected function setUp(): void
     {
@@ -119,7 +125,8 @@ class GiftWebhookAndLedgerTest extends TestCase
 
     public function test_midtrans_sandbox_flow_with_signature_refetch_and_checks(): void
     {
-        config(['wedding.gifts.provider' => 'midtrans_sandbox', 'wedding.gifts.midtrans.server_key' => self::SB_KEY, 'app.url' => 'https://undangan.test']);
+        config(['wedding.gifts.provider' => 'midtrans_sandbox', 'wedding.gifts.midtrans.server_key' => self::SB_KEY,
+            'wedding.gifts.midtrans.signature_secret_key' => self::SIG_KEY, 'app.url' => 'https://undangan.test']);
         $status = ['status_code' => '201', 'transaction_status' => 'pending', 'gross_amount' => '125000.00', 'currency' => 'IDR'];
         Http::fake([
             'app.sandbox.midtrans.com/snap/v1/transactions' => Http::response(['token' => 't', 'redirect_url' => 'https://app.sandbox.midtrans.com/snap/v4/redirection/t'], 201),
@@ -139,15 +146,22 @@ class GiftWebhookAndLedgerTest extends TestCase
             && ! isset($r['customer_details'])
             && $r->hasHeader('Authorization', 'Basic '.base64_encode(self::SB_KEY.':')));
 
-        $notify = function (string $code, string $gross, ?string $signature = null) use ($gift) {
+        $notify = function (string $code, string $gross, ?string $signature = null, string $key = self::SIG_KEY) use ($gift) {
             $body = ['order_id' => $gift->provider_order_id, 'status_code' => $code, 'gross_amount' => $gross, 'transaction_status' => 'settlement'];
-            $body['signature_key'] = $signature ?? hash('sha512', $gift->provider_order_id.$code.$gross.self::SB_KEY);
+            $body['signature_key'] = $signature ?? hash('sha512', $gift->provider_order_id.$code.$gross.$key);
 
             return $this->raw('midtrans', (string) json_encode($body));
         };
 
         // Forged: body claims settlement but the signature does not match.
         $notify('200', '125000.00', hash('sha512', 'forged'))->assertStatus(401);
+        // Signed with the Server Key (pre-2026-10-28 scheme) while the Signature Secret Key differs: refused.
+        $notify('200', '125000.00', null, self::SB_KEY)->assertStatus(401);
+        // During a rotation the previous Signature Secret Key is accepted only when configured.
+        $notify('200', '124999.00', null, self::SIG_KEY_OLD)->assertStatus(401);
+        config(['wedding.gifts.midtrans.signature_secret_key_previous' => self::SIG_KEY_OLD]);
+        $notify('200', '124999.00', null, self::SIG_KEY_OLD)->assertOk();
+        $this->assertSame('pending', $gift->refresh()->status, 'a valid signature only triggers a status re-fetch');
         // Valid signature but the provider (re-fetched) still says pending: body is not trusted.
         $notify('200', '125000.00')->assertOk();
         $this->assertSame('pending', $gift->refresh()->status);
@@ -157,6 +171,22 @@ class GiftWebhookAndLedgerTest extends TestCase
         $gift->refresh();
         $this->assertSame(['paid', 'trx-1', 'qris'], [$gift->status, $gift->provider_transaction_id, $gift->payment_type]);
         $this->assertNull($gift->fee, 'fees are unknown, never invented');
+
+        // Without a Signature Secret Key nothing can be verified: refused and logged as a configuration problem.
+        config(['wedding.gifts.midtrans.signature_secret_key' => '', 'wedding.gifts.midtrans.signature_secret_key_previous' => '']);
+        Log::spy();
+        $notify('200', '125000.00', null, self::SB_KEY)->assertStatus(401);
+        Log::shouldHaveReceived('warning')->withArgs(fn ($message, $context) => $message === 'gift.webhook_rejected' && $context['reason'] === 'signature_secret_key_missing');
+    }
+
+    public function test_midtrans_accepts_new_format_server_keys_but_only_talks_to_the_sandbox(): void
+    {
+        // Newer Server Keys have no documented "SB-Mid-server-" prefix; the sandbox hosts are what keep this test money.
+        config(['wedding.gifts.provider' => 'midtrans_sandbox', 'wedding.gifts.midtrans.server_key' => 'TEST-new-format-server-key']);
+        Http::fake(['app.sandbox.midtrans.com/*' => Http::response(['redirect_url' => 'https://app.sandbox.midtrans.com/x'], 201)]);
+        $this->startCheckout($this->giftGuest(), 100_000)->assertCreated();
+        Http::assertSent(fn (HttpRequest $r) => str_starts_with($r->url(), 'https://app.sandbox.midtrans.com/'));
+        Http::assertNotSent(fn (HttpRequest $r) => str_contains($r->url(), 'app.midtrans.com') && ! str_contains($r->url(), 'sandbox'));
     }
 
     public function test_midtrans_refuses_non_sandbox_keys_and_mismatched_amounts(): void

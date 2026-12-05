@@ -80,8 +80,14 @@ return [
         // none | mock (local/E2E only, refused in production) | midtrans_sandbox
         'provider' => env('GIFT_PROVIDER', 'none'),
         'midtrans' => [
-            // Sandbox server key only ("SB-Mid-server-…"); anything else is refused by the adapter.
+            // Sandbox credentials only: every URL below is the Midtrans SANDBOX host, so a production key cannot move
+            // real money here (sandbox rejects it). Keys in the production "Mid-server-…" format are refused outright.
+            // Server Key: Basic auth for Snap and the status API.
             'server_key' => env('MIDTRANS_SERVER_KEY', ''),
+            // Signature Secret Key (dashboard → Access Keys): verifies notification signature_key since 28 Oct 2026,
+            // SHA512(order_id + status_code + gross_amount + key). PREVIOUS is optional, only while rotating.
+            'signature_secret_key' => env('MIDTRANS_SIGNATURE_SECRET_KEY', ''),
+            'signature_secret_key_previous' => env('MIDTRANS_SIGNATURE_SECRET_KEY_PREVIOUS', ''),
             'snap_url' => 'https://app.sandbox.midtrans.com/snap/v1/transactions',
             'api_url' => 'https://api.sandbox.midtrans.com',
             // shortcut: Snap value for QRIS is not stated on the docs pages read 2026-12-05; confirm in the sandbox smoke test.

@@ -10,9 +10,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 
 /**
- * Midtrans Snap, SANDBOX ONLY (test money). Endpoints are compiled into config and the key must be a sandbox
- * server key, so this class cannot reach production even if misconfigured. No customer data is sent.
- * Docs: docs.midtrans.com (Snap backend integration, HTTP notification, transaction status API).
+ * Midtrans Snap, SANDBOX ONLY (test money). Endpoints are compiled into config (sandbox hosts) and keys in the
+ * production format are refused, so this class cannot reach production even if misconfigured. No customer data.
+ * Notifications are verified with the Signature Secret Key (docs.midtrans.com/docs/access-keys: since 28 Oct 2026
+ * no longer the Server Key), optionally also the previous one during a rotation; then the status is re-fetched.
  */
 class MidtransSandboxProvider implements PaymentProvider
 {
@@ -78,23 +79,48 @@ class MidtransSandboxProvider implements PaymentProvider
         );
     }
 
-    /** Midtrans signature: SHA512(order_id + status_code + gross_amount + server_key). */
+    /** signature_key = hex SHA512(order_id + status_code + gross_amount + Signature Secret Key), constant-time compare. */
     public function verifiedOrderId(Request $request): ?string
     {
         $order = $request->json('order_id');
         $code = $request->json('status_code');
         $gross = $request->json('gross_amount');
         $signature = $request->json('signature_key');
-        if (! is_string($order) || ! is_string($code) || ! is_string($gross) || ! is_string($signature) || $this->key() === null) {
+        if (! is_string($order) || ! is_string($code) || ! is_string($gross) || ! is_string($signature)) {
             return null;
         }
+        foreach (self::signatureKeys() as $key) {
+            if (hash_equals(hash('sha512', $order.$code.$gross.$key), strtolower($signature))) {
+                return $order;
+            }
+        }
 
-        return hash_equals(hash('sha512', $order.$code.$gross.$this->key()), $signature) ? $order : null;
+        return null;
+    }
+
+    /**
+     * Current key, plus the previous one only while rotating. No fallback to the Server Key: after a key change the
+     * two differ, and silently using the wrong one would reject (or wrongly accept) notifications.
+     *
+     * @return list<string>
+     */
+    private static function signatureKeys(): array
+    {
+        return array_values(array_filter([
+            trim((string) config('wedding.gifts.midtrans.signature_secret_key')),
+            trim((string) config('wedding.gifts.midtrans.signature_secret_key_previous')),
+        ], fn (string $key) => $key !== ''));
+    }
+
+    /** Whether notifications can be verified at all (logged as a configuration problem instead of a forgery). */
+    public static function canVerifyNotifications(): bool
+    {
+        return self::signatureKeys() !== [];
     }
 
     private function http(): PendingRequest
     {
-        $key = $this->key() ?? throw new GatewayUnavailable('MIDTRANS_SERVER_KEY is not a sandbox server key');
+        $key = $this->key() ?? throw new GatewayUnavailable('MIDTRANS_SERVER_KEY is empty or a production-format key');
 
         return Http::withBasicAuth($key, '')->acceptJson()->asJson()
             ->timeout((int) config('wedding.gifts.midtrans.timeout_seconds'))->connectTimeout(5);
@@ -112,12 +138,15 @@ class MidtransSandboxProvider implements PaymentProvider
         }
     }
 
-    /** Sandbox server keys only; anything else (empty, production "Mid-server-…") is refused. */
+    /**
+     * The Server Key, unless empty or in the production format ("Mid-server-…"). Newer keys have no documented
+     * prefix, so the sandbox guarantee is the compiled sandbox URLs (a production key fails authentication there).
+     */
     private function key(): ?string
     {
-        $key = (string) config('wedding.gifts.midtrans.server_key');
+        $key = trim((string) config('wedding.gifts.midtrans.server_key'));
 
-        return str_starts_with($key, 'SB-Mid-server-') ? $key : null;
+        return $key === '' || str_starts_with($key, 'Mid-server-') ? null : $key;
     }
 
     /** "100000.00" → 100000; fractional rupiah is not something we ever create, so it cannot match. */

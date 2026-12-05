@@ -47,7 +47,14 @@ Development dan test otomatis memakai kunci uji resmi (tanpa akun Cloudflare): d
 
 ## Hadiah / Amplop (Phase 5)
 - `GIFT_PROVIDER=mock` di `backend/.env` (lokal): QRIS memakai checkout simulasi `/mock-checkout/…` berlabel MODE UJI; tidak ada uang atau panggilan Midtrans. Production menolak boot bila nilainya bukan `none`.
-- Midtrans **sandbox** (opsional): `GIFT_PROVIDER=midtrans_sandbox` + `MIDTRANS_SERVER_KEY=SB-Mid-server-…` (kunci sandbox dari dashboard Midtrans; kunci lain ditolak). Notifikasi Midtrans butuh URL publik HTTPS ke `/api/v1/webhooks/midtrans`; tanpa itu status tetap diperbarui oleh `wedding:gifts-sync` dan saat tamu kembali ke pos Amplop.
+- Midtrans **sandbox** asli: isi sendiri di `backend/.env` (jangan di-commit, jangan dicetak) dari dashboard Midtrans **Sandbox** → Settings → Access Keys:
+  - `MIDTRANS_SERVER_KEY` — Server Key (otorisasi Snap & cek status).
+  - `MIDTRANS_SIGNATURE_SECRET_KEY` — Signature Secret Key (verifikasi `signature_key` notifikasi; sejak 28 Okt 2026 bukan Server Key).
+  - `MIDTRANS_SIGNATURE_SECRET_KEY_PREVIOUS` — opsional, hanya saat merotasi Signature Secret Key.
+  - Client Key **tidak dipakai** (checkout lewat redirect Snap, bukan Snap.js).
+  - Lalu `GIFT_PROVIDER=midtrans_sandbox` dan `docker compose exec app php artisan config:clear`. Kembali ke `mock` untuk E2E.
+  - Semua URL dikompilasi ke host sandbox; key berformat production (`Mid-server-…`) ditolak. Production menolak boot selain `GIFT_PROVIDER=none`.
+  - Notifikasi Midtrans butuh URL publik HTTPS ke `/api/v1/webhooks/midtrans` (Settings → Payment → Notification URL). Tanpa itu, status tetap diperbarui saat tamu kembali ke pos Amplop dan oleh `wedding:gifts-sync` (tiap 5 menit).
 - Transfer bank tampil setelah ada rekening yang disetujui (dashboard → Pencairan Dana: usulan oleh satu admin, persetujuan oleh pengantin lain). E2E membuat rekening uji sementara bila belum ada.
 - Setelah menarik perubahan Phase 5: `docker compose exec app php artisan migrate`.
 - E2E: `npx playwright test --project=game-gift-desktop --project=game-gift-360`.

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Gift\GatewayUnavailable;
 use App\Gift\GiftLedger;
+use App\Gift\MidtransSandboxProvider;
 use App\Http\Controllers\Controller;
 use App\Models\Gift;
 use Illuminate\Http\JsonResponse;
@@ -24,7 +25,8 @@ class GiftWebhookController extends Controller
         }
         $order = $gateway->verifiedOrderId($request);
         if ($order === null) {
-            Log::warning('gift.webhook_rejected', ['provider' => $provider, 'reason' => 'signature']);
+            $unconfigured = $gateway instanceof MidtransSandboxProvider && ! MidtransSandboxProvider::canVerifyNotifications();
+            Log::warning('gift.webhook_rejected', ['provider' => $provider, 'reason' => $unconfigured ? 'signature_secret_key_missing' : 'signature']);
 
             return new JsonResponse(['code' => 'INVALID_SIGNATURE'], 401);
         }

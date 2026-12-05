@@ -1,5 +1,10 @@
 # Development status
 
+## 2026-12-05 · Midtrans Sandbox asli: konfigurasi disiapkan (belum diuji dengan key asli)
+- Verifikasi notifikasi kini memakai Signature Secret Key (ADR-055), rotasi didukung, key berformat production ditolak; test PHPUnit gift 24/24 PASS, Larastan PASS.
+- Owner mengisi sendiri di `backend/.env` (tidak di-commit): `MIDTRANS_SERVER_KEY`, `MIDTRANS_SIGNATURE_SECRET_KEY` (opsional `MIDTRANS_SIGNATURE_SECRET_KEY_PREVIOUS`), lalu `GIFT_PROVIDER=midtrans_sandbox`. Client Key tidak dipakai. Production tetap nonaktif.
+- Release blocker tetap: transaksi sandbox nyata end-to-end (checkout QRIS, notifikasi lewat URL publik HTTPS, cek ulang status) + verifikasi `other_qris`.
+
 ## 2026-12-05 · Phase 6.1 (Game & Animation Refinement) selesai · menunggu review visual owner
 Phase 6 disetujui. Laporan lengkap: `PHASE6.1-REPORT.md`; brief: `PHASE6.1-REVISION.md` (termasuk revisi 2a: sambutan tanpa suara). Branch sama, tanpa push/deploy/pembayaran live/Phase 7.
 - Wajah foto Yadul & Rahma (body-only non-destruktif + layer stiker, dimuat per adegan, fallback aman), film 8 bab, sambutan dialog animasi tanpa VN, salaman & doa (lokal, berulang), SFX sintetis, data resmi + countdown akad, pratinjau admin tanpa data tamu (ADR-051…054).
