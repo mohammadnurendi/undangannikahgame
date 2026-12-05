@@ -6,7 +6,7 @@ Pengantin: **Rifqi Iyadul Husni** dan **Nadzhifah Syarifah Rahmani**. Gaya chibi
 
 ## Menjalankan
 
-Buka `dist/index.html` di browser, atau hosting folder `dist` di server statis mana pun. Tidak ada proses build atau dependensi. Fon (Lilita One & Fredoka) dimuat dari Google Fonts; tanpa internet dipakai fon sistem.
+Jalankan game dari `http://127.0.0.1:8000/` dengan Docker sesuai [panduan pengembangan lokal](../../docs/wedding/LOCAL_DEV.md). Folder `dist` disajikan sebagai file statis pada origin yang sama dengan API Laravel. Game tidak memerlukan proses build. Fon (Lilita One & Fredoka) dimuat dari Google Fonts, dengan fon sistem sebagai cadangan.
 
 ## Alur tamu
 
@@ -77,7 +77,7 @@ dist/                          ← folder yang di-hosting
 - **Musik**: gamelan degung digubah khusus dan dibangkitkan langsung di browser, jadi tidak ada berkas musik yang diunduh. Suasananya berganti otomatis: *story* (film, pelan dengan suling), *menu*, *sambutan* (lembut), dan *game*. Tiap bagian film diberi denting kenong, dan saat pengantin duduk di pelaminan terdengar gong. Untuk memakai rekaman gamelan sendiri, isi `music: { src: 'audio/musik/gamelan.mp3' }` di `config.js`; berkas akan diputar berulang menggantikan musik bawaan.
 - **Pos**: nama, urutan, dan ajakan penjaga (`guard`) di `dist/js/data/stations.js`. Hapus `guard` dari sebuah pos bila pos itu boleh dilewati.
 
-RSVP, ucapan, dan progres masih disimpan di localStorage perangkat pengunjung. Belum ada pengiriman ke mempelai, sinkronisasi antarperangkat, atau transaksi transfer. Sambungkan ke layanan penyimpanan bersama sebelum dipakai sebagai undangan sungguhan.
+RSVP, progres dan kenangan yang berhasil dikirim tersimpan melalui API Laravel. Di Pos Ucapan, tamu bisa menulis ucapan, merekam voice note hingga 10 detik, atau merekam video hingga 5 detik. Semuanya opsional. Tamu dapat meninjau hasilnya sebelum memberikan persetujuan dan mengirim. Draf rekaman tersimpan per profil di IndexedDB hingga 24 jam. Kamera dan mikrofon memerlukan origin aman seperti `localhost` atau HTTPS. Pemain bisa berpindah ke Pelaminan tanpa mengirim kenangan. Transaksi hadiah direncanakan pada Phase 5.
 
 ## Tokoh di film intro
 

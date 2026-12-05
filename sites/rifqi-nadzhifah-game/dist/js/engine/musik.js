@@ -356,7 +356,7 @@
 
   /* ---------- Izin suara dari browser ---------- */
   const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'mousedown', 'keydown', 'click'];
-  function locked() { return !!S.ctx && !S.muted && S.ctx.state !== 'running' && !document.hidden; }
+  function locked() { return !!S.ctx && !S.muted && !S.held && S.ctx.state !== 'running' && !document.hidden; }
   function armUnlock() {
     if (S.armed) return;
     S.armed = true;
@@ -368,7 +368,7 @@
   }
   // Dipanggil dari sentuhan/klik/tombol apa pun: membuka kunci suara (sekali saja).
   function unlock() {
-    if (!S.ctx || S.muted || S.ctx.state === 'running') return;
+    if (!S.ctx || S.muted || S.held || S.ctx.state === 'running') return;
     S.unlockAt = performance.now();
     try {
       const b = S.ctx.createBufferSource();
@@ -394,7 +394,7 @@
     }, 400);
   }
   function resume() {
-    if (!S.ctx || S.muted || document.hidden) return;
+    if (!S.ctx || S.muted || S.held || document.hidden) return;
     window.clearTimeout(S.suspendTimer);
     if (S.ctx.state !== 'running') {
       S.ctx.resume().then(() => { S.next = S.ctx.currentTime + 0.08; }).catch(() => {});
@@ -435,6 +435,14 @@
     }
     syncButtons();
     document.dispatchEvent(new CustomEvent('sound-change', { detail: { muted: S.muted } }));
+  }
+  // Tahan musik sementara (mis. saat merekam suara/video) tanpa mengubah pilihan suara tamu.
+  function hold(on) {
+    S.held = !!on;
+    if (!S.ctx) return;
+    if (S.held) { S.ctx.suspend().catch(() => {}); if (S.file) S.file.pause(); }
+    else resume();
+    syncButtons();
   }
   function toggle() {
     // Ketukan yang baru saja membuka izin suara tidak ikut mematikan musik.
@@ -480,7 +488,7 @@
   else bindButtons();
 
   window.WeddingMusic = {
-    start, setMood, duck, toggle, sfx, renderPreview, bindButtons,
+    start, setMood, duck, toggle, hold, sfx, renderPreview, bindButtons,
     isMuted: () => S.muted,
     isStarted: () => S.started,
     isLocked: locked

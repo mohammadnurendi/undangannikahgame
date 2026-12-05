@@ -237,6 +237,7 @@
     const number = String(STATION_LIST.indexOf(station) + 1).padStart(2, '0');
     document.getElementById('dialog-title').textContent = station.dialogTitle;
     document.getElementById('dialog-eyebrow').textContent = 'Pos ' + number + ' · ' + station.title;
+    if (window.WeddingMemories) window.WeddingMemories.close();
     dialogContent.replaceChildren();
     renderSeq += 1;
     RENDERERS[id]();
@@ -540,25 +541,45 @@
     dialogContent.append(stack);
   }
 
-  /* Pos 05 — Ucapan: pengiriman ke mempelai dibuka pada tahap berikutnya. Sampai saat itu tulisan
-     hanya draf di perangkat ini (per profil) dan tidak pernah ditampilkan sebagai terkirim. */
+  /* Pos 05 — Ucapan & kenangan: modulnya (js/kenangan.js + css) dimuat hanya saat pos ini dibuka,
+     agar unduhan awal game tidak bertambah. */
+  let memoriesScript = null;
+  let memoriesStyle = null;
+  function loadMemoryAsset(asset) {
+    return new Promise((resolve, reject) => {
+      asset.onload = resolve;
+      asset.onerror = () => { asset.remove(); reject(new Error('Aset Pos Ucapan belum dapat dimuat.')); };
+      document.head.append(asset);
+    });
+  }
+  function loadMemories() {
+    if (!memoriesStyle) {
+      memoriesStyle = loadMemoryAsset(element('link', { rel: 'stylesheet', href: 'css/kenangan.css' }))
+        .catch(error => { memoriesStyle = null; throw error; });
+    }
+    if (!memoriesScript) {
+      memoriesScript = loadMemoryAsset(element('script', { src: 'js/kenangan.js' }))
+        .catch(error => { memoriesScript = null; throw error; });
+    }
+    return Promise.all([memoriesStyle, memoriesScript]);
+  }
+
   function renderWishes() {
-    const draft = Guest.readDraft('ucapan');
-    const message = element('textarea', { name: 'message', maxlength: 500, rows: 4, placeholder: 'Tuliskan doa atau ucapan baikmu…' });
-    message.value = typeof draft === 'string' ? draft.slice(0, 500) : '';
-    const counter = element('p', { className: 'modal-note field-counter', 'aria-live': 'polite' });
-    const update = () => {
-      counter.textContent = message.value.length + '/500 karakter · ' + (Guest.saveDraft('ucapan', message.value) ? 'draf tersimpan di perangkat ini' : 'draf tidak dapat disimpan di perangkat ini');
-    };
-    message.addEventListener('input', update);
-    counter.textContent = message.value.length + '/500 karakter';
-    dialogContent.append(element('div', { className: 'modal-stack' }, [
-      element('p', { className: 'modal-lead', text: 'Titip doa untuk Rifqi dan Nadzhifah.' }),
-      note('Pengiriman ucapan, voice note, dan video ke mempelai segera dibuka. Untuk sementara tulisanmu hanya disimpan sebagai draf di perangkat ini dan belum terkirim.', 'warning'),
-      field('Doa dan ucapan (draf)', message),
-      counter,
-      element('p', { className: 'modal-note', text: 'Ucapan tidak wajib. Kamu tetap bisa lanjut ke Pelaminan.' })
-    ]));
+    const seq = renderSeq;
+    const stack = element('div', { className: 'modal-stack' }, [
+      element('p', { className: 'notice notice--loading', role: 'status', text: 'Memuat pos ucapan…' })
+    ]);
+    dialogContent.append(stack);
+    loadMemories().then(() => {
+      if (seq !== renderSeq || !dialog.open) return;
+      window.WeddingMemories.open(stack, { profileId: profile.id, close: () => dialog.close() });
+    }).catch(() => {
+      if (seq !== renderSeq || !dialog.open) return;
+      const retry = button('Coba lagi', 'button--secondary');
+      retry.addEventListener('click', () => { stack.remove(); renderSeq += 1; renderWishes(); });
+      stack.replaceChildren(note('Pos ucapan belum dapat dimuat. Periksa koneksi lalu coba lagi. Ucapan tidak wajib; kamu bisa lanjut ke Pelaminan.', 'warning'),
+        element('div', { className: 'form-actions' }, [retry]));
+    });
   }
 
   /* Pos 06 — Pelaminan */
@@ -933,6 +954,8 @@
     });
     dialog.addEventListener('close', () => {
       renderSeq += 1;
+      // Kamera/mikrofon dilepas dan game/musik dipulihkan setiap kali dialog ditutup.
+      if (window.WeddingMemories) window.WeddingMemories.close();
       if (dialogOpener && dialogOpener.isConnected && typeof dialogOpener.focus === 'function') dialogOpener.focus({ preventScroll: true });
     });
   }

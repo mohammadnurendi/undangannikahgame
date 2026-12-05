@@ -22,7 +22,9 @@
       this.fieldErrors = (extra && extra.fieldErrors) || {};
       this.retryAfter = (extra && extra.retryAfter) || 0;
       // Masalah jaringan/server sementara: aman dicoba lagi bila permintaannya idempoten.
-      this.retryable = status === 0 || RETRY_STATUS.includes(status) || code === 'IDEMPOTENCY_IN_PROGRESS';
+      // Token Turnstile sekali pakai: kegagalan verifikasi tidak pernah diulang otomatis dengan token yang sama.
+      this.retryable = (status === 0 || RETRY_STATUS.includes(status) || code === 'IDEMPOTENCY_IN_PROGRESS' || code === 'SUBMISSION_IN_PROGRESS')
+        && String(code).indexOf('CHALLENGE_') !== 0;
       // Tidak bisa dipulihkan dengan mencoba lagi: sesi/profil diblokir, berakhir, atau diganti di tab lain.
       this.fatal = ['SESSION_BLOCKED', 'PROFILE_BLOCKED', 'GUEST_SESSION_REQUIRED', 'PROFILE_CHANGED', 'NO_PROFILE_SELECTED'].includes(code);
     }
@@ -99,6 +101,54 @@
     }
   }
 
+  function headersFor(path, options) {
+    const headers = { Accept: 'application/json' };
+    if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
+    if (profileId && path.indexOf('/me') === 0) headers['X-Guest-Profile'] = profileId;
+    if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
+    Object.assign(headers, options.headers || {});
+    return headers;
+  }
+
+  function xhrOnce(path, form, options) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', BASE + path);
+      Object.entries(headersFor(path, options)).forEach(([key, value]) => xhr.setRequestHeader(key, value));
+      xhr.timeout = 60000;
+      if (options.onProgress) xhr.upload.onprogress = event => { if (event.lengthComputable) options.onProgress(event.loaded / event.total); };
+      xhr.onload = () => {
+        let data = null;
+        try { data = JSON.parse(xhr.responseText); } catch (error) { data = null; }
+        if (xhr.status >= 200 && xhr.status < 300) { resolve(data); return; }
+        reject(new ApiError(xhr.status, (data && data.code) || 'HTTP_' + xhr.status,
+          (data && data.message) || 'Server sedang bermasalah. Coba lagi sebentar lagi.',
+          { fieldErrors: data && data.fieldErrors, retryAfter: Number(xhr.getResponseHeader('Retry-After')) || 0 }));
+      };
+      const failed = () => reject(new ApiError(0, navigator.onLine === false ? 'OFFLINE' : 'NETWORK_ERROR',
+        navigator.onLine === false ? 'Perangkatmu sedang offline. Periksa koneksi internet lalu coba lagi.' : 'Koneksi terputus saat mengirim. Coba lagi.'));
+      xhr.onerror = failed;
+      xhr.ontimeout = failed;
+      xhr.send(form);
+    });
+  }
+
+  /**
+   * Unggah berkas (multipart) dengan progres. Wajib Idempotency-Key: percobaan ulang (terbatas) memakai kunci
+   * yang sama, jadi respons yang hilang tidak membuat kiriman ganda.
+   */
+  async function upload(path, makeForm, options) {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await xhrOnce(path, makeForm(), options);
+      } catch (error) {
+        if (!error.retryable || attempt >= (options.attempts || MAX_ATTEMPTS)) throw error;
+        if (options.onRetry) options.onRetry(attempt);
+        await sleep(backoff(attempt, error.retryAfter));
+      }
+    }
+  }
+
   /** Membuat atau melanjutkan sesi tamu (cookie HttpOnly dari server). Aman diulang. */
   async function startSession() {
     const result = await request('POST', '/session', undefined, { retry: true });
@@ -113,6 +163,7 @@
     setProfile(id) { profileId = id || null; },
     get(path, options) { return request('GET', path, undefined, options); },
     post(path, body, options) { return request('POST', path, body, options); },
-    put(path, body, options) { return request('PUT', path, body, options); }
+    put(path, body, options) { return request('PUT', path, body, options); },
+    upload
   };
 }());

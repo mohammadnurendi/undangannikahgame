@@ -11,7 +11,7 @@
   let bootPromise = null;
   let session = null;
   let active = null;          // profil yang sedang dimainkan
-  let pending = [];           // kunjungan pos yang belum dikonfirmasi server (berurutan)
+  let pending = [];           // kunjungan pos yang belum dikonfirmasi server (berurutan): { station, run }
   let flushing = false;
   let failures = 0;
   let retryTimer = 0;
@@ -31,7 +31,7 @@
   function removeLocal(key) {
     try { window.localStorage.removeItem(key); } catch (error) { /* abaikan */ }
   }
-  function scoped(kind) { return active ? 'jalan-berdua:' + kind + ':' + active.id : null; }
+  function scoped(kind, profileId = active && active.id) { return profileId ? 'jalan-berdua:' + kind + ':' + profileId : null; }
 
   /* ---------- Sesi & profil ---------- */
 
@@ -113,16 +113,19 @@
     stopped = null;
     failures = 0;
     const stored = readLocal(scoped('antrean-pos'));
-    pending = Array.isArray(stored) ? stored.filter(id => typeof id === 'string').slice(0, 6) : [];
+    // Hanya kunjungan dari perjalanan (run) yang sama; antrean dari sebelum "Main ulang" dibuang.
+    pending = Array.isArray(stored)
+      ? stored.filter(item => item && typeof item.station === 'string' && item.run === profile.progress.run).slice(0, 6)
+      : [];
     setStatus({ state: 'idle' });
     if (pending.length) flush();
   }
 
   function visit(id) {
     if (!active || stopped) return;
-    const known = active.progress.visited.includes(id) || pending.includes(id);
+    const known = active.progress.visited.includes(id) || pending.some(item => item.station === id);
     if (known) return;
-    pending.push(id);
+    pending.push({ station: id, run: active.progress.run });
     persistPending();
     flush();
   }
@@ -139,14 +142,26 @@
     setStatus({ state: 'saving' });
     while (pending.length) {
       try {
-        const result = await api.post('/me/progress/visit', { station: pending[0] }, { retry: true });
-        pending.shift();
+        const item = pending[0];
+        const result = await api.post('/me/progress/visit', item, { retry: true });
+        pending = pending.filter(entry => entry !== item); // antrean bisa berubah selama menunggu (mis. main ulang)
         failures = 0;
         persistPending();
         applyServer(result.data);
       } catch (error) {
         flushing = false;
         if (error.fatal) { stopped = error; pending = []; persistPending(); setStatus({ state: 'stopped', error }); return; }
+        if (error.code === 'STALE_RUN') {
+          // Kunjungan dari perjalanan lama (main ulang di tab lain): buang, lanjutkan sisanya.
+          try {
+            applyServer((await api.get('/me/progress')).data);
+            pending = pending.filter(item => item.run === active.progress.run);
+            persistPending();
+            setStatus({ state: 'resync', progress: active.progress, error });
+            flush();
+          } catch (ignored) { setStatus({ state: 'offline', error }); }
+          return;
+        }
         if (error.code === 'STATION_LOCKED' || error.code === 'RSVP_REQUIRED') {
           // Progres di server berbeda (mis. main ulang di tab lain): ikuti server.
           pending = [];
@@ -170,8 +185,8 @@
 
   /* ---------- Draf formulir (per profil, kedaluwarsa 24 jam) ---------- */
 
-  function readDraft(kind) {
-    const key = scoped('draf-' + kind);
+  function readDraft(kind, profileId) {
+    const key = scoped('draf-' + kind, profileId);
     const draft = key ? readLocal(key) : null;
     if (!draft || typeof draft !== 'object' || !(Date.now() - Number(draft.savedAt) < DRAFT_TTL_MS)) {
       if (key) removeLocal(key);
@@ -179,12 +194,12 @@
     }
     return draft.value;
   }
-  function saveDraft(kind, value) {
-    const key = scoped('draf-' + kind);
+  function saveDraft(kind, value, profileId) {
+    const key = scoped('draf-' + kind, profileId);
     return key ? writeLocal(key, { value, savedAt: Date.now() }) : false;
   }
-  function clearDraft(kind) {
-    const key = scoped('draf-' + kind);
+  function clearDraft(kind, profileId) {
+    const key = scoped('draf-' + kind, profileId);
     if (key) removeLocal(key);
   }
 
@@ -198,7 +213,13 @@
     visit,
     flush,
     pendingCount: () => pending.length,
-    replay: () => api.post('/me/replay', undefined, { retry: true }).then(result => { applyServer(result.data); return result.data; }),
+    // Main ulang: antrean lama tidak relevan lagi untuk perjalanan baru.
+    replay: () => api.post('/me/replay', undefined, { retry: true }).then(result => {
+      applyServer(result.data);
+      pending = pending.filter(item => item.run === result.data.run);
+      persistPending();
+      return result.data;
+    }),
     markIntroSeen: () => api.post('/me/progress/intro', undefined, { retry: true }).then(result => { applyServer(result.data); }),
     onStatus(fn) { listeners.push(fn); fn(status); },
     readDraft,

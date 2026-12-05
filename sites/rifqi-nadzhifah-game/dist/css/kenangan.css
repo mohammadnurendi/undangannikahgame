@@ -1,0 +1,95 @@
+@charset "UTF-8";
+/* Pos Ucapan & kenangan (dimuat hanya saat pos dibuka). Tema kayu & perkamen yang sama dengan game. */
+.memory-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.memory-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 2.5px solid #c9a774;
+  border-radius: 14px;
+  background: #fffbf0;
+  box-shadow: 0 3px 0 #c9a774;
+}
+.memory-card-head { display: flex; align-items: center; gap: 10px; }
+.memory-card h3 { font: 400 20px/1.15 var(--display); letter-spacing: .02em; color: var(--wood); }
+.memory-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border: 2.5px solid var(--wood-dark);
+  border-radius: 12px;
+  background: linear-gradient(180deg, #ffe08a, var(--gold));
+  font-size: 21px;
+}
+.memory-status { margin: 2px 0 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+.memory-status.is-sent { color: var(--green-dark); }
+.memory-quota { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.memory-text { margin: 0; font-size: 14.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 9.6em; overflow: auto; }
+.memory-card .button { width: 100%; }
+.memory-player { display: block; width: 100%; max-height: 260px; border-radius: 10px; background: #1a1220; }
+audio.memory-player { background: none; }
+.memory-skip { justify-content: center; }
+.memory-preview-text {
+  margin: 0;
+  padding: 12px 14px;
+  border-left: 4px solid var(--gold);
+  border-radius: 4px 12px 12px 4px;
+  background: #fffdf6;
+  font-size: 15px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.memory-consent { display: flex; align-items: flex-start; gap: 10px; font-size: 13.5px; line-height: 1.55; color: var(--ink); cursor: pointer; }
+.memory-consent input { flex-shrink: 0; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--green-dark); }
+.memory-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 2.5px dashed #c9a774;
+  border-radius: 14px;
+  background: rgba(255, 250, 235, .7);
+  text-align: center;
+}
+.memory-stage-hint { margin: 0; font-size: 14px; line-height: 1.55; color: var(--muted); }
+.memory-camera { width: 100%; max-width: 360px; aspect-ratio: 4 / 3; border: 3px solid var(--wood-dark); border-radius: 12px; background: #1a1220; object-fit: cover; }
+.memory-camera.is-mirrored { transform: scaleX(-1); } /* kamera depan terasa seperti cermin; hasil rekaman tidak dicerminkan */
+.memory-countdown {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border: 4px solid var(--wood-dark);
+  border-radius: 50%;
+  background: rgba(255, 224, 138, .92);
+  font: 400 54px/1 var(--display);
+  color: var(--wood-dark);
+  transform: translate(-50%, -60%);
+}
+.memory-rec { margin: 0; font-weight: 700; color: var(--danger); }
+.memory-rec::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 7px; border-radius: 50%; background: var(--danger); animation: memory-blink 1s steps(2) infinite; }
+@keyframes memory-blink { 50% { opacity: .25; } }
+.memory-timer { margin: 0; font: 400 26px/1 var(--display); color: var(--wood-dark); font-variant-numeric: tabular-nums; }
+.memory-meter { display: block; width: min(260px, 100%); height: 12px; overflow: hidden; border: 2px solid var(--wood-dark); border-radius: 8px; background: #fffdf6; }
+.memory-meter i { display: block; width: 100%; height: 100%; background: linear-gradient(90deg, var(--green), var(--gold)); transform: scaleX(0); transform-origin: left; transition: transform .08s linear; }
+.memory-progress { width: 100%; height: 14px; accent-color: var(--green-dark); }
+@media (max-height: 520px) {
+  .memory-camera { max-width: 240px; }
+  .memory-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .memory-card { padding: 10px; gap: 6px; }
+  .memory-card h3 { font-size: 17px; }
+  .memory-icon { width: 34px; height: 34px; font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .memory-rec::before { animation: none; }
+  .memory-meter i { transition: none; }
+}
