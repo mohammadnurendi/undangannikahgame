@@ -12,11 +12,12 @@ Status: **disiapkan di Phase 7, belum dijalankan.** Setiap langkah yang menyentu
 ## 0. Persetujuan owner sebelum mulai
 - [ ] Izin SSH read-only untuk audit VPS (langkah 1).
 - [ ] Izin memasang stack di VPS (Docker sudah ada atau boleh dipasang).
-- [ ] Izin mengubah DNS/Cloudflare dan proxy host.
+- [ ] Izin membuat Cloudflare Tunnel + DNS (proxy host existing **tidak** diubah).
 - [ ] Lisensi kedua lagu (atau Musik 1/2 dikosongkan → gamelan bawaan).
 - [ ] Persetujuan publikasi konten final (Galeri, Audio, dll.).
 
-## 1. Audit VPS (read-only)
+## 1. Audit VPS (read-only) — **selesai oleh owner 2026-12-05, jangan diulang**
+Hasilnya: Ubuntu 24.04.5, 4 vCPU, 14 GiB RAM, 182 GiB disk, load rendah, 8 container lain, 80/443 dipakai `baitulhidayah_nginx` (Certbot), SSH lewat user admin + sudo (root SSH mati). Perintah di bawah hanya untuk audit ulang bila kondisi VPS berubah.
 ```sh
 uname -a; cat /etc/os-release; nproc; free -h; df -h /var /; docker version; docker compose version
 docker ps --format '{{.Names}} {{.Ports}}'; ss -ltnp | grep -E ':(80|443|18080|18081)\b'
@@ -24,7 +25,8 @@ systemctl status nginx caddy apache2 traefik 2>/dev/null | grep -E 'Loaded|Activ
 ls /etc/nginx/sites-enabled /etc/caddy 2>/dev/null; ufw status 2>/dev/null
 ```
 - Catat situs lain, port yang dipakai, sisa RAM dan disk.
-- Stack ini butuh sekitar **2,1 GB RAM batas atas** (web 128 MB + app 640 MB + queue 384 MB + scheduler 192 MB + MariaDB 768 MB) dan 5–10 GB disk. Pemakaian aktual saat load test ada di PHASE7-REPORT.md.
+- Batas per stage ≈ **2 vCPU / 2,3 GB RAM** (web 128 MB, app 640 MB, queue 384 MB, scheduler 192 MB, MariaDB 768 MB, cloudflared 96 MB), sesuai anggaran owner 2 vCPU / 3 GB. Staging dijalankan hanya saat uji.
+- Disk per stage: kenangan tamu ≤ ±1,5 GB (2.000 tamu × maks. 600 KB aktif), DB < 100 MB, backup lokal 7 hari. Anggaran 15 GB cukup bila backup media juga disalin ke luar VPS dan dirotasi.
 - Bila RAM tidak cukup, staging dimatikan setelah uji (`down`, volume tetap).
 
 ## 2. Siapkan server (sekali per stage)
@@ -64,10 +66,10 @@ ls /etc/nginx/sites-enabled /etc/caddy 2>/dev/null; ufw status 2>/dev/null
 
 ## 3. Jalankan stack
 ```sh
-export STAGE=staging WEB_PORT=18081 RELEASE=<sha> REAL_IP_FROM=<gateway network front, mis. 172.16.0.0/12>
+export STAGE=staging WEB_PORT=18081 RELEASE=<sha>
 docker compose -f deployment/compose.yaml up -d mariadb
 docker compose -f deployment/compose.yaml run --rm app php artisan migrate --force
-docker compose -f deployment/compose.yaml up -d
+docker compose -f deployment/compose.yaml --profile tunnel up -d
 docker compose -f deployment/compose.yaml run --rm app php artisan admin:create   # ikuti ADMIN_RUNBOOK (owner + developer)
 ```
 - Container app berhenti sendiri bila konfigurasi tidak aman. Lihat `docker compose logs app` untuk daftar masalahnya; nilai secret tidak ikut tercetak.
@@ -81,32 +83,33 @@ docker compose -f deployment/compose.yaml run --rm app php artisan admin:create 
   4. Hapus bundel di laptop dan server.
   5. Owner membuka Pratinjau di game lalu **Publikasikan** per bagian.
 
-## 4. Proxy host (contoh Nginx; sesuaikan dengan proxy yang sudah ada, backup konfigurasinya dulu)
-```nginx
-server {
-    listen 443 ssl http2;
-    server_name staging.finallynotjustfriends.site;
-    ssl_certificate     /etc/ssl/cloudflare/origin.pem;   # Cloudflare Origin Certificate
-    ssl_certificate_key /etc/ssl/cloudflare/origin.key;
-    client_max_body_size 17m;                             # stack membatasi per route (1 MB umum, 16 MB upload CMS)
-    location / {
-        proxy_pass http://127.0.0.1:18081;
-        proxy_set_header Host $host;
-        proxy_set_header CF-Connecting-IP $http_cf_connecting_ip;
-        proxy_set_header X-Forwarded-Proto https;
-        proxy_read_timeout 90s;
-    }
-}
-```
-Validasi dengan `nginx -t`, lalu `systemctl reload nginx`. Jangan mengganti proxy situs lain.
+## 4. Cloudflare Tunnel (dipilih; proxy existing tidak disentuh)
+VPS (audit owner): Ubuntu 24.04, 4 vCPU, 14 GiB RAM bebas, 182 GiB disk. Port 80/443 dipakai `baitulhidayah_nginx` dengan Certbot. Ada 8 container lain (Baitul Hidayah, Mutabaah).
 
-## 5. Cloudflare
-- SSL/TLS **Full (strict)** dengan Origin Certificate. Aktifkan Always Use HTTPS dan HSTS bila sudah stabil.
-- Cache Rules:
-  - **Bypass** untuk `/api/*` dan `/admin*`.
+Stack undangan **tidak** memakai 80/443, tidak mengubah Nginx/Certbot/container/network/database yang sudah ada, dan tidak butuh port masuk:
+1. Di Cloudflare Zero Trust → Networks → Tunnels, buat **dua tunnel**: `jalan-berdua-staging` dan `jalan-berdua-production`.
+2. Public hostname tiap tunnel diarahkan ke service `http://web:8080`:
+   - `staging.finallynotjustfriends.site` → tunnel staging;
+   - `finallynotjustfriends.site` → tunnel production.
+
+   Cloudflare membuat CNAME DNS-nya sendiri.
+3. Salin token tunnel ke `deployment/env/<stage>.tunnel.env` (`TUNNEL_TOKEN=…`, chmod 600).
+4. Jalankan stack dengan `--profile tunnel`. Container `cloudflared` hanya membuat koneksi **keluar**, dan hanya berada di network `front` bersama `web`, sehingga tidak bisa menjangkau database.
+5. **IP asli:** Cloudflare mengisi `CF-Connecting-IP`, dan Nginx hanya mempercayai header itu dari alamat privat. Hanya `cloudflared` (dan VPS sendiri lewat 127.0.0.1) yang bisa menjangkau `web`, jadi header tidak bisa dipalsukan dari internet. Laravel menerima IP itu sebagai `REMOTE_ADDR`, sehingga rate limit per IP berjalan normal.
+6. **HTTPS:** TLS berakhir di edge Cloudflare, dan dari edge ke VPS terenkripsi di dalam tunnel. Nginx memberi tahu Laravel bahwa request adalah HTTPS (`FASTCGI_HTTPS=on`), sehingga cookie secure, HSTS dan URL https tetap benar.
+7. Pastikan pinned image `cloudflare/cloudflared:2025.1.0` masih tersedia (`docker pull`). Kalau tidak, pin versi stabil terbaru dan catat di STATUS.
+
+Alternatif tanpa tunnel (tidak dipakai): menambah server block di Nginx existing ke `127.0.0.1:<WEB_PORT>`. Alternatif ini mengubah konfigurasi situs lain, jadi butuh persetujuan terpisah.
+
+## 5. Cloudflare (zona finallynotjustfriends.site)
+- **SSL/TLS:** Always Use HTTPS aktif. Minimum TLS 1.2. HSTS di dashboard boleh diaktifkan setelah staging stabil (aplikasi sudah mengirim HSTS).
+- **Cache Rules:**
+  - **Bypass cache** untuk `/api/*` dan `/admin*`.
   - Game statis mengikuti `Cache-Control` dari server (HTML `no-cache`, aset 5 menit).
-- Firewall VPS: port 80/443 hanya dari IP Cloudflare (https://www.cloudflare.com/ips/), supaya header `CF-Connecting-IP` tidak bisa dipalsukan. SSH dari IP admin saja.
-- DNS: `staging` dan `@` diarahkan ke VPS dengan mode proxied (awan oranye).
+- **Webhook Midtrans** (staging saja sampai pembayaran production disetujui):
+  - Buat WAF custom rule **Skip** (managed rules / Super Bot Fight) untuk `http.request.uri.path eq "/api/v1/webhooks/midtrans"`. Keamanannya tetap dijaga aplikasi: tanda tangan Signature Secret Key, cek ulang status ke Midtrans, dedupe, dan rate limit 300/menit.
+  - **Bot Fight Mode** (paket Free) tidak bisa di-skip per path. Biarkan mati, atau uji webhook sandbox dulu sebelum mengaktifkannya.
+- **Opsional:** satu rate limiting rule (paket Free) untuk `POST /api/v1/profiles`, misalnya 30 request/10 detik per IP. Aplikasi sudah membatasi per IP dan per sesi, dan Turnstile menjaga pembuatan profil.
 
 ## 6. Smoke test setelah deploy
 - `curl -fsS https://<host>/api/v1/health`.

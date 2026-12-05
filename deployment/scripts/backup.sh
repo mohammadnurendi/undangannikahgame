@@ -22,5 +22,5 @@ $DC exec -T app tar -C /app/storage -czf - app | enc "$DIR/$STAMP.storage.tar.gz
 ( cd "$DIR" && sha256sum "$STAMP".*.enc > "$STAMP.sha256" )
 # Refuse to report success for an empty/broken dump.
 [ "$(stat -c %s "$DIR/$STAMP.db.sql.gz.enc")" -gt 1024 ] || { echo "database backup too small" >&2; exit 1; }
-find "$DIR" -type f -mtime +"${BACKUP_KEEP_DAYS:-14}" -delete
+find "$DIR" -type f -mtime +"${BACKUP_KEEP_DAYS:-7}" -delete
 echo "$DIR/$STAMP"
