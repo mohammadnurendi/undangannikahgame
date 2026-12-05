@@ -473,7 +473,7 @@ export default function ContentEdit({
                             className="grid gap-3 rounded-md border border-border p-3"
                         >
                             <div className="flex items-center justify-between gap-2">
-                                <span className="text-sm font-medium">
+                                <span className="text-sm font-medium capitalize">
                                     {field.item} {i + 1}
                                 </span>
                                 <div className="flex gap-1">

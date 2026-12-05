@@ -1,6 +1,14 @@
 # Development status
 
-## 2026-12-05 · Phase 5 (Wedding Gift) selesai · menunggu review gate
+## 2026-12-05 · Phase 6 (CMS) selesai · menunggu review gate
+Phase 5 disetujui. Laporan lengkap: `PHASE6-REPORT.md`. Branch sama, tanpa push/merge/deploy; pembayaran production nonaktif; kenangan tidak dihapus otomatis.
+- Konten Undangan: Profil Pengantin, Jadwal Acara, Galeri, Kisah Kami, Audio & Sambutan, Pengaturan Game — draf, pratinjau di game sungguhan, publikasi, riwayat & rollback, validasi upload, audit (ADR-046…050).
+- Game: `published.js` + `js/konten.js` menimpa hanya bagian terpublikasi; nama pengantin tidak lagi tertanam di kartu Pelaminan/galeri/sambutan; musik kustom dimuat setelah audio diizinkan. Animasi/karakter/alur tidak diubah (Phase 6.1).
+- Hasil: PHPUnit 296/2625 PASS; Larastan/Pint/TS/lint/build PASS; Playwright CMS 2/2, regresi+ukuran+integrasi 17/17, review visual PASS. Unduhan awal 1.337.386 B / 34 request.
+- Release blocker dicatat di ROADMAP: verifikasi QRIS + sandbox Midtrans asli sebelum pembayaran online; retensi kenangan (ADR-039) belum disetujui.
+- Keputusan: setujui Phase 6; OG/SEO dinamis (opsional, Phase 8).
+
+## 2026-12-05 · Phase 5 (Wedding Gift) selesai · disetujui
 Checkpoint 1 disetujui. Laporan lengkap: `PHASE5-REPORT.md`. Branch sama, tanpa push/merge/deploy; pembayaran production tidak aktif (tidak ada adapter live, production menolak `GIFT_PROVIDER` selain `none`).
 - Server: GiftLedger, provider mock + Midtrans sandbox, API tamu, webhook bertanda tangan + ambil ulang status, review transfer, tunai, koreksi, rekening penerima dengan persetujuan pengantin lain + konfirmasi ulang, pencairan & rekonsiliasi (ADR-040…045).
 - Game: Pos Amplop lazy (`js/amplop.js`, `css/amplop.css`), QRIS mode uji, transfer bank, anonim. Dashboard: Wedding Gift, Riwayat Transaksi, Pencairan Dana.

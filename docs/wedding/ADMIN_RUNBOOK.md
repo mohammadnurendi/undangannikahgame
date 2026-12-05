@@ -62,5 +62,11 @@ ZIP membutuhkan dua ruang untuk periode singkat apabila berkas masuk ketika ZIP 
 - **Pencairan:** catat dari laporan settlement penyedia; bila salah, batalkan dengan alasan lalu catat ulang.
 - **Pembayaran production:** belum ada adapter live. Mengaktifkannya butuh persetujuan tertulis pemilik, kelayakan merchant untuk hadiah pernikahan pribadi, rekening penerima terverifikasi, dan perubahan kode yang di-review (ROADMAP Phase 5 gate).
 
+## Konten undangan
+- Selalu **Pratinjau di game** sebelum **Publikasikan**; publikasi langsung terlihat semua tamu.
+- Salah publikasi: buka bagian itu → Riwayat publikasi → **Pulihkan** versi sebelumnya (tercatat di audit log; draf yang sedang dikerjakan tidak hilang).
+- "Konten ini baru saja diubah admin lain": muat ulang halaman, periksa perubahan admin lain, lalu ulangi.
+- Judul/deskripsi tautan saat dibagikan (WhatsApp/OG) belum ikut CMS; perubahan butuh rilis.
+
 ## Batas kemampuan audit log
 Aplikasi hanya menambah catatan audit (tidak ada fitur ubah/hapus, dan model menolak update/delete). Namun siapa pun dengan akses langsung ke database atau VPS tetap mampu mengubah data secara teknis. Audit log **bukan** bukti tak terubah sampai ada mekanisme tambahan (mis. salinan append-only di luar server), yang direncanakan bersama backup off-site di Phase 7/8.

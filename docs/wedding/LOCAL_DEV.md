@@ -52,6 +52,12 @@ Development dan test otomatis memakai kunci uji resmi (tanpa akun Cloudflare): d
 - Setelah menarik perubahan Phase 5: `docker compose exec app php artisan migrate`.
 - E2E: `npx playwright test --project=game-gift-desktop --project=game-gift-360`.
 
+## Konten Undangan (Phase 6)
+- Dashboard → Konten Undangan: ubah, **Simpan draf**, **Pratinjau di game** (tab baru, banner PRATINJAU DRAF, cookie 30 menit), **Publikasikan**, **Pulihkan** versi lama. Bagian yang belum pernah dipublikasikan tetap memakai data bawaan di `config.js` / `js/data/`.
+- Setelah menarik perubahan Phase 6: `docker compose exec app php artisan migrate`.
+- Upload: foto ≤600 KB (200–2400 px), audio ≤2 MB (MP3/OGG/M4A). Batas upload PHP bawaan 2 MB sudah cukup.
+- E2E: `npx playwright test --project=content-desktop` (memulihkan konten dev seperti semula setelah selesai).
+
 ## Data demo (development saja)
 ```bash
 docker compose exec app php artisan wedding:demo-data --profiles=2000   # ditolak di production
