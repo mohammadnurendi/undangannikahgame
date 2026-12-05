@@ -74,6 +74,31 @@ return [
         ],
     ],
 
+    // Wedding gift (Phase 5). There is no live adapter: real transactions are impossible until a later,
+    // explicitly approved change adds one (written merchant eligibility, ROADMAP Phase 5 gate).
+    'gifts' => [
+        // none | mock (local/E2E only, refused in production) | midtrans_sandbox
+        'provider' => env('GIFT_PROVIDER', 'none'),
+        'midtrans' => [
+            // Sandbox server key only ("SB-Mid-server-…"); anything else is refused by the adapter.
+            'server_key' => env('MIDTRANS_SERVER_KEY', ''),
+            'snap_url' => 'https://app.sandbox.midtrans.com/snap/v1/transactions',
+            'api_url' => 'https://api.sandbox.midtrans.com',
+            // shortcut: Snap value for QRIS is not stated on the docs pages read 2026-12-05; confirm in the sandbox smoke test.
+            'enabled_payments' => ['other_qris'],
+            'timeout_seconds' => 10,
+        ],
+        'currency' => 'IDR',
+        'min_amount' => 1_000,
+        'max_gateway_amount' => 10_000_000, // QRIS per-transaction cap in Indonesia
+        'max_manual_amount' => 100_000_000, // manual transfer claims and cash entries
+        'presets' => [50_000, 100_000, 200_000, 500_000],
+        'checkout_expiry_minutes' => 60,
+        'proof' => ['dir' => 'gift-proofs', 'max_bytes' => 1_500_000, 'mimes' => ['image/jpeg', 'image/png', 'image/webp']],
+        'creates_per_session_per_hour' => 20,
+        'sync_after_minutes' => 10, // scheduler re-checks pending gateway gifts older than this
+    ],
+
     'idempotency' => [
         'ttl_hours' => 24,
     ],

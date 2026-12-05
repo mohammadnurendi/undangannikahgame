@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Admin\MemoryDirectory;
+use App\Gift\GiftLedger;
 use App\Http\Controllers\Controller;
 use App\Models\BrowserSession;
+use App\Models\RecipientAccountChange;
 use App\Models\Rsvp;
 use App\Support\WeddingSettings;
 use Illuminate\Http\RedirectResponse;
@@ -21,6 +23,8 @@ class WeddingSettingsController extends Controller
         return Inertia::render('wedding-settings', [
             'settings' => WeddingSettings::all(),
             'memoryStorageBytes' => MemoryDirectory::summary()['storageBytes'],
+            // Whether a switched-on method can actually open (it also needs server configuration).
+            'gifts' => ['gatewayEnvironment' => GiftLedger::provider()?->environment(), 'accountApproved' => RecipientAccountChange::current() !== null],
             'limits' => collect(WeddingSettings::DEFINITIONS)->map(fn ($d) => ['min' => $d['min'], 'max' => $d['max']]),
             // Distributions let the admin see the impact of a lower limit before saving.
             'impact' => [

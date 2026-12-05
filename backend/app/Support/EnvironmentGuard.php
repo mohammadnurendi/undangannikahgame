@@ -30,6 +30,8 @@ class EnvironmentGuard
             'TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY must be set' => ($config['wedding.turnstile.site_key'] ?? '') !== '' && ($config['wedding.turnstile.secret_key'] ?? '') !== '',
             'Turnstile testing keys are not allowed in production' => ! preg_match(self::TURNSTILE_TEST_KEY, (string) ($config['wedding.turnstile.site_key'] ?? ''))
                 && ! preg_match(self::TURNSTILE_TEST_KEY, (string) ($config['wedding.turnstile.secret_key'] ?? '')),
+            // Mock and sandbox move test money only; no live adapter exists until merchant use is approved in writing.
+            'GIFT_PROVIDER must be none in production' => ($config['wedding.gifts.provider'] ?? 'none') === 'none',
             'GOOGLE_REDIRECT_URI must use https' => ($config['services.google.client_id'] ?? '') === '' || str_starts_with((string) ($config['services.google.redirect'] ?? ''), 'https://'),
         ];
 

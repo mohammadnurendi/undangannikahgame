@@ -42,10 +42,16 @@ class User extends Authenticatable
      *
      * @return array<string, string>
      */
-    /** Every admin account (bride, groom, developer); finer roles apply to payments in Phase 5. */
+    /** Every admin account (bride, groom, developer); payment destination approval is owner-only (isOwner). */
     public function isAdmin(): bool
     {
         return in_array($this->role, ['owner', 'developer'], true);
+    }
+
+    /** Bride or groom: the only accounts that may approve where gift money goes. */
+    public function isOwner(): bool
+    {
+        return $this->role === 'owner';
     }
 
     /** False for Google-only admins: the password + TOTP fallback is not set up. */

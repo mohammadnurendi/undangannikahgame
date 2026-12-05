@@ -15,8 +15,13 @@ class LimitJsonBody
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $media = $request->isMethod('POST') && $request->is('api/v1/me/memories/audio', 'api/v1/me/memories/video');
-        $limit = $media ? config('wedding.memories.transport_limit_bytes') : config('wedding.guest.max_json_bytes');
+        $post = $request->isMethod('POST');
+        $limit = match (true) {
+            $post && $request->is('api/v1/me/memories/audio', 'api/v1/me/memories/video') => config('wedding.memories.transport_limit_bytes'),
+            // Proof image + a few short fields.
+            $post && $request->is('api/v1/me/manual-gifts') => config('wedding.gifts.proof.max_bytes') + 64 * 1024,
+            default => config('wedding.guest.max_json_bytes'),
+        };
         if ((int) $request->header('Content-Length', '0') > $limit || strlen($request->getContent()) > $limit) {
             throw new ApiException(413, 'PAYLOAD_TOO_LARGE', 'Data yang dikirim terlalu besar.');
         }

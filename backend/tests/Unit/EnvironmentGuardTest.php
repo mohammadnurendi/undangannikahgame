@@ -28,6 +28,14 @@ class EnvironmentGuardTest extends TestCase
         ], $problems);
     }
 
+    public function test_production_refuses_any_gift_gateway_until_a_live_adapter_is_approved(): void
+    {
+        $this->assertSame([], EnvironmentGuard::problems([...self::SAFE, 'wedding.gifts.provider' => 'none']));
+        foreach (['mock', 'midtrans_sandbox', 'midtrans'] as $provider) {
+            $this->assertSame(['GIFT_PROVIDER must be none in production'], EnvironmentGuard::problems([...self::SAFE, 'wedding.gifts.provider' => $provider]), $provider);
+        }
+    }
+
     public function test_turnstile_must_be_on_and_never_use_cloudflare_testing_keys(): void
     {
         $this->assertSame(['TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY must be set'], EnvironmentGuard::problems([...self::SAFE, 'wedding.turnstile.secret_key' => '']));

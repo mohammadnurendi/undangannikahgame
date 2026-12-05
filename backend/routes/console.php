@@ -8,3 +8,6 @@ Schedule::command('model:prune', ['--model' => [IdempotencyKey::class]])->daily(
 
 // Recover interrupted uploads/exports and remove temp, orphan, replaced and expired files (never active media).
 Schedule::command('wedding:memories-cleanup')->everyTenMinutes()->withoutOverlapping()->onOneServer();
+
+// Safety net for lost payment notifications (no-op when no gateway is configured).
+Schedule::command('wedding:gifts-sync')->everyFiveMinutes()->withoutOverlapping()->onOneServer();

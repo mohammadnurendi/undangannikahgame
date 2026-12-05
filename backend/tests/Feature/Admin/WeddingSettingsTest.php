@@ -18,7 +18,8 @@ class WeddingSettingsTest extends TestCase
 
     private const VALID = ['guest.max_profiles' => 3, 'rsvp.max_party_size' => 5, 'rsvp.enabled' => true, 'event.expected_guests' => 2000,
         'memories.enabled' => true, 'memories.text_enabled' => true, 'memories.audio_enabled' => true, 'memories.video_enabled' => true,
-        'memories.text_max_chars' => 500, 'memories.storage_limit_mb' => 5120];
+        'memories.text_max_chars' => 500, 'memories.storage_limit_mb' => 5120,
+        'gifts.enabled' => true, 'gifts.gateway_enabled' => true, 'gifts.manual_enabled' => true];
 
     private function save(array $values)
     {
@@ -61,7 +62,17 @@ class WeddingSettingsTest extends TestCase
             'party size text' => [['rsvp.max_party_size' => 'lima'], 'rsvp.max_party_size'],
             'expected guests too large' => [['event.expected_guests' => 100000], 'event.expected_guests'],
             'enabled not boolean' => [['rsvp.enabled' => 'mungkin'], 'rsvp.enabled'],
+            'gift switch not boolean' => [['gifts.gateway_enabled' => 'live'], 'gifts.gateway_enabled'],
         ];
+    }
+
+    public function test_every_setting_including_gift_switches_is_required(): void
+    {
+        $this->actingAsAdmin();
+        $without = array_diff_key(self::VALID, array_flip(['gifts.enabled', 'gifts.gateway_enabled', 'gifts.manual_enabled']));
+
+        $this->save($without)->assertSessionHasErrors(['gifts.enabled', 'gifts.gateway_enabled', 'gifts.manual_enabled']);
+        $this->assertSame(0, AuditLog::where('action', 'admin.settings_updated')->count());
     }
 
     #[DataProvider('invalid')]

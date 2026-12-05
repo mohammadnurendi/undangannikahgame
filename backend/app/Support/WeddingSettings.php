@@ -24,6 +24,10 @@ class WeddingSettings
         'memories.video_enabled' => ['type' => 'bool', 'default' => true, 'min' => 0, 'max' => 1],
         'memories.text_max_chars' => ['type' => 'int', 'default' => 500, 'min' => 50, 'max' => 1000],
         'memories.storage_limit_mb' => ['type' => 'int', 'default' => 5120, 'min' => 100, 'max' => 20480],
+        // Gift methods only open when also configured: gateway needs a provider, manual an approved recipient account.
+        'gifts.enabled' => ['type' => 'bool', 'default' => true, 'min' => 0, 'max' => 1],
+        'gifts.gateway_enabled' => ['type' => 'bool', 'default' => true, 'min' => 0, 'max' => 1],
+        'gifts.manual_enabled' => ['type' => 'bool', 'default' => true, 'min' => 0, 'max' => 1],
     ];
 
     public static function get(string $key): int|bool

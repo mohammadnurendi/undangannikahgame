@@ -1,17 +1,22 @@
 <?php
 
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\GiftController;
+use App\Http\Controllers\Admin\GiftEventController;
 use App\Http\Controllers\Admin\GuestBlockController;
 use App\Http\Controllers\Admin\GuestController;
 use App\Http\Controllers\Admin\MemoryController;
 use App\Http\Controllers\Admin\OverviewController;
+use App\Http\Controllers\Admin\PayoutController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\RsvpController;
 use App\Http\Controllers\Admin\WeddingSettingsController;
 use App\Http\Controllers\Auth\DevLoginController;
 use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Http\Controllers\MockCheckoutController;
 use App\Models\AuditLog;
 use App\Models\BrowserSession;
+use App\Models\Gift;
 use App\Models\GuestProfile;
 use App\Models\Memory;
 use App\Models\MemoryExport;
@@ -36,6 +41,11 @@ if (DevLoginController::available()) {
     Route::post('admin/dev-login/confirm', [DevLoginController::class, 'confirm'])->middleware(['auth', 'throttle:6,1'])->name('dev-login.confirm');
 }
 
+// Fake gateway checkout for local development and E2E (404 unless GIFT_PROVIDER=mock outside production).
+Route::get('mock-checkout/{order}', [MockCheckoutController::class, 'show'])->where('order', 'JB-[0-9A-Z]{26}')->name('mock-checkout.show');
+Route::post('mock-checkout/{order}', [MockCheckoutController::class, 'store'])->where('order', 'JB-[0-9A-Z]{26}')
+    ->middleware('throttle:30,1')->name('mock-checkout.store');
+
 Route::prefix('admin')->middleware(['auth', 'admin.secure'])->group(function () {
     Route::get('/', OverviewController::class)->can('viewAny', GuestProfile::class)->name('dashboard');
 
@@ -57,6 +67,28 @@ Route::prefix('admin')->middleware(['auth', 'admin.secure'])->group(function () 
     Route::get('wedding-settings', [WeddingSettingsController::class, 'edit'])->can('viewAny', WeddingSetting::class)->name('wedding-settings.edit');
     Route::put('wedding-settings', [WeddingSettingsController::class, 'update'])->can('update', WeddingSetting::class)->name('wedding-settings.update');
 
+    Route::get('gifts', [GiftController::class, 'index'])->can('viewAny', Gift::class)->name('gifts.index');
+    Route::post('gifts/cash', [GiftController::class, 'storeCash'])->can('update', Gift::class)->name('gifts.cash');
+    Route::get('gifts/{gift}', [GiftController::class, 'show'])->can('view', Gift::class)->name('gifts.show');
+    Route::get('gifts/{gift}/proof', [GiftController::class, 'proof'])->can('view', Gift::class)->name('gifts.proof');
+    Route::post('gifts/{gift}/review', [GiftController::class, 'review'])->can('update', Gift::class)->name('gifts.review');
+    Route::post('gifts/{gift}/correct', [GiftController::class, 'correct'])->can('update', Gift::class)->name('gifts.correct');
+    Route::get('gift-events', GiftEventController::class)->can('viewAny', Gift::class)->name('gift-events.index');
+    Route::get('payouts', [PayoutController::class, 'index'])->can('viewAny', Gift::class)->name('payouts.index');
+    Route::post('payouts', [PayoutController::class, 'store'])->can('update', Gift::class)->name('payouts.store');
+    Route::post('payouts/{payout}/void', [PayoutController::class, 'void'])->can('update', Gift::class)->name('payouts.void');
+    Route::post('recipient-accounts/{change}/cancel', [PayoutController::class, 'cancelAccount'])->can('update', Gift::class)->name('recipient-accounts.cancel');
+
+    // Where gift money goes, and who a gift came from, need a fresh re-authentication (5 minutes).
+    Route::middleware(RequirePassword::using('password.confirm', 300))->group(function () {
+        Route::get('gifts/{gift}/reveal', [GiftController::class, 'reveal'])->can('view', Gift::class)->name('gifts.reveal');
+        Route::post('recipient-accounts', [PayoutController::class, 'proposeAccount'])->can('update', Gift::class)->name('recipient-accounts.store');
+        Route::post('recipient-accounts/{change}/{decision}', [PayoutController::class, 'decideAccount'])->whereIn('decision', ['approve', 'reject'])
+            ->can('approveRecipient', Gift::class)->name('recipient-accounts.decide');
+        // After the confirmation the browser returns with GET: back to the page.
+        Route::get('recipient-accounts/{any?}', fn () => redirect()->route('payouts.index'))->where('any', '.*')->can('viewAny', Gift::class);
+    });
+
     Route::get('audit-log', [AuditLogController::class, 'index'])->can('viewAny', AuditLog::class)->name('audit-log.index');
     Route::get('reports', [ReportController::class, 'index'])->can('export', GuestProfile::class)->name('reports.index');
 
@@ -66,6 +98,7 @@ Route::prefix('admin')->middleware(['auth', 'admin.secure'])->group(function () 
         Route::get('rsvps', [RsvpController::class, 'export'])->can('export', Rsvp::class)->name('rsvps');
         Route::get('attendance-summary', [RsvpController::class, 'summaryExport'])->can('export', Rsvp::class)->name('attendance-summary');
         Route::get('audit-log', [AuditLogController::class, 'export'])->can('export', AuditLog::class)->name('audit-log');
+        Route::get('gifts', [GiftController::class, 'export'])->can('export', Gift::class)->name('gifts');
         Route::get('memories-text', [MemoryController::class, 'textExport'])->can('export', Memory::class)->name('memories-text');
         Route::post('memories/{kind}', [MemoryController::class, 'exportStore'])->whereIn('kind', MemoryExport::KINDS)->can('export', Memory::class)->name('memories.store');
         // After the password confirmation the browser returns here with GET: send the admin back to the list.

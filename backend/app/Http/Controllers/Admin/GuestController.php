@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Admin\GiftDirectory;
 use App\Admin\GuestDirectory;
 use App\Guest\GameProgress;
 use App\Http\Controllers\Controller;
@@ -80,6 +81,8 @@ class GuestController extends Controller
             'maxPartySize' => WeddingSettings::int('rsvp.max_party_size'),
             'journey' => self::journey($profile),
             'memories' => self::memories($profile),
+            // Anonymous gifts are never listed on the guest's page.
+            'gifts' => GiftDirectory::forProfile($profile->id),
             'activity' => $activity->map(fn (AuditLog $a) => [
                 'id' => $a->id, 'actorType' => $a->actor_type, 'action' => $a->action,
                 'status' => $a->metadata['to']['status'] ?? null, 'createdAt' => $a->created_at->toIso8601ZuluString(),

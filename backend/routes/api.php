@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\V1\GameProgressController;
+use App\Http\Controllers\Api\V1\GiftWebhookController;
+use App\Http\Controllers\Api\V1\GuestGiftController;
 use App\Http\Controllers\Api\V1\GuestMemoryController;
 use App\Http\Controllers\Api\V1\GuestProfileController;
 use App\Http\Controllers\Api\V1\GuestRsvpController;
@@ -43,5 +45,14 @@ Route::name('api.v1.')->group(function () {
         Route::post('me/memories/{kind}', [GuestMemoryController::class, 'storeMedia'])->whereIn('kind', ['audio', 'video'])
             ->middleware('throttle:memory-upload')->name('me.memories.media');
         Route::get('me/memories/{kind}/media', [GuestMemoryController::class, 'media'])->whereIn('kind', ['audio', 'video'])->name('me.memories.play');
+
+        Route::get('me/gifts', [GuestGiftController::class, 'index'])->name('me.gifts.index');
+        Route::post('me/gifts', [GuestGiftController::class, 'storeGateway'])->middleware('throttle:gift-create')->name('me.gifts.store');
+        Route::get('me/gifts/{gift}', [GuestGiftController::class, 'show'])->where('gift', '[0-9A-Za-z]{26}')->name('me.gifts.show');
+        Route::post('me/manual-gifts', [GuestGiftController::class, 'storeManual'])->middleware('throttle:gift-create')->name('me.manual-gifts.store');
     });
+
+    // Server-to-server provider notifications: no guest session or CSRF; signature-verified in the controller.
+    Route::post('webhooks/{provider}', GiftWebhookController::class)->whereIn('provider', ['mock', 'midtrans'])
+        ->middleware('throttle:gift-webhook')->name('webhooks.gift');
 });

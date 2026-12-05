@@ -294,7 +294,7 @@ class AdminMemoryTest extends TestCase
         $this->assertSame([], glob($disk->path('media/audio/2026-11').'/*'));
     }
 
-        public function test_delete_on_request_removes_files_and_rows_but_not_rsvp_or_profile(): void
+    public function test_delete_on_request_removes_files_and_rows_but_not_rsvp_or_profile(): void
     {
         $this->requiresFfmpeg();
         $profile = $this->seedGuest('Minta Hapus', 'attending', 2);
@@ -349,7 +349,8 @@ class AdminMemoryTest extends TestCase
             ->where('memories.video.remaining', 1)->where('memories.audio.active', null));
 
         $settings = ['guest' => ['max_profiles' => 3], 'rsvp' => ['max_party_size' => 5, 'enabled' => true], 'event' => ['expected_guests' => 2000],
-            'memories' => ['enabled' => true, 'text_enabled' => true, 'audio_enabled' => false, 'video_enabled' => true, 'text_max_chars' => 5000, 'storage_limit_mb' => 999999]];
+            'memories' => ['enabled' => true, 'text_enabled' => true, 'audio_enabled' => false, 'video_enabled' => true, 'text_max_chars' => 5000, 'storage_limit_mb' => 999999],
+            'gifts' => ['enabled' => true, 'gateway_enabled' => true, 'manual_enabled' => true]];
         $this->put('/admin/wedding-settings', $settings)->assertSessionHasErrors(['memories.text_max_chars', 'memories.storage_limit_mb']);
         $settings['memories'] = [...$settings['memories'], 'text_max_chars' => 300, 'storage_limit_mb' => 2048];
         $this->put('/admin/wedding-settings', $settings)->assertSessionHasNoErrors();
