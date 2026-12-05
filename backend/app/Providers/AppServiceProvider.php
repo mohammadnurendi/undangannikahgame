@@ -49,6 +49,7 @@ class AppServiceProvider extends ServiceProvider
             'wedding.turnstile.secret_key' => (string) config('wedding.turnstile.secret_key'),
             'services.google.redirect' => config('services.google.redirect'),
             'wedding.gifts.provider' => (string) config('wedding.gifts.provider'),
+            'wedding.deployment' => (string) config('wedding.deployment'),
         ]);
 
         if ($problems !== []) {

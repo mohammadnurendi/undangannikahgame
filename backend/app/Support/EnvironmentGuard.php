@@ -16,7 +16,12 @@ class EnvironmentGuard
      */
     public static function problems(array $config): array
     {
+        $deployment = $config['wedding.deployment'] ?? 'production';
+        $stagingHost = str_starts_with((string) parse_url((string) ($config['app.url'] ?? ''), PHP_URL_HOST), 'staging.');
+        $provider = $config['wedding.gifts.provider'] ?? 'none';
         $checks = [
+            'WEDDING_DEPLOYMENT must be production or staging' => in_array($deployment, ['production', 'staging'], true),
+            'WEDDING_DEPLOYMENT=staging requires a staging.* APP_URL' => $deployment !== 'staging' || $stagingHost,
             'APP_KEY must be set' => ($config['app.key'] ?? '') !== '',
             'APP_DEBUG must be false' => ($config['app.debug'] ?? true) === false,
             'APP_URL must use https' => str_starts_with((string) ($config['app.url'] ?? ''), 'https://'),
@@ -31,7 +36,8 @@ class EnvironmentGuard
             'Turnstile testing keys are not allowed in production' => ! preg_match(self::TURNSTILE_TEST_KEY, (string) ($config['wedding.turnstile.site_key'] ?? ''))
                 && ! preg_match(self::TURNSTILE_TEST_KEY, (string) ($config['wedding.turnstile.secret_key'] ?? '')),
             // Mock and sandbox move test money only; no live adapter exists until merchant use is approved in writing.
-            'GIFT_PROVIDER must be none in production' => ($config['wedding.gifts.provider'] ?? 'none') === 'none',
+            // Staging (staging.* host only) may use the sandbox adapter, which can only reach Midtrans sandbox hosts.
+            'GIFT_PROVIDER must be none in production' => $provider === 'none' || ($deployment === 'staging' && $stagingHost && $provider === 'midtrans_sandbox'),
             'GOOGLE_REDIRECT_URI must use https' => ($config['services.google.client_id'] ?? '') === '' || str_starts_with((string) ($config['services.google.redirect'] ?? ''), 'https://'),
         ];
 

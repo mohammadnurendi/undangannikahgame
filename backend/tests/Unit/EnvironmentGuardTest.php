@@ -36,6 +36,24 @@ class EnvironmentGuardTest extends TestCase
         }
     }
 
+    public function test_staging_may_use_only_the_midtrans_sandbox_and_only_on_a_staging_host(): void
+    {
+        $staging = [...self::SAFE, 'app.url' => 'https://staging.undangan.example', 'wedding.deployment' => 'staging'];
+        $this->assertSame([], EnvironmentGuard::problems([...$staging, 'wedding.gifts.provider' => 'midtrans_sandbox']));
+        $this->assertSame([], EnvironmentGuard::problems([...$staging, 'wedding.gifts.provider' => 'none']));
+        foreach (['mock', 'midtrans'] as $provider) {
+            $this->assertSame(['GIFT_PROVIDER must be none in production'], EnvironmentGuard::problems([...$staging, 'wedding.gifts.provider' => $provider]), $provider);
+        }
+        // The staging flag on the production host is refused outright and never unlocks the sandbox there.
+        $this->assertSame(['WEDDING_DEPLOYMENT=staging requires a staging.* APP_URL', 'GIFT_PROVIDER must be none in production'],
+            EnvironmentGuard::problems([...self::SAFE, 'wedding.deployment' => 'staging', 'wedding.gifts.provider' => 'midtrans_sandbox']));
+        $this->assertSame(['WEDDING_DEPLOYMENT must be production or staging'], EnvironmentGuard::problems([...self::SAFE, 'wedding.deployment' => 'local']));
+        // Production on a staging-looking host still refuses the sandbox without the explicit flag.
+        $this->assertSame(['GIFT_PROVIDER must be none in production'], EnvironmentGuard::problems([...self::SAFE, 'app.url' => 'https://staging.undangan.example', 'wedding.gifts.provider' => 'midtrans_sandbox']));
+        // Every other production guard still applies on staging.
+        $this->assertContains('Turnstile testing keys are not allowed in production', EnvironmentGuard::problems([...$staging, 'wedding.turnstile.site_key' => '1x00000000000000000000AA']));
+    }
+
     public function test_turnstile_must_be_on_and_never_use_cloudflare_testing_keys(): void
     {
         $this->assertSame(['TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY must be set'], EnvironmentGuard::problems([...self::SAFE, 'wedding.turnstile.secret_key' => '']));

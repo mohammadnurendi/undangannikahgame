@@ -76,6 +76,10 @@ return [
 
     // Wedding gift (Phase 5). There is no live adapter: real transactions are impossible until a later,
     // explicitly approved change adds one (written merchant eligibility, ROADMAP Phase 5 gate).
+    // production | staging. Both run APP_ENV=production with every boot guard; staging (only on a staging.* APP_URL)
+    // may additionally use GIFT_PROVIDER=midtrans_sandbox so the real Midtrans sandbox webhook can be tested over HTTPS.
+    'deployment' => env('WEDDING_DEPLOYMENT', 'production'),
+
     'gifts' => [
         // none | mock (local/E2E only, refused in production) | midtrans_sandbox
         'provider' => env('GIFT_PROVIDER', 'none'),

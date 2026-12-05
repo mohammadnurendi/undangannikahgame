@@ -46,7 +46,8 @@ class GiftLedger
         return match (config('wedding.gifts.provider')) {
             // Defence in depth: EnvironmentGuard already refuses to boot production with a gateway configured.
             'mock' => app()->isProduction() ? null : app(MockProvider::class),
-            'midtrans_sandbox' => app()->isProduction() ? null : app(MidtransSandboxProvider::class),
+            // Production never; staging (WEDDING_DEPLOYMENT=staging, boot-guarded to a staging.* host) may, sandbox hosts only.
+            'midtrans_sandbox' => app()->isProduction() && config('wedding.deployment') !== 'staging' ? null : app(MidtransSandboxProvider::class),
             default => null,
         };
     }
