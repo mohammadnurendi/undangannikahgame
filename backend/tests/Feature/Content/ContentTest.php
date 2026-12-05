@@ -105,7 +105,7 @@ class ContentTest extends TestCase
         $this->publish('story')->assertSessionHasNoErrors();
         $published = $this->script();
         $this->assertSame('Sejak Sekolah Dasar', $published['story']['chapters'][0]['title']);
-        $this->assertSame(['sd', 'pondok', 'sahabat', 'rasa', 'bersama', 'nikah'], array_column($published['story']['chapters'], 'id'));
+        $this->assertSame(['sd', 'lulus', 'pondok', 'sahabat', 'rasa', 'taaruf', 'bersama', 'nikah'], array_column($published['story']['chapters'], 'id'));
         $this->assertNotSame($before, $this->get('/api/v1/content/published.js')->headers->get('ETag'));
         $this->assertArrayNotHasKey('couple', $published, 'unpublished sections stay built-in');
 
@@ -142,8 +142,9 @@ class ContentTest extends TestCase
         $this->publish('event')->assertSessionHasNoErrors();
 
         $content = $this->script();
-        $this->assertSame(['id' => 'akad', 'title' => 'Akad nikah', 'date' => '2027-01-10', 'time' => '08:00', 'endTime' => '10:30'], $content['events'][0]);
-        $this->assertSame(['id' => 'resepsi', 'title' => 'Resepsi', 'date' => '', 'time' => '', 'endTime' => ''], $content['events'][1]);
+        $this->assertSame(['id' => 'akad', 'title' => 'Akad nikah', 'date' => '2027-01-10', 'time' => '08:00', 'endTime' => '10:30', 'place' => 'Masjid Agung Assalaam', 'timeNote' => ''], $content['events'][0]);
+        // Official default: Ahad 27 Desember 2026, resepsi 11.00 WIB "sampai selesai" (no invented end time).
+        $this->assertSame(['id' => 'resepsi', 'title' => 'Resepsi', 'date' => '2026-12-27', 'time' => '11:00', 'endTime' => '', 'place' => 'Aula Masjid Agung Assalaam', 'timeNote' => 'sampai selesai'], $content['events'][1]);
         $this->get('/admin/content/event')->assertInertia(fn ($page) => $page->component('content/edit')->where('values.akad.startsAt', '2027-01-10T08:00'));
     }
 
@@ -272,6 +273,29 @@ class ContentTest extends TestCase
         foreach (ContentSchema::NPC_LINES as $line) {
             $this->assertStringContainsString("'{$line}'", $engine);
         }
+    }
+
+    /** Phase 6 versions (6 chapters, no place/instagram) stay usable after the Phase 6.1 schema change. */
+    public function test_versions_saved_before_new_fields_existed_are_filled_not_rewritten(): void
+    {
+        $this->actingAsAdmin();
+        $old = ContentSchema::defaults('story');
+        unset($old['chapters']['lulus'], $old['chapters']['taaruf']);
+        $old['chapters']['sd']['title'] = 'Versi lama';
+        $legacy = (new ContentRevision)->forceFill(['section' => 'story', 'version' => 1, 'state' => 'archived', 'data' => $old, 'author_id' => auth()->id(), 'published_at' => now()]);
+        $legacy->save();
+
+        $this->post("/admin/content/story/revisions/{$legacy->id}/restore", ['lockVersion' => $this->lock('story')])->assertSessionHasNoErrors();
+        $chapters = $this->script()['story']['chapters'];
+        $this->assertSame(['sd', 'lulus', 'pondok', 'sahabat', 'rasa', 'taaruf', 'bersama', 'nikah'], array_column($chapters, 'id'));
+        $this->assertSame('Versi lama', $chapters[0]['title']);
+        $this->assertSame('Ta’aruf', $chapters[5]['title']);
+        $this->assertArrayNotHasKey('lulus', $legacy->refresh()->data['chapters'], 'the stored old version is never rewritten');
+
+        $couple = ContentSchema::defaults('couple');
+        unset($couple['groom']['instagram'], $couple['bride']['instagram']);
+        $this->assertSame('rifqimuhammad522', ContentSchema::toForm('couple', $couple)['groom']['instagram']);
+        $this->saveDraft('couple', ['groom.instagram' => '@bukan handle'])->assertSessionHasErrors('groom.instagram');
     }
 
     public function test_editor_shows_built_in_defaults_before_anything_is_published(): void

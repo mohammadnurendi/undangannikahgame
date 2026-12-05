@@ -24,29 +24,33 @@ class ContentSchema
         'game' => 'Pengaturan Game',
     ];
 
+    // Phase 6.1 story (8 chapters). Older stored versions without new chapters are filled from these (fill()).
     public const CHAPTERS = [
-        'sd' => ['Sejak SD', 8.4, 'Kami sudah saling kenal sejak SD. Belum ada rasa apa-apa, hanya dua anak yang berteman seperti biasa.'],
-        'pondok' => ['Dua Pondok', 7.8, 'Lulus SD, kami mondok di tempat berbeda: Rifqi di Pondok Pesantren Baitul Hidayah, Nadzhifah di Pondok Pesantren Daarul Huda.'],
-        'sahabat' => ['Sahabat', 8, 'Jarak tidak membuat kami asing. Kami tetap berteman, bahkan menjadi sahabat.'],
-        'rasa' => ['Tumbuh Rasa', 7.4, 'Beranjak dewasa, perlahan tumbuh rasa yang berbeda.'],
-        'bersama' => ['Melangkah Bersama', 7.8, 'Kami memutuskan untuk menjalani hubungan dan melangkah bersama.'],
+        'sd' => ['Sejak SD', 7, 'Sejak SD kami sudah berteman. Belum ada rasa apa-apa, cuma dua bocah yang seru bermain bersama.'],
+        'lulus' => ['Lulus SD', 5.6, 'Lulus SD, kami berpisah untuk melanjutkan pendidikan masing-masing.'],
+        'pondok' => ['Enam Tahun Mondok', 7, 'Enam tahun kami mondok di tempat yang berbeda, sibuk belajar dan mengaji.'],
+        'sahabat' => ['Kabar Baru', 7, 'Selesai mondok, di awal kuliah kami mulai berkabar lagi, berbagi cerita dan pengalaman.'],
+        'rasa' => ['Salah Tingkah', 6.6, 'Sekitar semester empat, obrolan kami makin sering… dan entah kenapa jadi sering salah tingkah.'],
+        'taaruf' => ['Ta’aruf', 6.4, 'Kami memutuskan untuk ta’aruf, saling mengenal dengan niat yang serius.'],
+        'bersama' => ['Mantap Melangkah', 6.8, 'Setelah merasa cocok, kami mantap melangkah ke jenjang yang lebih serius.'],
         'nikah' => ['Menuju Halal', 8.6, 'Dan kini, dengan izin Allah, kami akan menikah.'],
     ];
 
     public const COSTUMES = [
         'rifqi-sd' => ['baju' => '#f7f5f0', 'celana' => '#c62f2b', 'sepatu' => '#3a3433'],
-        'nadzhifah-sd' => ['kerudung' => '#fbfaf7', 'baju' => '#f7f5f0', 'rok' => '#c62f2b', 'sepatu' => '#3a3433'],
+        'nadzhifah-sd' => ['kerudung' => '#8f7d7f', 'baju' => '#f7f5f0', 'rok' => '#c62f2b', 'sepatu' => '#3a3433'],
         'rifqi-santri' => ['baju' => '#f3eee2', 'celana' => '#35624f'],
-        'nadzhifah-santri' => ['kerudung' => '#f6f3ea', 'baju' => '#7d4a5c', 'rok' => '#7d4a5c'],
+        'nadzhifah-santri' => ['kerudung' => '#8f7d7f', 'baju' => '#7d4a5c', 'rok' => '#7d4a5c'],
         'rifqi-dewasa' => ['baju' => '#3d5b88', 'celana' => '#56463b'],
-        'nadzhifah-dewasa' => ['kerudung' => '#d8a1a5', 'baju' => '#f2e7d4', 'rok' => '#8d6677'],
+        'nadzhifah-dewasa' => ['kerudung' => '#8f7d7f', 'baju' => '#f2e7d4', 'rok' => '#8d6677'],
     ];
 
-    /** [speaker, default text, built-in audio file] */
+    /** [speaker, default text, built-in audio file ('' = none)] */
     public const GREETING = [
         'l1' => ['groom', 'Assalamu’alaikum warahmatullahi wabarakatuh.', 'audio/sambutan/01-rifqi.mp3'],
         'l2' => ['bride', 'Halo, {nama}! Terima kasih sudah mampir ke undangan kecil kami.', 'audio/sambutan/02-nadzhifah.mp3'],
-        'l3' => ['groom', 'Dengan memohon rahmat dan ridha Allah, kami, Rifqi dan Nadzhifah, akan melangsungkan pernikahan.', 'audio/sambutan/03-rifqi.mp3'],
+        // The old placeholder recording says the old names: no built-in audio for this line until the final VN.
+        'l3' => ['groom', 'Dengan memohon rahmat dan ridha Allah, kami, Yadul dan Rahma, akan melangsungkan pernikahan.', ''],
         'l4' => ['bride', 'Kehadiran dan doa restumu adalah hadiah paling indah untuk kami berdua.', 'audio/sambutan/04-nadzhifah.mp3'],
         'l5' => ['groom', 'Sebelum bertemu kami, jalan-jalan dulu di taman ini, ya. Ada enam pos yang menunggumu.', 'audio/sambutan/05-rifqi.mp3'],
         'l6' => ['bride', 'Kami tunggu di pelaminan, di ujung jalan. Sampai jumpa di sana!', 'audio/sambutan/06-nadzhifah.mp3'],
@@ -59,7 +63,7 @@ class ContentSchema
         'event' => ['Acara', 'Waktu & lokasi', 'Hari bahagia kami', 'Catat dulu waktu & tempat acaranya, ya.'],
         'gift' => ['Amplop', 'Tanda kasih', 'Hadiah pernikahan', 'Mampir dulu ke pos Amplop, ya.'],
         'wishes' => ['Ucapan', 'Doa untuk berdua', 'Doa & ucapan', 'Titip doa untuk pengantin dulu, yuk!'],
-        'couple' => ['Pelaminan', 'Rifqi & Nadzhifah', 'Rifqi & Nadzhifah', null],
+        'couple' => ['Pelaminan', 'Yadul & Rahma', 'Yadul & Rahma', null],
     ];
 
     public const NPC_LINES = [
@@ -68,7 +72,7 @@ class ContentSchema
         'Coba ketuk pohon kambojanya!', 'Sampai jumpa di resepsi!', 'Lampunya nyala kalau sudah senja.',
     ];
 
-    private const SPEAKERS = ['groom' => 'Rifqi', 'bride' => 'Nadzhifah'];
+    private const SPEAKERS = ['groom' => 'Yadul', 'bride' => 'Rahma'];
 
     /**
      * Field descriptors: key (dot path), label, type (text|textarea|number|color|datetime|url|image|audio|list),
@@ -155,21 +159,24 @@ class ContentSchema
     {
         return match ($section) {
             'couple' => [
-                'groom' => ['name' => 'Rifqi Iyadul Husni', 'shortName' => 'Rifqi', 'parents' => null, 'photo' => null],
-                'bride' => ['name' => 'Nadzhifah Syarifah Rahmani', 'shortName' => 'Nadzhifah', 'parents' => null, 'photo' => null],
-                'closing' => 'Terima kasih sudah menemani Rifqi dan Nadzhifah. Semoga doa dan kebahagiaan baik selalu menyertai kita.',
+                'groom' => ['name' => 'Muhammad Rifqi Iyadul Husni', 'shortName' => 'Yadul', 'instagram' => 'rifqimuhammad522',
+                    'parents' => 'Putra pertama dari tiga bersaudara, dari Bapak Samuri, M.Pd. dan Ibu Yayah Rockayah, S.Pd.', 'photo' => null],
+                'bride' => ['name' => 'Nazhifa Rahmani Syarifah', 'shortName' => 'Rahma', 'instagram' => 'nazzzhhhhhhhhhh',
+                    'parents' => 'Putri ketiga dari tiga bersaudara, dari Bapak Drs. H. Syarif Abdullah, M.Ag. dan Ibu Oneng Roesmiati, S.Pd.', 'photo' => null],
+                'closing' => 'Terima kasih sudah menemani Yadul dan Rahma. Semoga doa dan kebahagiaan baik selalu menyertai kita.',
             ],
+            // Ahad, 27 Desember 2026 (WIB → UTC). No end times: the reception runs "sampai selesai".
             'event' => [
-                'akad' => ['title' => 'Akad nikah', 'startsAt' => null, 'endsAt' => null],
-                'resepsi' => ['title' => 'Resepsi', 'startsAt' => null, 'endsAt' => null],
-                'venue' => ['name' => null, 'address' => null, 'mapsUrl' => null],
+                'akad' => ['title' => 'Akad nikah', 'startsAt' => '2026-12-27T01:00:00Z', 'endsAt' => null, 'place' => 'Masjid Agung Assalaam', 'timeNote' => null],
+                'resepsi' => ['title' => 'Resepsi', 'startsAt' => '2026-12-27T04:00:00Z', 'endsAt' => null, 'place' => 'Aula Masjid Agung Assalaam', 'timeNote' => 'sampai selesai'],
+                'venue' => ['name' => 'Masjid Agung Assalaam', 'address' => 'Jl. Babakan No. 9, RT 01/RW 01, Ciburial, Dago Atas, Bandung', 'mapsUrl' => null],
             ],
             'gallery' => ['items' => []],
             'story' => [
-                'intro' => ['kicker' => 'Bismillahirrahmanirrahim', 'title' => 'Kisah Kami', 'names' => 'Rifqi & Nadzhifah'],
-                'pondok' => ['groom' => ['line1' => 'Pondok Pesantren', 'line2' => 'Baitul Hidayah'], 'bride' => ['line1' => 'Pondok Pesantren', 'line2' => 'Daarul Huda']],
+                'intro' => ['kicker' => 'Bismillahirrahmanirrahim', 'title' => 'Kisah Kami', 'names' => 'Yadul & Rahma'],
+                'pondok' => ['groom' => ['line1' => 'Pondok', 'line2' => 'Pesantren Putra'], 'bride' => ['line1' => 'Pondok', 'line2' => 'Pesantren Putri']],
                 'chapters' => collect(self::CHAPTERS)->map(fn ($c) => ['title' => $c[0], 'text' => $c[2], 'seconds' => $c[1]])->all(),
-                'ending' => ['title' => 'Bismillah', 'text' => 'Kami ingin kamu hadir di hari bahagia kami.', 'seconds' => 3.6],
+                'ending' => ['title' => 'Yadul & Rahma', 'text' => 'Dengan penuh syukur, kami mengundangmu hadir di hari bahagia kami.', 'seconds' => 3.6],
                 'costumes' => self::COSTUMES,
             ],
             'audio' => ['lines' => collect(self::GREETING)->map(fn ($l) => ['text' => $l[1], 'audio' => null])->all(), 'music' => null],
@@ -240,6 +247,7 @@ class ContentSchema
      */
     public static function toForm(string $section, array $data): array
     {
+        $data = self::fill($section, $data);
         foreach (self::fields($section) as $field) {
             if ($field['type'] === 'datetime' && ($value = Arr::get($data, $field['key']))) {
                 Arr::set($data, $field['key'], CarbonImmutable::parse($value)->setTimezone(config('wedding.display_timezone'))->format('Y-m-d\TH:i'));
@@ -257,6 +265,7 @@ class ContentSchema
      */
     public static function toGame(string $section, array $d): array
     {
+        $d = self::fill($section, $d);
         $asset = fn (?string $id) => $id ? ContentAsset::url($id) : null;
         $tz = config('wedding.display_timezone');
         $wib = fn (?string $iso, string $format) => $iso ? CarbonImmutable::parse($iso)->setTimezone($tz)->format($format) : '';
@@ -271,6 +280,7 @@ class ContentSchema
                 'events' => array_map(fn ($id) => [
                     'id' => $id, 'title' => $d[$id]['title'],
                     'date' => $wib($d[$id]['startsAt'], 'Y-m-d'), 'time' => $wib($d[$id]['startsAt'], 'H:i'), 'endTime' => $wib($d[$id]['endsAt'], 'H:i'),
+                    'place' => $d[$id]['place'] ?? '', 'timeNote' => $d[$id]['timeNote'] ?? '',
                 ], ['akad', 'resepsi']),
                 'venue' => array_map(fn ($v) => $v ?? '', $d['venue']),
             ],
@@ -329,6 +339,7 @@ class ContentSchema
             'text', 'textarea' => [$presence, 'string', 'max:'.$field['max']],
             'number' => [$presence, 'numeric', 'min:'.$field['min'], 'max:'.$field['max']],
             'color' => [$presence, 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'instagram' => [$presence, 'string', 'regex:/^[A-Za-z0-9._]{1,30}$/'],
             'datetime' => [$presence, 'date_format:Y-m-d\TH:i'],
             'url' => [$presence, 'string', 'max:'.$field['max'], function (string $attribute, mixed $value, \Closure $fail) {
                 if (! self::isMapsUrl((string) $value)) {
@@ -393,10 +404,29 @@ class ContentSchema
             'color' => strtolower((string) $value),
             'datetime' => CarbonImmutable::createFromFormat('Y-m-d\TH:i', (string) $value, config('wedding.display_timezone'))->utc()->format('Y-m-d\TH:i:s\Z'),
             // Plain text only: control characters removed; line breaks kept for textareas.
-            'text', 'url' => trim((string) preg_replace('/\p{C}+/u', '', (string) $value)),
+            'text', 'url', 'instagram' => trim((string) preg_replace('/\p{C}+/u', '', (string) $value)),
             'textarea' => trim((string) preg_replace('/[^\P{C}\n]+/u', '', str_replace(["\r\n", "\r"], "\n", (string) $value))),
             default => $value,
         };
+    }
+
+    /**
+     * Versions saved before a field existed (e.g. Phase 6 data without the new chapters) get the built-in default
+     * for that field only; nothing stored is changed or removed.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function fill(string $section, array $data): array
+    {
+        $defaults = self::defaults($section);
+        foreach (self::fields($section) as $field) {
+            if ($field['type'] !== 'list' && ! Arr::has($data, $field['key'])) {
+                Arr::set($data, $field['key'], Arr::get($defaults, $field['key']));
+            }
+        }
+
+        return $data;
     }
 
     /** @return list<array<string, mixed>> */
@@ -406,6 +436,7 @@ class ContentSchema
             ['key' => "{$key}.name", 'label' => 'Nama lengkap', 'type' => 'text', 'required' => true, 'max' => 80, 'group' => $group],
             ['key' => "{$key}.shortName", 'label' => 'Nama panggilan (dipakai di film & sambutan)', 'type' => 'text', 'required' => true, 'max' => 24, 'group' => $group],
             ['key' => "{$key}.parents", 'label' => 'Keterangan orang tua', 'type' => 'text', 'max' => 160, 'group' => $group, 'hint' => 'Contoh: Putra dari Bapak … & Ibu …'],
+            ['key' => "{$key}.instagram", 'label' => 'Instagram (tanpa @, opsional)', 'type' => 'instagram', 'max' => 30, 'group' => $group],
             ['key' => "{$key}.photo", 'label' => 'Foto profil (opsional)', 'type' => 'image', 'group' => $group],
         ];
     }
@@ -416,7 +447,9 @@ class ContentSchema
         return [
             ['key' => "{$id}.title", 'label' => 'Nama acara', 'type' => 'text', 'required' => true, 'max' => 40, 'group' => $group],
             ['key' => "{$id}.startsAt", 'label' => 'Mulai (WIB)', 'type' => 'datetime', 'group' => $group, 'hint' => 'Kosongkan bila belum pasti: tamu melihat "menyusul".'],
-            ['key' => "{$id}.endsAt", 'label' => 'Selesai (WIB, opsional)', 'type' => 'datetime', 'group' => $group],
+            ['key' => "{$id}.endsAt", 'label' => 'Selesai (WIB, opsional)', 'type' => 'datetime', 'group' => $group, 'hint' => 'Jangan diisi bila jam selesai belum pasti.'],
+            ['key' => "{$id}.timeNote", 'label' => 'Keterangan waktu (opsional)', 'type' => 'text', 'max' => 40, 'group' => $group, 'hint' => 'Contoh: sampai selesai.'],
+            ['key' => "{$id}.place", 'label' => 'Tempat', 'type' => 'text', 'max' => 120, 'group' => $group],
         ];
     }
 
