@@ -15,7 +15,7 @@ export default function AppLogo() {
                     {name}
                 </span>
                 <span className="truncate text-xs text-muted-foreground">
-                    Rifqi &amp; Nadzhifah
+                    Yadul &amp; Nazhifa
                 </span>
             </div>
         </>

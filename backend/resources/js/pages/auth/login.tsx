@@ -93,7 +93,7 @@ export default function Login({ status, googleEnabled, devLogin }: Props) {
                 )}
 
                 <p className="text-center text-xs text-muted-foreground">
-                    Hanya akun Google milik Rifqi, Nadzhifah, dan developer yang
+                    Hanya akun Google milik Yadul, Nazhifa, dan developer yang
                     terdaftar yang dapat masuk. Akun lain akan ditolak.
                 </p>
 
@@ -160,5 +160,5 @@ export default function Login({ status, googleEnabled, devLogin }: Props) {
 
 Login.layout = {
     title: 'Masuk ke dashboard',
-    description: 'Dashboard pernikahan Rifqi & Nadzhifah.',
+    description: 'Dashboard pernikahan Yadul & Nazhifa.',
 };

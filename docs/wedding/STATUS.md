@@ -1,5 +1,10 @@
 # Development status
 
+## 2026-12-05 · Login Google lokal berhasil · branding dashboard "Yadul & Nazhifa"
+- OAuth Google lokal dikonfigurasi owner di `.env` (Client ID/secret terisi; nilai tidak dicetak). Akun developer login dengan Google: `google_sub` tertaut (audit `admin.google_linked`), peran `developer`, sesi aktif tersimpan di database. Akun owner (pengantin) tetap di whitelist, tertaut otomatis saat login Google pertama. Slot pengantin kedua belum aktif.
+- Nickname yang berlaku: **Nazhifa** di semua tempat (keputusan owner). Dashboard (logo sidebar, halaman login) dikoreksi dari "Rifqi & Nadzhifah" ke "Yadul & Nazhifa"; label pembicara sambutan sudah "Yadul", "Nazhifa", "Yadul & Nazhifa". TypeScript + build dashboard PASS.
+- Phase 7 belum dimulai.
+
 ## 2026-12-05 · Review visual Phase 6.1 disetujui owner (dengan revisi terakhir) · Phase 7 belum dimulai
 - Doa setelah salaman: transliterasi diganti sesuai owner ("Barakallahu lakuma wa baraka ‘alaikuma wa jama‘a bainakuma fi khair."), Arab & terjemahan tetap; salaman bisa diulang. Playwright salaman desktop + 360 PASS.
 - Whitelist Google Login (lokal, `admin:create`, Google saja tanpa kata sandi): **owner (pengantin)** dan **developer**. Atas persetujuan owner, dua akun uji sintetis di DB lokal dihapus untuk membebaskan slot (audit log tetap). Sisa 1 slot untuk pengantin kedua (belum diaktifkan). Catatan: test E2E "login pertama" membuat akun ujinya sendiri dan akan memakai slot itu bila dijalankan — hapus akun ujinya lagi sesudahnya atau jalankan sebelum slot pengantin kedua diisi. Staging/production: ADMIN_RUNBOOK "Provisioning admin".
