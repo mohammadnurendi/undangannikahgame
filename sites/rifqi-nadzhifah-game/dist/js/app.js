@@ -242,6 +242,7 @@
     document.getElementById('dialog-eyebrow').textContent = 'Pos ' + number + ' · ' + station.title;
     if (window.WeddingMemories) window.WeddingMemories.close();
     if (window.WeddingGiftStation) window.WeddingGiftStation.close();
+    stopGalleryVideo();
     dialogContent.replaceChildren();
     renderSeq += 1;
     RENDERERS[id]();
@@ -389,15 +390,48 @@
     return image;
   }
 
+  // Video prewedding (Konten Undangan → Galeri): poster dulu, diputar hanya setelah Play (preload none).
+  // Musik latar ditahan selama video berputar dan dilanjutkan di posisi semula sesudahnya.
+  let videoHold = false;
+  function setVideoHold(on) {
+    if (videoHold === on) return;
+    videoHold = on;
+    if (window.WeddingMusic && window.WeddingMusic.hold) window.WeddingMusic.hold(on);
+  }
+  // Dipanggil sebelum isi dialog diganti/ditutup: video yang dilepas dari DOM tidak memicu "pause".
+  function stopGalleryVideo() {
+    if (dialogContent) dialogContent.querySelectorAll('video.gallery-video').forEach(video => { try { video.pause(); } catch (error) { /* abaikan */ } });
+    setVideoHold(false);
+  }
+
+  function galleryVideo() {
+    const data = isPlainObject(config.galleryVideo) ? config.galleryVideo : null;
+    const src = data ? validImageSource(data.src) : '';
+    if (!src) return null;
+    const title = text(data.caption, 120) || 'Video prewedding';
+    const video = element('video', {
+      className: 'gallery-video', src, poster: validImageSource(data.poster) || null,
+      controls: true, playsinline: true, preload: 'none', 'aria-label': title
+    });
+    video.addEventListener('play', () => setVideoHold(true));
+    video.addEventListener('pause', () => setVideoHold(false));
+    video.addEventListener('ended', () => setVideoHold(false));
+    video.addEventListener('error', () => { setVideoHold(false); video.after(note('Video belum dapat diputar. Coba lagi nanti.', 'warning')); }, { once: true });
+    return element('figure', { className: 'gallery-video-card' }, [video, element('figcaption', { className: 'gallery-caption', text: title })]);
+  }
+
   function renderGallery(focusIndex) {
+    stopGalleryVideo();
     const items = galleryItems();
+    const video = galleryVideo();
     const stack = element('div', { className: 'modal-stack' });
-    if (!items.length) {
+    if (video) stack.append(video);
+    if (!items.length && !video) {
       stack.append(element('div', { className: 'empty-state' }, [
         element('span', { className: 'badge', text: 'Galeri menyusul' }),
         element('p', { text: 'Foto kenangan ' + coupleNames('dan') + ' akan ditambahkan di sini.' })
       ]));
-    } else {
+    } else if (items.length) {
       stack.append(element('p', { className: 'modal-lead', text: 'Sentuh foto untuk melihat lebih dekat.' }));
       const grid = element('div', { className: 'gallery-grid' });
       items.forEach((item, index) => {
@@ -420,6 +454,7 @@
   }
 
   function renderGalleryViewer(item, index) {
+    stopGalleryVideo();
     const back = button('Kembali ke galeri', 'button--secondary');
     back.addEventListener('click', () => renderGallery(index));
     const figure = element('figure', { className: 'gallery-lightbox' }, [galleryImage(item, false)]);
@@ -1099,6 +1134,7 @@
     dialog.addEventListener('close', () => {
       renderSeq += 1;
       if (doaOpen) { doaOpen = false; if (window.WeddingGame && window.WeddingGame.salamEnd) window.WeddingGame.salamEnd(); }
+      stopGalleryVideo();
       // Kamera/mikrofon dilepas dan game/musik dipulihkan setiap kali dialog ditutup.
       if (window.WeddingMemories) window.WeddingMemories.close();
       if (window.WeddingGiftStation) window.WeddingGiftStation.close();

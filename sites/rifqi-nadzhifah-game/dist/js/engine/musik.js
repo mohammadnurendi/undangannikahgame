@@ -317,15 +317,42 @@
     else if (kind === 'salam') { INST.kenong(ctx, d, t, 9, 0.38); INST.saron(ctx, d, t + 0.22, 10, 0.4); INST.saron(ctx, d, t + 0.44, 12, 0.4); }
   }
 
-  /* ---------- Rekaman gamelan sendiri (opsional) ---------- */
+  /* ---------- Musik latar berkas (Konten Undangan → Audio) ----------
+     Dua track: Musik 1 (CONFIG.src) untuk film, judul & sambutan; Musik 2 (CONFIG.gameSrc) sejak masuk game.
+     Satu BGM aktif; ganti track = fade-out singkat lalu track baru dari awal (tanpa tumpang tindih). Ganti panel
+     dengan track yang sama tidak me-restart. Berkas diunduh saat dibutuhkan (Musik 2 baru saat masuk game),
+     tidak sebelum audio diizinkan. Bila berkas gagal, kembali ke gamelan bawaan (tidak ditumpuk). */
+  const fileFor = () => (S.mood === 'game' && CONFIG.gameSrc ? CONFIG.gameSrc : CONFIG.src) || '';
   function startFile() {
-    const a = new Audio(CONFIG.src);
-    a.loop = true; a.preload = 'auto';
-    S.file = a;
-    if (S.ctx && S.ctx.createMediaElementSource) {
-      try { S.ctx.createMediaElementSource(a).connect(S.bus.mood); } catch (error) { /* tetap putar tanpa rantai */ }
+    const src = fileFor();
+    if (!src || S.fileFailed || (S.file && S.fileSrc === src)) return;
+    const old = S.file, oldGain = S.fileGain;
+    S.file = null;
+    if (old) {
+      const stop = () => { try { old.pause(); old.removeAttribute('src'); old.load(); } catch (error) { /* abaikan */ } };
+      if (oldGain && S.ctx) { oldGain.gain.setTargetAtTime(0, S.ctx.currentTime, 0.08); window.setTimeout(stop, 320); } else stop();
     }
-    const p = a.play(); if (p && p.catch) p.catch(() => {});
+    const a = new Audio(src);
+    a.loop = true; a.preload = 'auto';
+    S.file = a; S.fileSrc = src; S.fileGain = null;
+    a.addEventListener('error', () => {
+      if (S.file !== a) return;
+      // Berkas gagal dimuat: gamelan bawaan menggantikannya, permainan tidak terhambat.
+      S.fileFailed = true; S.file = null; S.fileSrc = '';
+      if (!S.timer && S.ctx) { S.next = S.ctx.currentTime + 0.1; S.timer = window.setInterval(tick, 50); }
+    });
+    if (S.ctx && S.ctx.createMediaElementSource) {
+      try {
+        const g = S.ctx.createGain();
+        g.gain.value = old ? 0 : 1;
+        S.ctx.createMediaElementSource(a).connect(g); g.connect(S.bus.mood);
+        S.fileGain = g;
+        if (old) g.gain.setTargetAtTime(1, S.ctx.currentTime + 0.3, 0.15);
+      } catch (error) { /* tetap putar tanpa rantai */ }
+    }
+    if (S.muted || S.held || document.hidden) return;
+    const start = () => { if (S.file === a) { const p = a.play(); if (p && p.catch) p.catch(() => {}); } };
+    if (old) window.setTimeout(start, 300); else start();
   }
 
   /* ---------- API ---------- */
@@ -427,6 +454,8 @@
     if (S.beat > 12 || S.section >= mood().order.length) { S.section = S.section % mood().order.length; }
     if (prevOrder !== mood().order.length) S.section = 0;
     applyMood(false);
+    // Berkas musik: ganti track hanya bila tahap berganti (mis. masuk game); audio sudah diizinkan.
+    if ((CONFIG.src || CONFIG.gameSrc) && !S.fileFailed && S.ctx && S.ctx.state === 'running' && S.file) startFile();
   }
   function duck(on) {
     S.ducked = !!on;
@@ -498,8 +527,14 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindButtons, { once: true });
   else bindButtons();
 
+  // Baca-saja (diagnostik & test): track berkas yang aktif dan apakah sedang berbunyi.
+  function state() {
+    const f = S.file;
+    return { track: !f ? null : S.fileSrc === CONFIG.gameSrc ? 'game' : 'intro', src: S.fileSrc || null, playing: Boolean(f && !f.paused), muted: S.muted, held: Boolean(S.held), synth: Boolean(S.timer), failed: Boolean(S.fileFailed) };
+  }
+
   window.WeddingMusic = {
-    start, setMood, duck, toggle, hold, sfx, renderPreview, bindButtons,
+    start, setMood, duck, toggle, hold, sfx, renderPreview, bindButtons, state,
     isMuted: () => S.muted,
     isStarted: () => S.started,
     isLocked: locked

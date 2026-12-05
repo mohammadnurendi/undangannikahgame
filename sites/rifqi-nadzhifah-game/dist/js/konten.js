@@ -13,7 +13,10 @@
   if (isObject(C.couple) && isObject(C.couple.groom) && isObject(C.couple.bride)) config.couple = C.couple;
   if (Array.isArray(C.events)) config.events = C.events;
   if (isObject(C.venue)) config.venue = C.venue;
-  if (Array.isArray(C.gallery)) config.gallery = C.gallery;
+  if (Array.isArray(C.gallery)) {
+    config.gallery = C.gallery;
+    config.galleryVideo = isObject(C.galleryVideo) ? C.galleryVideo : null;
+  }
   if (isObject(C.music)) config.music = C.music;
   if (isObject(C.story) && Array.isArray(C.story.chapters)) window.WEDDING_STORY = C.story;
   if (isObject(C.greeting) && Array.isArray(C.greeting.lines)) window.WEDDING_GREETING = C.greeting;
