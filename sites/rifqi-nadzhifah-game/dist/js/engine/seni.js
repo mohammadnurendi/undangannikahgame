@@ -346,7 +346,18 @@
   const GY = 600;  // garis pijak tokoh
   const H = 720;   // tinggi desain dunia
   function hillY(x) { return 470 + 24 * Math.sin(x / 320) + 13 * Math.sin(x / 127 + 2) + 7 * Math.sin(x / 53 + 1); }
-  function hills(c, x0, x1, t) {
+  // part: 'body' (bukit & pematang, statis: boleh di-cache) atau 'deco' (saung & palem yang bergoyang); kosong = semuanya.
+  function hills(c, x0, x1, t, part) {
+    if (part !== 'deco') hillsBody(c, x0, x1);
+    if (part === 'body') return;
+    for (let i = Math.floor(x0 / 170); i <= Math.ceil(x1 / 170); i++) {
+      const x = i * 170 + hash(i) * 110;
+      const r = hash(i + 5.3);
+      if (r > 0.86) hut(c, x, hillY(x) + 8, 0.7, '#8c9d74');
+      else if (r > 0.42) palm(c, x, hillY(x) + 8, 0.5 + hash(i * 2.2) * 0.2, '#86a472', t);
+    }
+  }
+  function hillsBody(c, x0, x1) {
     c.beginPath(); c.moveTo(x0, H + 400);
     for (let x = x0; x <= x1 + 20; x += 20) c.lineTo(x, hillY(x));
     c.lineTo(x1 + 20, H + 400); c.closePath();
@@ -363,12 +374,6 @@
       c.translate(0, 2.2); c.strokeStyle = 'rgba(132,166,104,.55)'; c.lineWidth = 1.2; c.stroke(); c.translate(0, -2.2);
     }
     c.restore();
-    for (let i = Math.floor(x0 / 170); i <= Math.ceil(x1 / 170); i++) {
-      const x = i * 170 + hash(i) * 110;
-      const r = hash(i + 5.3);
-      if (r > 0.86) hut(c, x, hillY(x) + 8, 0.7, '#8c9d74');
-      else if (r > 0.42) palm(c, x, hillY(x) + 8, 0.5 + hash(i * 2.2) * 0.2, '#86a472', t);
-    }
   }
   function treeline(c, x0, x1) {
     c.beginPath(); c.rect(x0, 530, x1 - x0, 400);

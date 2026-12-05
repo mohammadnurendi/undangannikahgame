@@ -279,7 +279,7 @@
   const GLOWS = [];
 
   function resize() {
-    if (!D.screen) return;
+    if (!D.screen || D.screen.hidden) return; // film selesai: kanvasnya sudah dilepas, jangan dialokasikan lagi
     const r = D.screen.getBoundingClientRect();
     F.w = Math.max(1, r.width || window.innerWidth); F.h = Math.max(1, r.height || window.innerHeight);
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1524,6 +1524,9 @@
       F.raf = 0;
       D.screen.hidden = true;
       D.screen.classList.remove('is-leaving');
+      // Lepas memori kanvas film (3 × layar penuh) selama game berjalan; play() mengalokasikannya lagi bila diputar ulang.
+      [C.main, C.land, C.snap].forEach(cv => { cv.width = 1; cv.height = 1; });
+      TREE_CACHE.clear();
     }, fast ? 750 : 1150);
   }
   function skip() { if (F.playing && !F.finishing) finish(true); }

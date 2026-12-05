@@ -206,16 +206,39 @@ test('konten terpublikasi: dua lagu asli, 16 foto, video MP4 asli, jeda saat vid
 
 // Review HP: holding the arrow pads never leaves the character walking, and only the game controls block
 // selection / the long-press menu (the rest of the page, e.g. account numbers, stays selectable).
-test('resolusi adaptif: kanvas memakai lebih sedikit piksel saat frame lambat (min. 1×), game tetap berjalan', async ({ browser }, info) => {
+test('kualitas adaptif: dunia memakai lebih sedikit piksel saat frame lambat, teks tetap tajam, kecepatan tidak bergantung FPS', async ({ browser }, info) => {
+    test.setTimeout(150_000);
     const context = await browser.newContext({ baseURL: info.project.use.baseURL, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     const page = await context.newPage();
     await newGuest(page, `Uji E2E Resolusi ${Date.now() % 100000}`);
-    const ratio = () => page.locator('#scene').evaluate((c: HTMLCanvasElement) => c.width / c.clientWidth);
+    const ratio = (sel: string) => page.locator(sel).evaluate((c: HTMLCanvasElement) => c.width / c.clientWidth);
+    // Walking speed in world units per real second, from the game's own position (left first, then back right: no guard wall).
+    const speed = async (dir: 'left' | 'right') => {
+        const t0 = await page.evaluate((d) => {
+            document.getElementById('move-' + d)!.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 9, pointerType: 'touch', isPrimary: true, bubbles: true }));
+            return { t: performance.now(), x: (window as unknown as { WeddingGame: { debug(): { x: number } } }).WeddingGame.debug().x };
+        }, dir);
+        await page.waitForTimeout(1200);
+        const t1 = await page.evaluate(() => {
+            window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 9, pointerType: 'touch', isPrimary: true, bubbles: true }));
+            return { t: performance.now(), x: (window as unknown as { WeddingGame: { debug(): { x: number } } }).WeddingGame.debug().x };
+        });
+        return Math.abs(t1.x - t0.x) / ((t1.t - t0.t) / 1000);
+    };
+    expect(await ratio('#scene')).toBe(2);
+    const normal = await speed('left');
+
     const cdp = await context.newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 20 }); // a weak phone
-    await expect.poll(ratio, { timeout: 30_000 }).toBeLessThan(1.9);
+    await expect.poll(() => ratio('#scene'), { timeout: 40_000 }).toBeLessThan(1.9);
+    expect(await ratio('.scene-ui')).toBe(2); // names & speech bubbles stay at full resolution
+    const slow = await speed('right');
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-    expect(await ratio()).toBeGreaterThanOrEqual(0.99);
+    console.log(`kecepatan jalan: normal ${normal.toFixed(0)} u/dtk, CPU 20× ${slow.toFixed(0)} u/dtk; skala ${await ratio('#scene')}`);
+    expect(normal).toBeGreaterThan(285 * 0.8);
+    expect(slow).toBeGreaterThan(normal * 0.75);
+    expect(slow).toBeLessThan(normal * 1.3);
+    expect(await ratio('#scene')).toBeGreaterThanOrEqual(0.6);
     await expect(page.locator('#game-root')).toHaveClass(/is-playing/);
     await context.close();
 });

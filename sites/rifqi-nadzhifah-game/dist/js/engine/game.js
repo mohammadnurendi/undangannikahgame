@@ -43,7 +43,7 @@
      Keadaan
      ========================================================= */
   const S = {
-    quality: 1,
+    tier: 0, fx: 1, uiDpr: 1, frame: 0, inFrame: false, fadeOp: '',
     mounted: false, mode: 'idle', w: 1, h: 1, dpr: 1, s: 1, k: 1, offY: 0, viewW: 1280,
     cam: 0, t: 0, last: null, tod: 0, night: 0, wind: 0,
     name: 'Tamu', avatar: 'male',
@@ -63,7 +63,6 @@
   const heldPointers = new Map();
   const particles = [];
   let coupleImage = null;
-  let vignette = null;
 
   /* =========================================================
      Isi dunia (dibuat sekali)
@@ -634,15 +633,45 @@
     c.fillStyle = mg; c.fillRect(0, y0, C.main.width, y1 - y0);
   }
 
+  // Lapisan statis (badan bukit, deret pohon, tanah) disimpan sebagai strip selebar ±2 layar dan hanya digambar
+  // ulang bila kamera keluar dari strip atau skala berubah; per frame cukup satu drawImage. Bagian yang bergerak
+  // (palem, pohon belakang, rumput depan) tetap digambar langsung. Saat cutscene (zoom berubah tiap frame) tanpa cache.
+  const STRIPS = {};
+  function bandPx(y0, y1) {
+    const top = Math.max(0, Math.floor((S.offY + y0 * S.s) * S.dpr));
+    return [top, Math.max(0, Math.min(C.land.height, Math.ceil((S.offY + y1 * S.s) * S.dpr)) - top)];
+  }
+  function strip(c, key, par, y0, y1, draw) {
+    if (S.mode === 'cutscene') return false;
+    const st = STRIPS[key] || (STRIPS[key] = { cv: document.createElement('canvas'), x0: 0, x1: -1, k: 0, top: -1, h: 0 });
+    const v0 = S.cam * par, v1 = v0 + S.viewW;
+    const [top, h] = bandPx(y0, y1);
+    if (!h) return true;
+    if (st.k !== S.k || st.top !== top || st.h !== h || v0 < st.x0 || v1 > st.x1) {
+      const margin = Math.max(200, S.viewW * 0.5);
+      st.x0 = v0 - margin; st.x1 = v1 + margin; st.k = S.k; st.top = top; st.h = h;
+      st.cv.width = Math.ceil((st.x1 - st.x0) * S.k); st.cv.height = h;
+      const x = st.cv.getContext('2d');
+      x.setTransform(S.k, 0, 0, S.k, -st.x0 * S.k, S.offY * S.dpr - top);
+      x.lineJoin = 'round'; x.lineCap = 'round';
+      draw(x, st.x0, st.x1);
+      P.strips++;
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(st.cv, Math.round((st.x0 - v0) * S.k), top);
+    setT(c, par);
+    return true;
+  }
   function drawHills(c) {
     setT(c, 0.28);
     const x0 = S.cam * 0.28 - 60, x1 = x0 + S.viewW + 120;
-    A.hills(c, x0, x1, S.t);
+    if (!strip(c, 'hills', 0.28, 410, HAZE_Y1 + 8, (x, a, b) => A.hills(x, a, b, 0, 'body'))) A.hills(c, x0, x1, S.t, 'body');
+    A.hills(c, x0, x1, S.t, 'deco');
   }
   function drawTreeline(c) {
     setT(c, 0.45);
     const x0 = S.cam * 0.45 - 80, x1 = x0 + S.viewW + 160;
-    A.treeline(c, x0, x1);
+    if (!strip(c, 'treeline', 0.45, 440, HAZE_Y1 + 8, (x, a, b) => A.treeline(x, a, b))) A.treeline(c, x0, x1);
   }
   function drawBackTrees(c) {
     setT(c, 0.7);
@@ -651,21 +680,55 @@
     for (let i = Math.floor(x0 / 210); i <= Math.ceil(x1 / 210); i++) {
       if (hash(i * 2.1) < 0.22) continue;
       const o = BACK_CACHE[i] || (BACK_CACHE[i] = { type: types[Math.floor(hash(i * 1.3) * 4)], seed: hash(i) * 10, shake: 0, back: true, x: i * 210 + hash(i * 4.4) * 100, s: 0.6 + hash(i * 5.1) * 0.14 });
-      drawTree(c, o, o.x, 560, o.s, S.t);
+      drawTreeCached(c, o, o.x, 560, o.s);
     }
   }
   const BACK_CACHE = {};
+  // Pohon tanpa animasi internal (kamboja, bulat, semak) disimpan sebagai sprite per pohon pada skala saat ini;
+  // goyangan seluruh pohon tetap diterapkan sebagai rotasi di pangkal, persis seperti drawTree. Pisang & bambu
+  // (daun/batang bergerak sendiri) tetap digambar langsung. Sprite yang lama tak terlihat dibuang (hemat RAM).
+  const SPRITE_BOX = { kamboja: [150, 250, 20], round: [135, 295, 20], bush: [75, 80, 15] };
+  // Pisang & bambu: sprite hanya di tingkat Balanced/Performance (gerak daun dibekukan, goyangan pohon tetap).
+  const LIVE_BOX = { banana: [160, 300, 20], bamboo: [160, 440, 20] };
+  const treeSprites = new Map();
+  function drawTreeCached(c, o, x, y, s) {
+    const box = SPRITE_BOX[o.type] || (S.tier > 0 && LIVE_BOX[o.type]);
+    if (!box || S.mode === 'cutscene') { drawTree(c, o, x, y, s, S.t); return; }
+    const k = s * S.k;
+    let sp = treeSprites.get(o);
+    if (!sp || sp.k !== k) {
+      const cv = sp ? sp.cv : document.createElement('canvas');
+      cv.width = Math.ceil(box[0] * 2 * k); cv.height = Math.ceil((box[1] + box[2]) * k);
+      const g = cv.getContext('2d');
+      g.setTransform(k, 0, 0, k, box[0] * k, box[1] * k);
+      g.lineJoin = 'round'; g.lineCap = 'round';
+      drawTree(g, Object.assign({}, o, { shake: 0 }), 0, 0, 1, -o.seed / 0.8); // t dipilih agar goyangan = 0 (bentuknya tak bergantung t)
+      sp = { cv, k, used: 0 };
+      treeSprites.set(o, sp);
+      P.strips++;
+    }
+    sp.used = S.frame;
+    const sway = REDUCED ? 0 : Math.sin(S.t * 0.8 + o.seed) * 0.012 + o.shake * Math.sin(S.t * 28) * 0.05;
+    c.save(); c.translate(x, y); c.rotate(sway);
+    c.drawImage(sp.cv, -box[0] * s, -box[1] * s, sp.cv.width * s / k, sp.cv.height * s / k);
+    c.restore();
+    if (S.frame % 240 === 0) treeSprites.forEach((v, key) => { if (S.frame - v.used > 240) treeSprites.delete(key); });
+  }
+  // Kabut hanya mengenai lapisan jauh (pohon tertinggi ±y 250, tanah buram mulai y 532 menutup sisanya):
+  // isi pita itu saja, bukan seluruh kanvas. Hasil pikselnya sama.
+  const HAZE_Y0 = 200, HAZE_Y1 = GY - 66;
   function haze(c, a) {
+    const [top, h] = bandPx(HAZE_Y0, HAZE_Y1);
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.globalCompositeOperation = 'source-atop';
-    c.globalAlpha = a; c.fillStyle = SKY_LOW(S.tod); c.fillRect(0, 0, C.land.width, C.land.height);
+    c.globalAlpha = a; c.fillStyle = SKY_LOW(S.tod); c.fillRect(0, top, C.land.width, h);
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
 
   function drawGround(c) {
     setT(c, 1);
     const x0 = S.cam - 30, x1 = S.cam + S.viewW + 30;
-    A.ground(c, x0, x1);
+    if (!strip(c, 'ground', 1, GY - 90, H + 520, (x, a, b) => A.ground(x, a, b))) A.ground(c, x0, x1);
   }
   function drawFences(c) {
     const x0 = S.cam - 40, x1 = S.cam + S.viewW + 40;
@@ -690,8 +753,8 @@
   }
   function drawMainTrees(c) {
     const x0 = S.cam - 300, x1 = S.cam + S.viewW + 300;
-    TREES.forEach(o => { if (o.x > x0 && o.x < x1 && o.type !== 'bush') drawTree(c, o, o.x, treeBase(o), o.s, S.t); });
-    TREES.forEach(o => { if (o.x > x0 && o.x < x1 && o.type === 'bush') drawTree(c, o, o.x, treeBase(o), o.s, S.t); });
+    TREES.forEach(o => { if (o.x > x0 && o.x < x1 && o.type !== 'bush') drawTreeCached(c, o, o.x, treeBase(o), o.s); });
+    TREES.forEach(o => { if (o.x > x0 && o.x < x1 && o.type === 'bush') drawTreeCached(c, o, o.x, treeBase(o), o.s); });
     LAMPS.forEach(x => { if (x > x0 && x < x1) drawLamp(c, x, S.t); });
   }
   function drawStations(c) {
@@ -797,7 +860,7 @@
   }
   function updateParticles(dt) {
     if (!REDUCED || Math.random() < 0.2) {
-      const rate = (REDUCED ? 1 : 5) * dt;
+      const rate = (REDUCED ? 1 : 5) * dt * S.fx; // S.fx: kepadatan partikel per tingkat kualitas (1 = High)
       if (Math.random() < rate) {
         const y = topY() - 20;
         emit({ kind: 'petal', x: S.cam + Math.random() * (S.viewW + 300) - 100, y, vx: -10 - Math.random() * 20, vy: 26 + Math.random() * 30, max: 30, size: 3.5 + Math.random() * 3, col: pick(['#fffaf0', '#fff1d0', '#f6c3cc']), vr: (Math.random() - 0.5) * 4, floor: GY - 40 + Math.random() * 90 });
@@ -831,7 +894,7 @@
         case 'rocket':
           q.y += q.vy * dt; q.vy *= 1 - 0.8 * dt;
           if (q.life + dt > q.max) {
-            const n = REDUCED ? 16 : 46;
+            const n = Math.round((REDUCED ? 16 : 46) * Math.max(0.5, S.fx));
             for (let j = 0; j < n; j++) {
               const a = j / n * TAU, sp = 150 + Math.random() * 90;
               emit({ kind: 'spark', x: q.x, y: q.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, max: 1.3 + Math.random() * 0.6, col: q.col, size: 2.6 });
@@ -956,8 +1019,22 @@
 
   /* ---------- Teks di atas kepala ---------- */
   function bubble(c, x, y, text, alpha) { A.speech(c, x, y, text, alpha, S.cam + 8, S.cam + S.viewW - 8); }
+  // Nama & balon ucapan: kanvas sendiri dengan resolusi layar penuh, jadi tetap tajam walau dunia digambar
+  // dengan resolusi lebih rendah. Hanya pita tempat teks bisa muncul yang dibersihkan & digambar.
+  const UI_Y0 = 110, UI_Y1 = 530;
   function drawUi(c) {
-    setT(c, 1);
+    const ud = S.uiDpr, k = S.s * ud;
+    const top = Math.max(0, Math.floor((S.offY + UI_Y0 * S.s) * ud)), bottom = Math.min(C.ui.height, Math.ceil((S.offY + UI_Y1 * S.s) * ud));
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    if (S.uiTop !== top || S.uiBottom !== bottom) { S.uiTop = top; S.uiBottom = bottom; c.clearRect(0, 0, C.ui.width, C.ui.height); }
+    else c.clearRect(0, top, C.ui.width, bottom - top);
+    c.save();
+    c.beginPath(); c.rect(0, top, C.ui.width, bottom - top); c.clip();
+    c.setTransform(k, 0, 0, k, -S.cam * k, S.offY * ud);
+    drawUiText(c);
+    c.restore();
+  }
+  function drawUiText(c) {
     const p = S.p, playing = S.mode === 'play';
     // Label nama pemain lebih dulu, supaya balon ucapan penjaga di dekatnya tidak tertutup.
     if (playing) nameTag(c, p.x, GY + p.y - 160, S.name);
@@ -981,7 +1058,7 @@
     S.glows.length = 0;
     m.setTransform(1, 0, 0, 1, 0, 0);
     m.globalAlpha = 1; m.globalCompositeOperation = 'source-over';
-    drawSky(m); drawClouds(m); drawBirds(m); drawMountains(m);
+    drawSky(m); drawClouds(m); drawBirds(m); drawMountains(m); mark('langit');
 
     l.setTransform(1, 0, 0, 1, 0, 0);
     l.globalAlpha = 1; l.globalCompositeOperation = 'source-over';
@@ -989,36 +1066,32 @@
     l.lineJoin = 'round'; l.lineCap = 'round';
     drawHills(l); haze(l, 0.24);
     drawTreeline(l); haze(l, 0.12);
-    drawBackTrees(l); haze(l, 0.1);
+    drawBackTrees(l); haze(l, 0.1); mark('jauh');
     drawGround(l);
     drawFences(l);
-    drawPoles(l);
-    drawMainTrees(l);
-    drawStations(l);
+    drawPoles(l); mark('tanah+tiang');
+    drawMainTrees(l); mark('pohon');
+    drawStations(l); mark('pos');
     drawParticles(l, false);
     drawCharacters(l);
     drawButterflies(l);
     drawFront(l);
-    drawForeground(l);
+    drawForeground(l); mark('tokoh+depan');
     const ta = TINT_A(S.tod);
     if (ta > 0.004) {
       l.setTransform(1, 0, 0, 1, 0, 0);
       l.globalCompositeOperation = 'source-atop'; l.globalAlpha = ta; l.fillStyle = TINT(S.tod);
-      l.fillRect(0, 0, C.land.width, C.land.height);
+      l.fillRect(0, 0, C.land.width, C.land.height); // seluruh kanvas: kelopak bunga jatuh dari atas layar
       l.globalAlpha = 1; l.globalCompositeOperation = 'source-over';
     }
     m.setTransform(1, 0, 0, 1, 0, 0);
     m.drawImage(C.land, 0, 0);
     drawGlows(m);
-    drawUi(m);
-    m.setTransform(1, 0, 0, 1, 0, 0);
-    if (!vignette) {
-      const w = C.main.width, h = C.main.height;
-      vignette = m.createRadialGradient(w / 2, h * 0.55, Math.min(w, h) * 0.35, w / 2, h * 0.55, Math.max(w, h) * 0.78);
-      vignette.addColorStop(0, 'rgba(40,24,12,0)'); vignette.addColorStop(1, 'rgba(40,24,12,.28)');
-    }
-    m.fillStyle = vignette; m.fillRect(0, 0, C.main.width, C.main.height);
     if (S.fade > 0) { m.globalAlpha = smooth(S.fade); m.fillStyle = S.fadeCol; m.fillRect(0, 0, C.main.width, C.main.height); m.globalAlpha = 1; }
+    drawUi(C.u); mark('cahaya+teks');
+    // Vignette & teks berada di lapisan DOM terpisah (lihat mount): ikut memudar bersama layar.
+    const fadeOp = S.fade > 0 ? String(+(1 - smooth(S.fade)).toFixed(2)) : '';
+    if (fadeOp !== S.fadeOp) { S.fadeOp = fadeOp; C.ui.style.opacity = fadeOp; D.vignette.style.opacity = fadeOp; }
     positionSigns();
   }
 
@@ -1026,8 +1099,13 @@
      Logika
      ========================================================= */
   function isInput(target) { return target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)); }
+  // Dipanggil berkali-kali per frame (pemain, tiap NPC): satu kali query DOM per frame cukup.
+  const dialogMemo = { frame: -1, open: false };
   function dialogOpen() {
-    return Array.from(document.querySelectorAll('dialog[open]')).some(d => d.getClientRects().length > 0);
+    if (S.inFrame && dialogMemo.frame === S.frame) return dialogMemo.open;
+    dialogMemo.frame = S.inFrame ? S.frame : -1;
+    dialogMemo.open = Array.from(document.querySelectorAll('dialog[open]')).some(d => d.getClientRects().length > 0);
+    return dialogMemo.open;
   }
   function clearMovement() {
     heldKeys.clear(); heldPointers.clear();
@@ -1270,8 +1348,9 @@
   function updateMinimap() {
     if (!D.marker) return;
     const x = S.mode === 'play' ? S.p.x : S.att.x;
-    D.marker.style.left = (x / W * 100).toFixed(2) + '%';
-    D.marker.classList.toggle('is-walking', S.mode === 'play' && S.p.moving);
+    const left = (x / W * 100).toFixed(2) + '%', walking = S.mode === 'play' && S.p.moving;
+    if (left !== D.marker._left) { D.marker._left = left; D.marker.style.left = left; }
+    if (walking !== D.marker._walking) { D.marker._walking = walking; D.marker.classList.toggle('is-walking', walking); }
   }
 
   function openStation(id) {
@@ -1392,13 +1471,15 @@
     D.signs.forEach((b, i) => {
       const st = STATIONS[i], art = ART[st.id];
       const sx = (st.x - S.cam) * S.s;
-      b.classList.toggle('is-next', st === next);
+      if ((st === next) !== b._next) { b._next = st === next; b.classList.toggle('is-next', b._next); }
       if (st === next) nextX = sx;
       const off = sx < -220 || sx > S.w + 220;
       if (off !== b._off) { b._off = off; b.style.visibility = off ? 'hidden' : ''; }
       if (off) return;
       const sy = S.offY + (BASE + (art ? art.sign : -320)) * S.s;
-      b.style.transform = 'translate3d(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px,0) translate(-50%,-100%) scale(' + sc.toFixed(3) + ')';
+      // Tulis style hanya bila berubah: menulis tiap frame membuat browser menghitung ulang style walau diam.
+      const tf = 'translate3d(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px,0) translate(-50%,-100%) scale(' + sc.toFixed(3) + ')';
+      if (tf !== b._tf) { b._tf = tf; b.style.transform = tf; }
     });
     // Papan pos berikutnya di luar layar (sering di ponsel tegak): tombol di tepi layar menunjuk arahnya.
     const side = !next ? '' : nextX < 30 ? 'left' : nextX > S.w - 30 ? 'right' : '';
@@ -1579,9 +1660,9 @@
   }
   function resize() {
     const w = Math.max(1, D.viewport.clientWidth), h = Math.max(1, D.viewport.clientHeight);
-    let dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2) * S.quality);
+    let dpr = tierScale(S.tier);
     if (w * h * dpr * dpr > 4.6e6) dpr = Math.sqrt(4.6e6 / (w * h));
-    S.w = w; S.h = h; S.dpr = dpr;
+    S.w = w; S.h = h; S.dpr = dpr; S.uiDpr = Math.min(window.devicePixelRatio || 1, 2);
     const portrait = h > w * 1.05;
     const pad = portrait ? Math.min(150, h * 0.15) : 0;
     S.s0 = Math.min((h - pad) / (portrait ? H : h < 520 ? 740 : 800), w / (portrait ? 500 : 620));
@@ -1589,31 +1670,105 @@
     applyView();
     [C.main, C.land].forEach(cv => { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); });
     C.main.style.width = w + 'px'; C.main.style.height = h + 'px';
-    vignette = null;
+    C.ui.width = Math.round(w * S.uiDpr); C.ui.height = Math.round(h * S.uiDpr); S.uiTop = -1;
+    D.vignette.style.setProperty('--vg0', (Math.min(w, h) * 0.35).toFixed(1) + 'px');
+    D.vignette.style.setProperty('--vg1', (Math.max(w, h) * 0.78).toFixed(1) + 'px');
     S.cam = clamp(S.cam, 0, Math.max(0, W - S.viewW));
+    Q.skipUntil = performance.now() + 600;
     if (S.last !== null) render();
   }
-  // Resolusi adaptif (HP lemah): bila rata-rata frame > 22 ms selama 2 dtk, kanvas digambar dengan lebih sedikit
-  // piksel (DPR turun bertahap, min. 1×); naik lagi bila lancar. Gambar & animasi sama, hanya ketajaman sementara.
-  const Q = { sum: 0, n: 0, good: 0 };
-  function adaptQuality(dt) {
-    if (!dt) return;
-    Q.sum += dt; Q.n += 1;
-    if (Q.sum < 2) return;
-    const avg = (Q.sum / Q.n) * 1000, max = Math.min(window.devicePixelRatio || 1, 2);
-    Q.sum = 0; Q.n = 0;
-    if (avg > 22 && max * S.quality > 1.01) { S.quality = Math.max(1 / max, S.quality - 0.15); Q.good = 0; resize(); }
-    else if (avg < 15 && S.quality < 1 && ++Q.good >= 4) { S.quality = Math.min(1, S.quality + 0.1); Q.good = 0; resize(); }
+
+  /* ---------- Kualitas adaptif ----------
+     Berdasarkan frame time nyata (p90 per jendela ±1,5 dtk), bukan user-agent. scale = piksel kanvas dunia per
+     piksel CSS (boleh < 1× bila perlu); teks, HUD, dialog & tombol tetap tajam (kanvas UI/DOM resolusi penuh).
+     Histeresis: naik hanya bila 3 jendela berturut-turut longgar menurut perkiraan biaya tingkat di atasnya,
+     tidak naik 8 dtk setelah turun, dan bila naik-lalu-turun lagi dalam 10 dtk, kenaikan ditahan 60 dtk × n. */
+  const TIERS = [
+    { name: 'high', scale: 2, fx: 1, down: 21 },               // target 60 FPS
+    { name: 'balanced', scale: 1.25, fx: 0.7, down: 36 },      // target 30–60 FPS
+    { name: 'performance', scale: 0.85, fx: 0.45, down: 45 },  // target 30 FPS stabil
+    { name: 'performance', scale: 0.65, fx: 0.3 }              // cadangan terakhir untuk HP sangat lemah
+  ];
+  function tierScale(i) { return Math.min(window.devicePixelRatio || 1, TIERS[i].scale); }
+  const Q = { ft: [], wk: [], sum: 0, good: 0, holdUntil: 0, lastUp: -1e9, flaps: 0, skipUntil: 0 };
+  function p90(a) { a.sort((x, y) => x - y); return a[Math.floor(a.length * 0.9)] || 0; }
+  function setTier(i, now) {
+    S.tier = i; S.fx = TIERS[i].fx; Q.good = 0;
+    resize();
+    Q.skipUntil = now + 600;
   }
+  function adaptQuality(frameMs, workMs, now) {
+    Q.ft.push(frameMs); Q.wk.push(workMs); Q.sum += frameMs;
+    if (Q.sum < 1500) return;
+    const pf = p90(Q.ft), pw = p90(Q.wk), cur = TIERS[S.tier];
+    Q.ft = []; Q.wk = []; Q.sum = 0;
+    if (cur.down && pf > cur.down) {
+      Q.holdUntil = now + (now - Q.lastUp < 10000 ? 60000 * ++Q.flaps : 8000);
+      setTier(S.tier + 1, now);
+      return;
+    }
+    if (!S.tier || now < Q.holdUntil) return;
+    const up = TIERS[S.tier - 1], cost = (tierScale(S.tier - 1) / tierScale(S.tier)) ** 2;
+    if (pw * cost < up.down * 0.6 && pf < up.down) {
+      if (++Q.good >= 3) { Q.lastUp = now; setTier(S.tier - 1, now); }
+    } else Q.good = 0;
+  }
+
+  /* ---------- Diagnostik performa (developer) ----------
+     ?perf=1 (atau localStorage jb-perf=1) menampilkan panel: FPS, p95 frame time, long frame (> 50 ms), draw call,
+     render scale & tingkat kualitas. window.WeddingPerf.snapshot() selalu tersedia untuk pengujian. */
+  const P = { on: false, i: 0, n: 0, ft: new Float32Array(600), wk: new Float32Array(600), long: 0, draws: 0, drawsLast: 0, strips: 0, el: null, next: 0, sec: {}, mark: 0 };
+  function mark(name) { if (P.on) { P.sec[name] = P.draws - P.mark; P.mark = P.draws; } }
+  function pct(sorted, p) { return sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))] : 0; }
+  function snapshot() {
+    const ft = Array.from(P.ft.subarray(0, P.n)).sort((a, b) => a - b), wk = Array.from(P.wk.subarray(0, P.n)).sort((a, b) => a - b);
+    const total = ft.reduce((a, b) => a + b, 0);
+    return {
+      fps: total ? +(ft.length * 1000 / total).toFixed(1) : 0, p50: +pct(ft, 0.5).toFixed(1), p95: +pct(ft, 0.95).toFixed(1),
+      p99: +pct(ft, 0.99).toFixed(1), workP95: +pct(wk, 0.95).toFixed(1), longFrames: P.long, drawCalls: P.on ? P.drawsLast : null,
+      scale: +S.dpr.toFixed(2), tier: TIERS[S.tier].name + ' ' + tierScale(S.tier) + '×', stripRedraws: P.strips, frames: ft.length,
+      drawsBySection: P.on ? Object.assign({}, P.sec) : null
+    };
+  }
+  function perfFrame(raw, work) {
+    if (raw) { P.ft[P.i] = raw; P.wk[P.i] = work; P.i = (P.i + 1) % 600; P.n = Math.min(P.n + 1, 600); if (raw > 50) P.long++; }
+    P.drawsLast = P.draws; P.draws = 0; P.mark = 0;
+    if (!P.el || performance.now() < P.next) return;
+    P.next = performance.now() + 500;
+    const s = snapshot();
+    P.el.textContent = s.fps + ' FPS · p95 ' + s.p95 + ' ms · kerja p95 ' + s.workP95 + ' ms · long ' + s.longFrames + '\n' +
+      'draw ' + s.drawCalls + ' · scale ' + s.scale + ' (' + s.tier + ') · strip ' + s.stripRedraws;
+  }
+  function perfSetup() {
+    try { P.on = /[?&]perf=1\b/.test(window.location.search) || window.localStorage.getItem('jb-perf') === '1'; } catch (_) { P.on = false; }
+    window.WeddingPerf = { snapshot, reset() { P.i = 0; P.n = 0; P.long = 0; P.strips = 0; } };
+    if (!P.on) return;
+    [C.m, C.l, C.u].forEach(ctx => ['drawImage', 'fill', 'stroke', 'fillRect', 'strokeRect', 'fillText', 'strokeText', 'clearRect'].forEach(k => {
+      const f = ctx[k];
+      ctx[k] = function () { P.draws++; return f.apply(this, arguments); };
+    }));
+    P.el = document.createElement('pre');
+    P.el.className = 'perf-panel';
+    P.el.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(P.el);
+  }
+
   function loop(now) {
     window.requestAnimationFrame(loop);
     if (document.hidden || S.paused) { S.last = null; return; }
-    const dt = S.last === null ? 0 : Math.min((now - S.last) / 1000, 0.05);
-    S.last = now;
-    adaptQuality(dt);
-    S.t += dt;
-    update(dt);
-    render();
+    const raw = S.last === null ? 0 : Math.min(now - S.last, 250);
+    S.last = now; S.frame++; S.inFrame = true;
+    const t0 = performance.now();
+    // Langkah tetap ≤ 1/30 dtk: kecepatan, lompatan & tabrakan sama di 15, 30 atau 60 FPS.
+    if (!raw) update(0);
+    for (let rem = raw / 1000; rem > 1e-6; rem -= 1 / 30) { const step = Math.min(rem, 1 / 30); S.t += step; update(step); }
+    // Di balik dialog dunia cukup digambar ±20 FPS (tetap hidup, tapi hemat baterai).
+    const dialog = dialogOpen();
+    if (!dialog || S.frame % 3 === 0) render();
+    const work = performance.now() - t0;
+    S.inFrame = false;
+    perfFrame(raw, work);
+    if (raw && !dialog && now > Q.skipUntil) adaptQuality(raw, work, now);
   }
 
   function mount() {
@@ -1632,6 +1787,11 @@
     if (!D.root || !D.viewport || !D.canvas || !D.canvas.getContext) return false;
     C.main = D.canvas; C.m = C.main.getContext('2d');
     C.land = document.createElement('canvas'); C.l = C.land.getContext('2d');
+    // Di atas kanvas dunia: teks resolusi penuh & vignette CSS (dikomposit GPU, tidak diisi ulang tiap frame).
+    C.ui = document.createElement('canvas'); C.ui.className = 'scene-ui'; C.ui.setAttribute('aria-hidden', 'true'); C.u = C.ui.getContext('2d');
+    D.vignette = document.createElement('div'); D.vignette.className = 'scene-vignette';
+    D.canvas.after(C.ui, D.vignette);
+    perfSetup();
     buildSigns();
     ['male', 'female', 'groom', 'bride'].forEach(loadSheet);
     if (FACES) FACES.preload(['yadul/' + FACES.couple.yadul, 'rahma/' + FACES.couple.rahma]);
@@ -1659,6 +1819,7 @@
     else window.addEventListener('resize', resize);
     S.mounted = true;
     resize();
+    Q.skipUntil = performance.now() + 2500; // decode aset awal bukan ukuran kemampuan perangkat
     S.cam = clamp(S.att.x - S.viewW * (S.w < 760 ? 0.45 : 0.66), 0, Math.max(0, W - S.viewW));
     window.requestAnimationFrame(loop);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { /* teks canvas otomatis memakai fon begitu siap */ });
@@ -1760,5 +1921,6 @@
   // Hentikan sementara gambar dunia (misalnya saat film intro diputar ulang di atasnya).
   function pause(on) { S.paused = !!on; }
 
-  window.WeddingGame = { init, attract, cutscene, setSpeaker, fx, focusStation, pause, setProgress, salam, salamEnd };
+  // debug(): baca-saja untuk pengukuran (posisi pemain tidak boleh bergantung pada FPS).
+  window.WeddingGame = { init, attract, cutscene, setSpeaker, fx, focusStation, pause, setProgress, salam, salamEnd, debug: () => ({ x: S.p.x, tier: S.tier, scale: S.dpr }) };
 }());
