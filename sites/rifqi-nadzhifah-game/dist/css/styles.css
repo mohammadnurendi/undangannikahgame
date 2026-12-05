@@ -685,3 +685,13 @@ dialog h2 {
 .couple-instagram { font: 600 13.5px var(--ui); color: var(--wood); }
 .event-countdown { margin: 0; padding: 10px 14px; border: 2px solid var(--gold-dark); border-radius: 12px; background: #fff3cf; font: 600 15px var(--ui); color: var(--ink); text-align: center; font-variant-numeric: tabular-nums; }
 .event-place { margin: 0; font-weight: 600; }
+/* Salaman & doa (Phase 6.1) */
+.doa-card { text-align: center; }
+.doa-arab { margin: 4px 0 0; font: 400 26px/2 'Noto Naskh Arabic', 'Amiri', 'Scheherazade New', 'Traditional Arabic', 'Geeza Pro', serif; color: var(--ink); unicode-bidi: isolate; }
+.doa-latin { margin: 0; font-style: italic; font-size: 15px; line-height: 1.6; color: var(--wood); }
+.doa-arti { margin: 0; font-size: 15px; line-height: 1.6; }
+.doa-thanks { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; padding: 10px; border: 2px dashed #d9c08f; border-radius: 14px; animation: doa-in .6s ease .9s both; }
+.doa-thanks img { width: 56px; height: 56px; object-fit: contain; }
+.doa-thanks p { flex: 1 1 100%; margin: 0; font-weight: 600; }
+@keyframes doa-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .doa-thanks { animation: none; } }

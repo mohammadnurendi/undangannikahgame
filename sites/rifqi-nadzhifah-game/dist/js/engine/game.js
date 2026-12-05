@@ -766,7 +766,7 @@
         const air = clamp(-p.y / 100, 0, 1);
         shadow(c, p.x, GY + 2, 32 * (1 - air * 0.4));
         const breathe = p.moving || p.y < 0 ? 1 : 1 + Math.sin(S.t * 2.4) * 0.008;
-        const squash = p.land > 0 ? 1 - p.land * 0.08 : breathe;
+        const squash = p.land > 0 ? 1 - p.land * 0.08 : breathe * (1 - 0.06 * salamBow());
         drawSprite(c, S.avatar, null, walkFrame(S.avatar, p.moving, p.walk), p.x, GY + p.y, CHAR_SC, p.facing, squash);
       } });
     }
@@ -1113,6 +1113,7 @@
       }
     } else if (S.mode === 'play') {
       updatePlayer(dt);
+      updateSalam();
       focus = S.p.x - S.viewW * 0.42 + S.p.facing * (S.p.moving ? 70 : 30);
     } else {
       if (!REDUCED) S.att.x += 80 * dt;
@@ -1132,10 +1133,50 @@
     if (S.mode === 'play') updateLocation();
     updateMinimap();
   }
+  /* ---------- Salaman & doa di pelaminan (Phase 6.1) ----------
+     Animasi lokal saja: tidak menyimpan RSVP, hadiah, ucapan atau kuota apa pun. Pemain berjalan ke depan
+     pelaminan, memberi salam dengan tangan mengatup dari jarak wajar (tanpa kontak), pasangan bereaksi, lalu
+     app.js menampilkan doa. Bergerak sendiri membatalkannya dengan aman; bisa diulang setelah selesai. */
+  function salam(onGreeted) {
+    const st = coupleStation();
+    if (S.mode !== 'play' || S.salam || !st) return false;
+    const target = { x: st.x - 190 };
+    S.salam = { phase: 'walk', target, done: onGreeted, t0: 0 };
+    target.then = () => {
+      if (!S.salam || S.salam.target !== target) return;
+      S.salam.phase = 'greet'; S.salam.t0 = S.t; S.p.facing = 1;
+      say('🙏', 1.8);
+      if (window.WeddingMusic) window.WeddingMusic.sfx('salam');
+    };
+    S.p.target = target;
+    return true;
+  }
+  function salamReact(on) {
+    if (!FACES) return;
+    FACES.couple.yadul = on ? 'love' : 'laugh';
+    FACES.couple.rahma = on ? 'love' : 'happy';
+  }
+  function salamEnd() { if (S.salam) { S.salam = null; salamReact(false); } }
+  function updateSalam() {
+    const sl = S.salam;
+    if (!sl) return;
+    if (sl.phase === 'walk' && S.p.target !== sl.target) { salamEnd(); return; } // pemain memilih jalan sendiri
+    if (sl.phase !== 'greet') return;
+    const u = S.t - sl.t0, st = coupleStation();
+    if (u > 1.0 && !sl.reacted) {
+      sl.reacted = true; salamReact(true);
+      if (st && !REDUCED) hearts(st.x, BASE - 210, 5);
+      if (window.WeddingMusic) window.WeddingMusic.sfx('celebrate');
+    }
+    if (u > 2.3) { sl.phase = 'doa'; if (sl.done) sl.done(); }
+  }
+  // Membungkuk ringan saat memberi salam.
+  const salamBow = () => (S.salam && S.salam.phase === 'greet' && !REDUCED) ? Math.sin(Math.PI * clamp((S.t - S.salam.t0) / 1.2, 0, 1)) : 0;
+
   function updatePlayer(dt) {
     const p = S.p;
     let axis = dialogOpen() ? 0 : movementAxis();
-    if (axis) p.target = null;
+    if (axis) { p.target = null; if (S.salam && S.salam.phase !== 'doa') salamEnd(); }
     let dir = axis;
     if (!dir && p.target && !dialogOpen()) {
       const dx = p.target.x - p.x;
@@ -1689,5 +1730,5 @@
   // Hentikan sementara gambar dunia (misalnya saat film intro diputar ulang di atasnya).
   function pause(on) { S.paused = !!on; }
 
-  window.WeddingGame = { init, attract, cutscene, setSpeaker, focusStation, pause, setProgress };
+  window.WeddingGame = { init, attract, cutscene, setSpeaker, focusStation, pause, setProgress, salam, salamEnd };
 }());

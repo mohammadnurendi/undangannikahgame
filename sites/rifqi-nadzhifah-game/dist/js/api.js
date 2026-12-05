@@ -73,8 +73,69 @@
    * options.retry: boleh diulang otomatis (default: hanya GET).
    * options.idempotencyKey: dikirim sebagai Idempotency-Key, sekaligus membuat permintaan boleh diulang.
    */
+  /* ---------- Pratinjau admin: baca-saja ----------
+     Saat admin membuka "Pratinjau di game" (window.WEDDING_CONTENT.preview), tidak ada tamu, RSVP, progres,
+     kenangan atau hadiah sungguhan yang dibuat: semua panggilan API tamu dijawab dari memori halaman ini dan
+     hilang saat halaman ditutup. Bukan batas keamanan (server tetap memeriksa semuanya), hanya pencegah data
+     review masuk ke data tamu. */
+  const PREVIEW = Boolean(window.WEDDING_CONTENT && window.WEDDING_CONTENT.preview === true);
+  const STATIONS = ['rsvp', 'gallery', 'event', 'gift', 'wishes', 'couple'];
+  const mockState = { profiles: [], active: null, rsvp: null };
+  const READ_ONLY = 'Pratinjau admin: kenangan dan hadiah tidak dikirim. Buka undangan tanpa pratinjau untuk mencoba sebagai tamu.';
+  function mockId() {
+    const chars = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', bytes = new Uint8Array(26);
+    window.crypto.getRandomValues(bytes);
+    return Array.from(bytes, b => chars[b % 32]).join('');
+  }
+  function mockProgress(p) {
+    return { run: p.run, visited: STATIONS.slice(0, p.visited), completed: p.visited === STATIONS.length, introSeen: p.introSeen };
+  }
+  function mockProfile(p) {
+    return { id: p.id, displayName: p.displayName, avatar: p.avatar, isBlocked: false, createdAt: p.createdAt, progress: mockProgress(p) };
+  }
+  async function mock(method, path, body) {
+    await sleep(80);
+    const p = mockState.profiles.find(item => item.id === mockState.active) || null;
+    const rsvpMeta = { enabled: true, maxPartySize: 5 };
+    if (path === '/session') {
+      return { data: { csrfToken: 'pratinjau', resumed: mockState.profiles.length > 0, activeProfileId: mockState.active, profiles: mockState.profiles.map(mockProfile),
+        maxProfiles: 3, remainingProfiles: 3 - mockState.profiles.length, expiresAt: new Date(Date.now() + 3600e3).toISOString(), turnstileSiteKey: null } };
+    }
+    if (path === '/profiles') {
+      if (method === 'GET') return { data: mockState.profiles.map(mockProfile) };
+      if (mockState.profiles.length >= 3) throw new ApiError(409, 'PROFILE_LIMIT_REACHED', 'Batas profil tamu di pratinjau tercapai.');
+      const created = { id: mockId(), displayName: String(body.displayName || 'Admin').slice(0, 60), avatar: body.avatar === 'male' ? 'male' : 'female',
+        createdAt: new Date().toISOString(), run: 1, visited: 0, introSeen: false };
+      mockState.profiles.push(created);
+      mockState.active = created.id;
+      return { data: mockProfile(created) };
+    }
+    const select = path.match(/^\/profiles\/([^/]+)\/select$/);
+    if (select) {
+      const found = mockState.profiles.find(item => item.id === decodeURIComponent(select[1]));
+      if (!found) throw new ApiError(404, 'NOT_FOUND', 'Profil tidak ditemukan.');
+      mockState.active = found.id;
+      return { data: mockProfile(found) };
+    }
+    if (!p) throw new ApiError(409, 'NO_PROFILE_SELECTED', 'Pilih atau buat profil tamu terlebih dahulu.');
+    if (path === '/me') return { data: mockProfile(p) };
+    if (path === '/me/progress') return { data: mockProgress(p) };
+    if (path === '/me/progress/visit') {
+      if (STATIONS.indexOf(body && body.station) === p.visited) p.visited += 1;
+      return { data: mockProgress(p) };
+    }
+    if (path === '/me/progress/intro') { p.introSeen = true; return { data: mockProgress(p) }; }
+    if (path === '/me/replay') { p.run += 1; p.visited = 0; return { data: mockProgress(p) }; }
+    if (path === '/me/rsvp') {
+      if (method === 'PUT') mockState.rsvp = { name: body.name, status: body.status, partySize: body.status === 'not_attending' ? 0 : (body.partySize || 1), updatedAt: new Date().toISOString() };
+      return { data: mockState.rsvp, meta: rsvpMeta };
+    }
+    throw new ApiError(409, 'PREVIEW_READ_ONLY', READ_ONLY);
+  }
+
   async function request(method, path, body, options) {
     options = options || {};
+    if (PREVIEW) return mock(method, path, body);
     const canRetry = method === 'GET' || options.retry === true || Boolean(options.idempotencyKey);
     let csrfRefreshed = false;
     for (let attempt = 1; ; attempt++) {
@@ -138,6 +199,7 @@
    * yang sama, jadi respons yang hilang tidak membuat kiriman ganda.
    */
   async function upload(path, makeForm, options) {
+    if (PREVIEW) throw new ApiError(409, 'PREVIEW_READ_ONLY', READ_ONLY);
     for (let attempt = 1; ; attempt++) {
       try {
         return await xhrOnce(path, makeForm(), options);
@@ -159,6 +221,7 @@
   window.WeddingApi = {
     ApiError,
     newKey,
+    preview: PREVIEW,
     startSession,
     setProfile(id) { profileId = id || null; },
     get(path, options) { return request('GET', path, undefined, options); },

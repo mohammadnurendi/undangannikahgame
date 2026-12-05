@@ -337,7 +337,7 @@
         rsvpAttempt = null;
         Guest.clearDraft('rsvp');
         submit.dataset.label = 'Perbarui konfirmasi';
-        statusMessage(feedback, 'Konfirmasi kehadiran terkirim ke mempelai. Hatur nuhun!', true);
+        statusMessage(feedback, Api.preview ? 'Pratinjau admin: konfirmasi tidak dikirim (hanya simulasi).' : 'Konfirmasi kehadiran terkirim ke mempelai. Hatur nuhun!', true);
         markVisited('rsvp');
       } catch (error) {
         Guest.saveDraft('rsvp', answer);
@@ -436,7 +436,8 @@
     const [year, month, day] = match.slice(1).map(Number);
     const date = new Date(year, month - 1, day);
     if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return 'Tanggal menyusul';
-    return new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+    // Undangan memakai "Ahad" untuk hari Minggu.
+    return new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(date).replace(/^Minggu/, 'Ahad');
   }
 
   function formatTime(start, end) {
@@ -643,8 +644,62 @@
         element('span', { 'aria-hidden': 'true', text: '&' }),
         couplePerson(bride)
       ]),
-      element('p', { text: text(couple.closing, 300) || ('Terima kasih sudah menemani ' + coupleNames('dan') + '. Semoga doa dan kebahagiaan baik selalu menyertai kita.') })
+      element('p', { text: text(couple.closing, 300) || ('Terima kasih sudah menemani ' + coupleNames('dan') + '. Semoga doa dan kebahagiaan baik selalu menyertai kita.') }),
+      salamButton(),
+      element('p', { className: 'modal-note', text: 'Tidak wajib: hanya animasi kecil, tidak ada data yang dikirim.' })
     ]));
+  }
+
+  /* Salaman & doa (Phase 6.1): animasi lokal yang bisa diulang; tidak membuat RSVP, hadiah, ucapan atau kuota. */
+  const DOA = {
+    arab: 'بَارَكَ اللَّهُ لَكُمَا وَبَارَكَ عَلَيْكُمَا وَجَمَعَ بَيْنَكُمَا فِي خَيْرٍ',
+    latin: 'Bārakallāhu lakumā wa bāraka ‘alaikumā wa jama‘a bainakumā fī khair.',
+    arti: 'Semoga Allah memberkahi kalian berdua, melimpahkan keberkahan kepada kalian, dan menyatukan kalian dalam kebaikan.'
+  };
+  let doaOpen = false;
+
+  function salamButton() {
+    const trigger = button('Salaman & Ucapkan Doa', 'button--primary');
+    trigger.addEventListener('click', () => startSalam(trigger));
+    return trigger;
+  }
+
+  function startSalam(trigger) {
+    if (trigger) trigger.disabled = true; // debounce: satu salaman sampai selesai
+    const game = window.WeddingGame;
+    // Reset sinkron: event "close" dari dialog sebelumnya datang belakangan dan tidak boleh membatalkan salaman baru.
+    if (doaOpen) { doaOpen = false; if (game && game.salamEnd) game.salamEnd(); }
+    if (dialog.open) dialog.close();
+    if (!game || typeof game.salam !== 'function' || !game.salam(showDoa)) showDoa();
+  }
+
+  function showDoa() {
+    if (!dialog || !dialogContent) return;
+    doaOpen = true;
+    if (!dialog.open) dialogOpener = document.activeElement;
+    document.getElementById('dialog-title').textContent = 'Salaman & doa';
+    document.getElementById('dialog-eyebrow').textContent = 'Pelaminan';
+    dialogContent.replaceChildren();
+    renderSeq += 1;
+    const names = coupleNames('&');
+    const faces = window.WeddingFaces;
+    const photo = (who, expr) => faces && faces.has(who, expr) && !faces.failed(who)
+      ? element('img', { src: 'img/wajah/' + who + '/' + expr + '.webp', alt: '', width: 64, height: 64 }) : null;
+    const again = button('Salaman lagi', 'button--secondary');
+    again.addEventListener('click', () => startSalam(again));
+    dialogContent.append(element('div', { className: 'modal-stack doa-card' }, [
+      element('p', { className: 'modal-lead', text: 'Kamu memberi salam kepada ' + names + '. Doa untuk kedua pengantin:' }),
+      element('p', { className: 'doa-arab', lang: 'ar', dir: 'rtl', text: DOA.arab }),
+      element('p', { className: 'doa-latin', lang: 'ar-Latn', text: DOA.latin }),
+      element('p', { className: 'doa-arti', text: DOA.arti }),
+      element('div', { className: 'doa-thanks', role: 'status' }, [
+        photo('yadul', 'laugh'), photo('rahma', 'love'),
+        element('p', { text: names + ': “Aamiin, terima kasih doanya' + (profile ? ', ' + profile.displayName : '') + '!”' })
+      ]),
+      element('div', { className: 'form-actions' }, [again])
+    ]));
+    if (!dialog.open) dialog.showModal();
+    window.requestAnimationFrame(() => { const close = document.getElementById('dialog-close'); if (close) close.focus({ preventScroll: true }); });
   }
 
   function coupleNames(joiner) {
@@ -1037,6 +1092,7 @@
     });
     dialog.addEventListener('close', () => {
       renderSeq += 1;
+      if (doaOpen) { doaOpen = false; if (window.WeddingGame && window.WeddingGame.salamEnd) window.WeddingGame.salamEnd(); }
       // Kamera/mikrofon dilepas dan game/musik dipulihkan setiap kali dialog ditutup.
       if (window.WeddingMemories) window.WeddingMemories.close();
       if (window.WeddingGiftStation) window.WeddingGiftStation.close();

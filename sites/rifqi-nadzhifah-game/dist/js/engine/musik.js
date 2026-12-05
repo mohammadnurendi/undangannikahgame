@@ -306,6 +306,13 @@
     else if (kind === 'tap') { INST.kendang(ctx, d, t, 'tak', 0.45); }
     else if (kind === 'start') { INST.gong(ctx, d, t, 0.9); [7, 9, 10, 12].forEach((i, n) => INST.saron(ctx, d, t + 0.05 + n * 0.11, i, 0.6)); }
     else if (kind === 'page') { INST.kenong(ctx, d, t, 10, 0.35); }
+    // Phase 6.1 (docs/wedding/SFX-CREDITS.md): bel sekolah, kelulusan, notifikasi, gugup, romantis, salaman.
+    else if (kind === 'bell') { for (let n = 0; n < 6; n++) INST.peking(ctx, d, t + n * 0.1, n % 2 ? 14 : 15, 0.45); }
+    else if (kind === 'graduate') { [7, 8, 9, 10, 12, 14].forEach((i, n) => INST.saron(ctx, d, t + n * 0.09, i, 0.55)); INST.kenong(ctx, d, t + 0.6, 14, 0.45); }
+    else if (kind === 'notif') { tone(ctx, d, t, 1046.5, 'sine', 0.11, 0.003, 0.18); tone(ctx, d, t + 0.12, 1568, 'sine', 0.09, 0.003, 0.26); }
+    else if (kind === 'nervous') { [0, 0.17, 0.3].forEach((dt, n) => INST.kendang(ctx, d, t + dt, 'dong', 0.42 + n * 0.06)); INST.peking(ctx, d, t + 0.46, 15, 0.25); }
+    else if (kind === 'romance') { [12, 10, 9].forEach((i, n) => INST.bonang(ctx, d, t + n * 0.18, i, 0.35)); INST.peking(ctx, d, t + 0.6, 14, 0.3); }
+    else if (kind === 'salam') { INST.kenong(ctx, d, t, 9, 0.38); INST.saron(ctx, d, t + 0.22, 10, 0.4); INST.saron(ctx, d, t + 0.44, 12, 0.4); }
   }
 
   /* ---------- Rekaman gamelan sendiri (opsional) ---------- */
