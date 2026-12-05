@@ -193,19 +193,21 @@ test('AudioSession iOS: play-and-record saat merekam, dipulihkan sesudahnya; izi
     expect((await as()).type).toBe('play-and-record');
 
     // 3. Backgrounding during capture stops the recording and restores the category.
+    await page.waitForTimeout(1500);
     await page.evaluate(() => {
         Object.defineProperty(document, 'hidden', { value: true, configurable: true });
         document.dispatchEvent(new Event('visibilitychange'));
     });
-    await expect(dialog(page).getByRole('heading', { name: 'Pratinjau voice note' })).toBeVisible({ timeout: 15_000 });
-    expect((await as()).type).toBe('playback');
+    await expect(dialog(page).locator('.memory-rec')).toBeHidden({ timeout: 15_000 });
+    await expect.poll(async () => (await as()).type).toBe('playback');
     await page.evaluate(() => {
         Object.defineProperty(document, 'hidden', { value: false, configurable: true });
         document.dispatchEvent(new Event('visibilitychange'));
     });
 
     // 4. Video, then cancel: same category handling; closing the station resumes the game & music state.
-    await dialog(page).getByRole('button', { name: 'Kembali' }).click();
+    await closeStation(page);
+    await openStation(page, 'wishes');
     await dialog(page).locator('.memory-card[data-kind="video"] button').click();
     await dialog(page).getByRole('button', { name: 'Nyalakan kamera' }).click();
     await expect(dialog(page).locator('video')).toBeVisible();

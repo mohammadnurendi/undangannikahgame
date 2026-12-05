@@ -1,7 +1,7 @@
 #!/bin/sh
 # Nightly encrypted backup of every RUNNING Jalan Berdua stage (production, staging), then a restore-readiness check:
 # checksums, the DB dump decrypts and is complete, the storage archive decrypts and lists. Logs to backups/backup.log.
-# Installed for the deploy user only:  15 20 * * * sh $HOME/jalan-berdua/app/deployment/scripts/cron-backup.sh
+# Installed for the deploy user only (VPS clock is WIB):  15 3 * * * sh $HOME/jalan-berdua/app/deployment/scripts/cron-backup.sh
 set -u
 ROOT="$HOME/jalan-berdua"
 LOG="$ROOT/backups/backup.log"

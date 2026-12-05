@@ -120,20 +120,29 @@ Alternatif tanpa tunnel (tidak dipakai): menambah server block di Nginx existing
 - **Staging saja:** di dashboard Midtrans sandbox, isi Notification URL `https://staging.finallynotjustfriends.site/api/v1/webhooks/midtrans`. Bayar lewat simulator QRIS. Status harus menjadi paid lewat webhook asli. Ini release blocker pembayaran (ROADMAP).
 
 ## 7. Backup, restore, rollback
-- **Backup harian** lewat crontab user `insafiadmin` (tanpa root), 02.00 WIB:
+- **Backup harian (terpasang 2026-12-06)**: crontab user `insafiadmin` saja (cron proyek lain & root tidak disentuh). Jam VPS = WIB:
   ```cron
-  0 19 * * * cd ~/jalan-berdua/app && STAGE=production BACKUP_PASSPHRASE_FILE=$HOME/.jb-backup-pass-production deployment/scripts/backup.sh >> ~/jalan-berdua/backup.log 2>&1
+  15 3 * * * sh $HOME/jalan-berdua/app/deployment/scripts/cron-backup.sh
   ```
-  Salin `~/jalan-berdua/backups` ke luar VPS setiap hari (rclone/rsync ke penyimpanan owner).
-- **Latihan restore** di staging sebulan sekali, atau sebelum hari H:
+  `cron-backup.sh` mem-backup setiap stage yang **sedang berjalan** (production, staging) dengan passphrase `~/.jb-backup-pass-<stage>`. Isinya: AES-256 + PBKDF2, sha256, lalu uji kesiapan restore (dekripsi dump DB hingga baris `Dump completed`, dekripsi + baca arsip storage). Hasilnya dicatat di `~/jalan-berdua/backups/backup.log` (`verified=yes`). Ada `flock` dan penjaga disk (< 3 GB bebas → tidak jalan). Retensi lokal 7 hari (`BACKUP_KEEP_DAYS`).
+- **Offsite**: berkas sudah terenkripsi, jadi aman disalin ke mana saja. Passphrase disimpan terpisah, di password manager owner. Dari laptop owner (Git Bash), minimal seminggu sekali dan sebelum/sesudah hari H:
   ```sh
-  STAGE=staging deployment/scripts/restore.sh <prefix> --yes-replace-staging
+  scp "insafiadmin@76.13.192.117:jalan-berdua/backups/production/*" ~/JalanBerdua-backups/production/
+  cd ~/JalanBerdua-backups/production && for f in *.sha256; do sha256sum -c "$f"; done
   ```
+  Otomatisasi offsite (Google Drive/R2) butuh penyimpanan + kredensial pilihan owner. Belum dipasang.
+- **Restore** (menimpa data stage itu, butuh konfirmasi eksplisit):
+  ```sh
+  cd ~/jalan-berdua/app && STAGE=<stage> RELEASE=<sha-berjalan> WEB_PORT=<port> BACKUP_PASSPHRASE_FILE=$HOME/.jb-backup-pass-<stage> \
+    sh deployment/scripts/restore.sh ~/jalan-berdua/backups/<stage>/<stamp> --yes-replace-<stage>
+  ```
+  Dari salinan offsite: `scp` kembali ketiga berkas `<stamp>.*` ke `~/jalan-berdua/backups/<stage>/`, lalu jalankan perintah di atas. Restore drill terenkripsi PASS di Phase 7 (RESTORE MATCH).
+- **Latihan restore** di stack `loadtest`/`qa` sebulan sekali atau sebelum hari H (`deployment/loadtest/release-check.sh`).
 - **Rilis baru:**
   1. Jalankan `backup.sh`.
   2. `RELEASE=<sha-baru>`.
   3. `run --rm app php artisan migrate --force`.
-  4. `up -d`.
+  4. `up -d`. Nginx me-resolve `app` per request (resolver Docker), jadi `restart web` tidak diperlukan. Saat `app` dibuat ulang, 502 hanya ±1 detik selama PHP-FPM start (diuji 2026-12-06).
   5. Smoke test.
 - **Rollback:**
   - Set `RELEASE=<sha-lama>` lalu `up -d`.
