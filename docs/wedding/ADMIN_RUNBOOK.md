@@ -54,5 +54,13 @@ Berkas dan baris kenangan dihapus permanen. Perintah juga membatalkan ZIP yang m
 
 ZIP membutuhkan dua ruang untuk periode singkat apabila berkas masuk ketika ZIP dibuat. Worker memeriksa ruang kosong dan margin disk sebelum menulis, serta membatasi antrean ke dua ekspor aktif. Tinjau status di bagian **Unduhan ZIP**. Jika ada entri `berkas hilang`, manifest menyebutkan berkas yang dilewati. Bila ZIP gagal, periksa kapasitas disk serta status container `queue` dan `scheduler`, lalu minta ekspor baru dari dashboard.
 
+## Rekening penerima & hadiah
+- **Mengganti rekening penerima:** admin mana pun membuat usulan di Pencairan Dana (konfirmasi ulang). Pengantin **yang bukan pengusul** memeriksa nomor dan nama pemilik langsung dengan pemilik rekening, lalu menyetujui (konfirmasi ulang ≤5 menit). Rekening lama tercatat "Diganti". Jangan pernah menyetujui rekening atas nama developer.
+- **Memverifikasi transfer:** buka mutasi rekening penerima (di aplikasi bank, bukan dari bukti foto tamu), cocokkan nominal dan waktu, centang pernyataan, lalu verifikasi. Bila tidak ada di mutasi, tolak dengan alasan.
+- **Salah catat (tunai/transfer):** pakai Koreksi. Catatan lama dibatalkan dengan alasan dan pengganti dicatat; tidak ada yang dihapus. Nominal QRIS tidak bisa dikoreksi (milik penyedia).
+- **Hadiah anonim:** identitas hanya dibuka bila perlu untuk rekonsiliasi (tombol "Tampilkan untuk rekonsiliasi", konfirmasi ulang, tercatat di audit log). Jangan menyalin identitasnya ke tempat lain.
+- **Pencairan:** catat dari laporan settlement penyedia; bila salah, batalkan dengan alasan lalu catat ulang.
+- **Pembayaran production:** belum ada adapter live. Mengaktifkannya butuh persetujuan tertulis pemilik, kelayakan merchant untuk hadiah pernikahan pribadi, rekening penerima terverifikasi, dan perubahan kode yang di-review (ROADMAP Phase 5 gate).
+
 ## Batas kemampuan audit log
 Aplikasi hanya menambah catatan audit (tidak ada fitur ubah/hapus, dan model menolak update/delete). Namun siapa pun dengan akses langsung ke database atau VPS tetap mampu mengubah data secara teknis. Audit log **bukan** bukti tak terubah sampai ada mekanisme tambahan (mis. salinan append-only di luar server), yang direncanakan bersama backup off-site di Phase 7/8.

@@ -45,6 +45,13 @@ Development dan test otomatis memakai kunci uji resmi (tanpa akun Cloudflare): d
 - Worker queue (`queue`) membangun ZIP; scheduler menjalankan `wedding:memories-cleanup` tiap 10 menit. Hapus kenangan atas permintaan tamu: `php artisan wedding:memories-delete <guest-id>` (lihat ADMIN_RUNBOOK.md).
 - Kamera/mikrofon butuh *secure context*: `http://127.0.0.1:8000` dan `http://localhost:8000` dihitung aman oleh browser; alamat IP LAN (mis. menguji dari HP) **tidak**, jadi perekaman di HP sungguhan butuh HTTPS (mis. tunnel atau sertifikat lokal) — belum disiapkan.
 
+## Hadiah / Amplop (Phase 5)
+- `GIFT_PROVIDER=mock` di `backend/.env` (lokal): QRIS memakai checkout simulasi `/mock-checkout/…` berlabel MODE UJI; tidak ada uang atau panggilan Midtrans. Production menolak boot bila nilainya bukan `none`.
+- Midtrans **sandbox** (opsional): `GIFT_PROVIDER=midtrans_sandbox` + `MIDTRANS_SERVER_KEY=SB-Mid-server-…` (kunci sandbox dari dashboard Midtrans; kunci lain ditolak). Notifikasi Midtrans butuh URL publik HTTPS ke `/api/v1/webhooks/midtrans`; tanpa itu status tetap diperbarui oleh `wedding:gifts-sync` dan saat tamu kembali ke pos Amplop.
+- Transfer bank tampil setelah ada rekening yang disetujui (dashboard → Pencairan Dana: usulan oleh satu admin, persetujuan oleh pengantin lain). E2E membuat rekening uji sementara bila belum ada.
+- Setelah menarik perubahan Phase 5: `docker compose exec app php artisan migrate`.
+- E2E: `npx playwright test --project=game-gift-desktop --project=game-gift-360`.
+
 ## Data demo (development saja)
 ```bash
 docker compose exec app php artisan wedding:demo-data --profiles=2000   # ditolak di production

@@ -1,5 +1,13 @@
 # Development status
 
+## 2026-12-05 · Phase 5 (Wedding Gift) selesai · menunggu review gate
+Checkpoint 1 disetujui. Laporan lengkap: `PHASE5-REPORT.md`. Branch sama, tanpa push/merge/deploy; pembayaran production tidak aktif (tidak ada adapter live, production menolak `GIFT_PROVIDER` selain `none`).
+- Server: GiftLedger, provider mock + Midtrans sandbox, API tamu, webhook bertanda tangan + ambil ulang status, review transfer, tunai, koreksi, rekening penerima dengan persetujuan pengantin lain + konfirmasi ulang, pencairan & rekonsiliasi (ADR-040…045).
+- Game: Pos Amplop lazy (`js/amplop.js`, `css/amplop.css`), QRIS mode uji, transfer bank, anonim. Dashboard: Wedding Gift, Riwayat Transaksi, Pencairan Dana.
+- Hasil: PHPUnit 285/2413 PASS; konkurensi MariaDB PASS 3×; Pint/Larastan/TS/lint/build PASS; audit 0 kerentanan; Playwright Amplop 6/6, regresi game 5/5, integrasi 12/12, review visual admin PASS; Midtrans sandbox sungguhan SKIPPED (tanpa key).
+- Dev: `GIFT_PROVIDER=mock` di `backend/.env` lokal; DB dev sudah dimigrasi.
+- Keputusan: setujui Phase 5; aktivasi production tetap butuh konfirmasi merchant tertulis + rekening terverifikasi + adapter live yang di-review; retensi kenangan (ADR-039) masih terbuka.
+
 ## 2026-12-05 · Phase 4 (Wedding Memories) selesai · menunggu review gate
 Phase 3 disetujui. Branch sama, tanpa push/merge/deploy. `assets/` dan `_arsip/` tidak diubah. Engine game: `game.js` tidak berubah di Phase 4; `musik.js` +`hold()` (menahan gamelan saat merekam tanpa mengubah pilihan suara tamu).
 
