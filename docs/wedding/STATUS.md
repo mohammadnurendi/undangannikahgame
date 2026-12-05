@@ -1,5 +1,11 @@
 # Development status
 
+## 2026-12-06 · Final QA & UAT: release `f6ff260` di staging · production menunggu persetujuan
+- Laporan lengkap: `FINAL-QA-REPORT.md`. P0: 0 · P1 aplikasi: 0. Prasyarat production: backup otomatis (crontab kosong), UAT HP asli, lisensi musik, secret production.
+- PHPUnit 308/2.725 PASS (1 skipped), Pint/Larastan PASS (stack sekali pakai di VPS). Staging: backup terenkripsi → migrasi → deploy `f6ff260`, smoke publik PASS.
+- Diperbaiki: fixture ukuran untuk batas baru, status pembayaran paralel, lint Doa-doa Baik, test route bar HP. Terbuka P2: Nginx perlu `restart web` bila hanya `app` dibuat ulang.
+- Belum diuji: suite Playwright lengkap (memori laptop habis; harness kini bisa memakai stack QA VPS), perangkat nyata, Google Login owner, notifikasi Midtrans asli.
+
 ## 2026-12-05 · Volume Musik 2 anjlok saat masuk game → diseimbangkan, volume per track di CMS
 - Ukur (ffmpeg ebur128, tanpa konversi): Musik 1 −9,2 LUFS / true peak −0,5 dBTP; Musik 2 −16,8 LUFS / −1,2 dBTP (selisih 7,6 LU). Ditambah bug engine: gain "mood" gamelan (film 0,9 → game 0,6) ikut diterapkan ke berkas musik → total ±11 dB lebih pelan saat masuk game.
 - Perbaikan: berkas musik kini memakai bus tetap (1); volume mood hanya untuk gamelan sintetis. CMS Audio punya **Volume Musik 1 (%)** dan **Volume Musik 2 (%)** (0–100, default 100; tidak pernah dikuatkan → tanpa clipping), juga dipakai sebagai target fade. Lokal dipublikasikan 42% / 100% → efektif ±−16,7 vs −16,8 LUFS, puncak −8,0 / −1,2 dBTP.
