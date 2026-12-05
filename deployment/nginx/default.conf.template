@@ -1,6 +1,8 @@
 # One origin: static game at /, Laravel (API + dashboard) via FastCGI. Rendered by envsubst at start:
 #   ROBOTS_TAG  (staging: "noindex, nofollow"; production: "noindex" unless the couple wants search listing)
 #   FASTCGI_HTTPS ("on" behind the HTTPS proxy; "off" only for the local load-test stack)
+#   BASIC_AUTH   ("off" in production; staging: a realm name → HTTP Basic Auth on everything except the
+#                 signature-verified payment webhook; credentials file written at start, see 40-basic-auth.sh)
 server_tokens off;
 # Cloudflare edge → cloudflared (same private network) → here. Nothing else can reach this server (no public
 # port; the loopback port is the VPS itself), so the client address Cloudflare sets is trusted from private peers only.
@@ -35,6 +37,9 @@ server {
     # Inherited by the Laravel locations (Laravel sends its own security headers there).
     add_header X-Robots-Tag "${ROBOTS_TAG}" always;
 
+    auth_basic ${BASIC_AUTH};
+    auth_basic_user_file /tmp/htpasswd;
+
     location ~ /\. { deny all; return 404; }
     location ~ \.php$ { return 404; }
 
@@ -60,6 +65,18 @@ server {
     }
 
     location ^~ /api/ { include /etc/nginx/conf.d/fastcgi_laravel; }
+    # Payment provider notifications cannot log in; the app verifies the signature and re-fetches the status.
+    location ^~ /api/v1/webhooks/ {
+        auth_basic off;
+        include /etc/nginx/conf.d/fastcgi_laravel;
+    }
+    # Container health check from inside the container only; from outside the normal auth applies.
+    location = /api/v1/health {
+        satisfy any;
+        allow 127.0.0.1;
+        deny all;
+        include /etc/nginx/conf.d/fastcgi_laravel;
+    }
     location ^~ /admin {
         add_header X-Robots-Tag "noindex, nofollow" always;
         include /etc/nginx/conf.d/fastcgi_laravel;

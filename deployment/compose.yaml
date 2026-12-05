@@ -28,6 +28,9 @@ services:
     image: jalan-berdua-web:${RELEASE}
     ports:
       - "127.0.0.1:${WEB_PORT:?set WEB_PORT}:8080"
+    # BASIC_AUTH / BASIC_AUTH_HTPASSWD_B64 per stage (production: BASIC_AUTH=off), created by init-env.sh.
+    env_file:
+      - ./env/${STAGE}.web.env
     environment:
       ROBOTS_TAG: ${ROBOTS_TAG:-noindex, nofollow}
       FASTCGI_HTTPS: ${FASTCGI_HTTPS:-on}

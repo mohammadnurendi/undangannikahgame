@@ -16,19 +16,21 @@ say start
 $DC up -d mariadb >/dev/null 2>&1
 $DC run --rm app php artisan migrate --force 2>&1 | tail -1
 $DC up -d >/dev/null 2>&1
-for i in $(seq 40); do curl -fsS "$URL/api/v1/health" >/dev/null 2>&1 && break; sleep 2; done
-curl -fsS "$URL/api/v1/health" >/dev/null && echo "health OK" || { echo "health FAILED"; $DC logs --tail 30 app; exit 1; }
+health() { $DC exec -T web wget -qO- http://127.0.0.1:8080/api/v1/health >/dev/null 2>&1; }
+for i in $(seq 40); do health && break; sleep 2; done
+health && echo "health OK (inside web container)" || { echo "health FAILED"; $DC logs --tail 30 app web; exit 1; }
 
 say smoke
 code() { curl -s -o /dev/null -w "%{http_code}" "$@"; }
 echo "game /: $(code $URL/)  published.js: $(code $URL/api/v1/content/published.js)  admin login: $(code $URL/admin/login)"
+echo "health from outside the container (expect 403): $(code $URL/api/v1/health)"
 echo "hidden/.env: $(code $URL/.env)  /index.php: $(code $URL/index.php)  /build/manifest.json: $(code $URL/build/manifest.json)"
 head -c 2000000 /dev/zero > /tmp/jb-2mb.bin
 echo "2 MB body to /api/v1/session (expect 413): $(code -X POST --data-binary @/tmp/jb-2mb.bin $URL/api/v1/session)"
 echo "2 MB body to CMS upload route without login (expect 302/401/419, not 413): $(code -X POST --data-binary @/tmp/jb-2mb.bin $URL/admin/content-assets)"
 rm -f /tmp/jb-2mb.bin
 curl -sI "$URL/" | grep -iE '^(content-security-policy|permissions-policy|x-frame-options|x-content-type-options|strict-transport-security|x-robots-tag|cache-control|server):' | cut -c1-110
-curl -sI "$URL/api/v1/health" | grep -iE '^(content-security-policy|cache-control|x-frame-options|x-robots-tag):' | cut -c1-110
+curl -sI "$URL/api/v1/me" | grep -iE '^(content-security-policy|cache-control|x-frame-options|x-robots-tag):' | cut -c1-110
 echo "gzip js: $(curl -s -H 'Accept-Encoding: gzip' -o /dev/null -w '%{size_download}' $URL/js/app.js) B (raw $(curl -s -o /dev/null -w '%{size_download}' $URL/js/app.js) B)"
 
 for stage in "10 200" "50 2000" "100 300"; do
@@ -50,7 +52,7 @@ head -c 16 "$prefix.db.sql.gz.enc" | grep -q "^Salted__" && echo "encrypted: yes
 $DC exec -T mariadb sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb -uroot -e "DROP DATABASE $MARIADB_DATABASE; CREATE DATABASE $MARIADB_DATABASE"'
 echo "after drop: $(sql 'SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()') tables"
 BACKUP_PASSPHRASE_FILE=$HOME/.jb-backup-pass-loadtest sh deployment/scripts/restore.sh "$prefix" --yes-replace-loadtest 2>&1 | grep -E "OK|restored|FAILED" | head -4
-for i in $(seq 40); do curl -fsS "$URL/api/v1/health" >/dev/null 2>&1 && break; sleep 2; done
+for i in $(seq 40); do health && break; sleep 2; done
 after=$(counts); echo "after:  $after"; [ "$before" = "$after" ] && echo "RESTORE MATCH" || echo "RESTORE MISMATCH"
 
 say teardown

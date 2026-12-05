@@ -51,5 +51,6 @@ CMD ["php-fpm", "--nodaemonize"]
 FROM nginxinc/nginx-unprivileged:1.28-alpine AS web
 COPY deployment/nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY deployment/nginx/fastcgi_laravel /etc/nginx/templates/fastcgi_laravel.template
+COPY --chmod=0755 deployment/nginx/40-basic-auth.sh /docker-entrypoint.d/40-basic-auth.sh
 COPY sites/rifqi-nadzhifah-game/dist /srv/game
 COPY --from=build /app/public/build /srv/laravel/build
