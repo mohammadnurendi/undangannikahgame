@@ -30,6 +30,8 @@ export default defineConfig({
         { name: 'game-memories-desktop', testMatch: /game-memories/, use: { ...devices['Desktop Edge'], channel, baseURL, viewport: { width: 1366, height: 768 }, ...fakeMedia } },
         { name: 'game-memories-390', testMatch: /game-memories/, use: { ...mobile, baseURL, viewport: { width: 390, height: 844 }, ...fakeMedia } },
         { name: 'game-memories-844', testMatch: /game-memories/, use: { ...mobile, baseURL, viewport: { width: 844, height: 390 }, ...fakeMedia } },
+        { name: 'game-gift-desktop', testMatch: /game-gift/, use: { ...devices['Desktop Edge'], channel, baseURL, viewport: { width: 1366, height: 768 } } },
+        { name: 'game-gift-360', testMatch: /game-gift/, use: { ...mobile, baseURL, viewport: { width: 360, height: 640 } } },
         { name: 'admin-memories', testMatch: /admin-memories/, use: { channel, trace: 'off', baseURL, viewport: { width: 1440, height: 900 } } },
         { name: 'game-size', testMatch: /game-size/, use: { ...devices['Desktop Edge'], channel, viewport: { width: 1366, height: 768 } } },
         // Admin projects never record traces: traces would contain typed passwords.

@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
+    <link rel="icon" href="data:,">
     <title>Checkout simulasi · MODE UJI</title>
     <style>
         :root { color-scheme: light dark; --bg: #faf7f2; --fg: #2b2520; --card: #fff; --line: #e5ddd2; --warn: #9a3412; --warn-bg: #ffedd5; }

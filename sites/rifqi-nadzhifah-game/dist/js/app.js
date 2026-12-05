@@ -17,6 +17,9 @@
   };
   const RSVP_STATUSES = [['attending', 'Insyaallah hadir'], ['not_attending', 'Belum bisa hadir'], ['undecided', 'Masih menyesuaikan']];
   const SKIP_FILM_KEY = 'jalan-berdua:lewati-film';
+  // Diisi js/amplop.js sebelum mengalihkan ke halaman pembayaran: { profileId, id }.
+  const GIFT_RETURN_KEY = 'jalan-berdua:amplop-kembali';
+  let returnedFromCheckout = false;
 
   let profile = null;
   let visited = new Set();
@@ -238,6 +241,7 @@
     document.getElementById('dialog-title').textContent = station.dialogTitle;
     document.getElementById('dialog-eyebrow').textContent = 'Pos ' + number + ' · ' + station.title;
     if (window.WeddingMemories) window.WeddingMemories.close();
+    if (window.WeddingGiftStation) window.WeddingGiftStation.close();
     dialogContent.replaceChildren();
     renderSeq += 1;
     RENDERERS[id]();
@@ -510,55 +514,57 @@
     });
   }
 
-  function renderGift() {
-    const stack = element('div', { className: 'modal-stack' }, [
-      element('p', { className: 'modal-lead', text: 'Doa baik dan kehadiranmu sudah menjadi hadiah yang berarti bagi kami.' })
-    ]);
-    const accounts = Array.isArray(config.bankAccounts)
-      ? config.bankAccounts.filter(account => isPlainObject(account) && text(account.bankName, 100) && text(account.accountNumber, 100) && text(account.accountHolder, 120))
-      : [];
-    if (!accounts.length) {
-      stack.append(element('div', { className: 'empty-state' }, [
-        element('p', { text: 'Informasi rekening akan ditambahkan.' })
-      ]));
+  // Rekening, nominal dan status datang dari server (js/amplop.js + css, dimuat hanya saat pos ini dibuka).
+  let giftScript = null;
+  let giftStyle = null;
+  function loadGiftStation() {
+    if (!giftStyle) {
+      giftStyle = loadStationAsset(element('link', { rel: 'stylesheet', href: 'css/amplop.css' }))
+        .catch(error => { giftStyle = null; throw error; });
     }
-    accounts.forEach(account => {
-      const number = text(account.accountNumber, 100);
-      const copy = button('Salin nomor rekening', 'button--secondary');
-      const feedback = feedbackNode();
-      copy.addEventListener('click', () => {
-        copyText(number)
-          .then(() => statusMessage(feedback, 'Nomor rekening disalin.', true))
-          .catch(() => statusMessage(feedback, 'Belum dapat menyalin otomatis. Silakan salin nomor rekening yang tertera.', false));
-      });
-      stack.append(element('article', { className: 'bank-card' }, [
-        element('h3', { text: text(account.bankName, 100) }),
-        element('p', { className: 'bank-number', text: number }),
-        element('p', { text: 'Atas nama ' + text(account.accountHolder, 120) }),
-        copy, feedback
-      ]));
-    });
+    if (!giftScript) {
+      giftScript = loadStationAsset(element('script', { src: 'js/amplop.js' }))
+        .catch(error => { giftScript = null; throw error; });
+    }
+    return Promise.all([giftStyle, giftScript]);
+  }
+
+  function renderGift() {
+    const seq = renderSeq;
+    const stack = element('div', { className: 'modal-stack' }, [
+      element('p', { className: 'notice notice--loading', role: 'status', text: 'Memuat pos amplop…' })
+    ]);
     dialogContent.append(stack);
+    loadGiftStation().then(() => {
+      if (seq !== renderSeq || !dialog.open) return;
+      window.WeddingGiftStation.open(stack, { profileId: profile.id, copyText });
+    }).catch(() => {
+      if (seq !== renderSeq || !dialog.open) return;
+      const retry = button('Coba lagi', 'button--secondary');
+      retry.addEventListener('click', () => { stack.remove(); renderSeq += 1; renderGift(); });
+      stack.replaceChildren(note('Pos amplop belum dapat dimuat. Periksa koneksi lalu coba lagi. Hadiah tidak wajib; kamu bisa lanjut ke pos berikutnya.', 'warning'),
+        element('div', { className: 'form-actions' }, [retry]));
+    });
   }
 
   /* Pos 05 — Ucapan & kenangan: modulnya (js/kenangan.js + css) dimuat hanya saat pos ini dibuka,
      agar unduhan awal game tidak bertambah. */
   let memoriesScript = null;
   let memoriesStyle = null;
-  function loadMemoryAsset(asset) {
+  function loadStationAsset(asset) {
     return new Promise((resolve, reject) => {
       asset.onload = resolve;
-      asset.onerror = () => { asset.remove(); reject(new Error('Aset Pos Ucapan belum dapat dimuat.')); };
+      asset.onerror = () => { asset.remove(); reject(new Error('Aset pos belum dapat dimuat.')); };
       document.head.append(asset);
     });
   }
   function loadMemories() {
     if (!memoriesStyle) {
-      memoriesStyle = loadMemoryAsset(element('link', { rel: 'stylesheet', href: 'css/kenangan.css' }))
+      memoriesStyle = loadStationAsset(element('link', { rel: 'stylesheet', href: 'css/kenangan.css' }))
         .catch(error => { memoriesStyle = null; throw error; });
     }
     if (!memoriesScript) {
-      memoriesScript = loadMemoryAsset(element('script', { src: 'js/kenangan.js' }))
+      memoriesScript = loadStationAsset(element('script', { src: 'js/kenangan.js' }))
         .catch(error => { memoriesScript = null; throw error; });
     }
     return Promise.all([memoriesStyle, memoriesScript]);
@@ -794,6 +800,10 @@
     const enterGame = () => {
       window.WeddingGame.setProgress(progress.visited);
       if (!window.WeddingGame.init({ name: selected.displayName, avatar: selected.avatar, resumeAt })) throw new Error('init');
+      if (returnedFromCheckout && visited.has('gift') && pendingGiftFor(selected.id)) {
+        returnedFromCheckout = false;
+        window.setTimeout(() => openStation('gift'), 900);
+      }
     };
     try {
       ui.welcome.classList.add('is-leaving');
@@ -853,6 +863,26 @@
   // Film diputar begitu halaman dibuka (tanpa tombol), lalu mengalir ke layar judul.
   // Musik langsung disiapkan; bila browser belum mengizinkan suara, musik menyala pada sentuhan pertama.
   // Pengecualian: tamu yang baru saja memilih "Ganti profil" langsung kembali ke layar judul.
+  // Kembali dari halaman pembayaran (?amplop=…): URL dibersihkan dan film dilewati. Status hadiah tetap
+  // diperiksa server saat pos Amplop terbuka; parameter ini sendiri tidak berarti apa-apa.
+  function takeCheckoutReturn() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (!params.has('amplop')) return false;
+      params.delete('amplop');
+      const query = params.toString();
+      window.history.replaceState(null, '', window.location.pathname + (query ? '?' + query : '') + window.location.hash);
+      return true;
+    } catch (error) { return false; }
+  }
+
+  function pendingGiftFor(profileId) {
+    try {
+      const saved = JSON.parse(window.sessionStorage.getItem(GIFT_RETURN_KEY) || 'null');
+      return Boolean(saved && saved.profileId === profileId);
+    } catch (error) { return false; }
+  }
+
   function setupOpening() {
     if (window.WeddingMusic) { window.WeddingMusic.start(); window.WeddingMusic.setMood('story'); }
     const film = window.WeddingFilm;
@@ -862,6 +892,8 @@
       skipFilm = window.sessionStorage.getItem(SKIP_FILM_KEY) === '1';
       window.sessionStorage.removeItem(SKIP_FILM_KEY);
     } catch (error) { skipFilm = false; }
+    returnedFromCheckout = takeCheckoutReturn();
+    skipFilm = skipFilm || returnedFromCheckout;
     if (!film) {
       if (replay) replay.hidden = true;
       showTitle();
@@ -956,6 +988,7 @@
       renderSeq += 1;
       // Kamera/mikrofon dilepas dan game/musik dipulihkan setiap kali dialog ditutup.
       if (window.WeddingMemories) window.WeddingMemories.close();
+      if (window.WeddingGiftStation) window.WeddingGiftStation.close();
       if (dialogOpener && dialogOpener.isConnected && typeof dialogOpener.focus === 'function') dialogOpener.focus({ preventScroll: true });
     });
   }

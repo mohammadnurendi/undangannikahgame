@@ -15,9 +15,8 @@
     venue: { name: '', address: '', mapsUrl: '' },
     // Contoh struktur saja: { src: 'img/galeri/foto.jpg', alt: '', caption: '' }
     gallery: [],
-    // Simpan nomor rekening sebagai teks agar angka nol di depan tetap terjaga.
-    // Struktur: { bankName: '', accountNumber: '', accountHolder: '' }
-    bankAccounts: [],
+    // Rekening penerima tidak lagi diisi di sini: diatur di dashboard (Pencairan Dana) dan berlaku setelah
+    // disetujui pengantin, lalu dibaca pos Amplop dari server.
     // Musik latar. Kosong = gamelan degung bawaan (dibangkitkan di browser, 0 KB).
     // Isi dengan berkas sendiri, misalnya 'audio/musik/gamelan.mp3', untuk memakai rekaman asli.
     music: { src: '' }

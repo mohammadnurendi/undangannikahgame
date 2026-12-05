@@ -1,0 +1,50 @@
+@charset "UTF-8";
+/* Pos Amplop (dimuat hanya saat pos dibuka). Tema kayu & perkamen yang sama dengan game. */
+.amplop-test strong { font-weight: 700; }
+.amplop-amount { margin: 0 0 6px; padding: 0; border: 0; min-width: 0; }
+.amplop-amount legend { margin-bottom: 8px; font: 600 14px var(--ui); color: var(--ink); }
+.amplop-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.amplop-chip { position: relative; display: block; cursor: pointer; }
+.amplop-chip span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 2.5px solid #c9a774;
+  border-radius: 12px;
+  background: #fffbf0;
+  box-shadow: 0 3px 0 #c9a774;
+  font: 600 16px var(--ui);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  transition: transform .12s ease, background-color .12s ease;
+}
+.amplop-chip input:checked + span { border-color: var(--wood-dark); background: linear-gradient(180deg, #ffe08a, var(--gold)); box-shadow: 0 3px 0 var(--wood-dark); }
+.amplop-chip input:focus-visible + span { outline: 3px solid var(--gold-dark); outline-offset: 2px; }
+.amplop-chip:active span { transform: translateY(2px); box-shadow: 0 1px 0 #c9a774; }
+.amplop-check { display: flex; align-items: flex-start; gap: 10px; margin: 4px 0 16px; }
+.amplop-check input { flex-shrink: 0; width: 22px; height: 22px; margin-top: 2px; accent-color: var(--wood); }
+.amplop-check label { display: flex; flex-direction: column; gap: 2px; font-size: 15px; color: var(--ink); cursor: pointer; }
+.amplop-check small { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.amplop-methods .button { flex: 1 1 180px; }
+.amplop-history { margin-top: 18px; padding-top: 14px; border-top: 2px dashed #d9c08f; }
+.amplop-history h4 { margin: 0 0 8px; font: 400 18px var(--display); letter-spacing: .02em; color: var(--wood); }
+.amplop-history ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.amplop-history li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; padding: 10px 12px; border: 2px solid #e2cfa6; border-radius: 12px; background: #fffbf0; font-size: 14.5px; }
+.amplop-history-main strong { font-variant-numeric: tabular-nums; }
+.amplop-status { font-size: 13px; font-weight: 600; color: var(--muted); }
+.amplop-status.is-paid { color: var(--green-dark); }
+.amplop-status.is-failed, .amplop-status.is-expired, .amplop-status.is-rejected { color: var(--danger); }
+.amplop-receipt { margin: 0 0 12px; padding: 16px; border: 2.5px solid #c9a774; border-radius: 14px; background: #fffbf0; text-align: center; }
+.amplop-receipt p { margin: 0; }
+.amplop-receipt-amount { font: 400 30px/1.2 var(--display); letter-spacing: .02em; color: var(--wood); font-variant-numeric: tabular-nums; }
+.amplop-receipt .amplop-status { margin-top: 6px; font-size: 15px; }
+.bank-card h4 { margin: 0 0 8px; font: 400 22px var(--display); letter-spacing: .02em; color: var(--wood); }
+.bank-card .form-actions { margin-top: 12px; }
+.amplop-steps { margin: 14px 0 16px; padding-left: 22px; font-size: 14.5px; line-height: 1.6; color: var(--ink); }
+.field input[type=file] { padding: 8px; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) {
+  .amplop-chip span { transition: none; }
+  .amplop-chip:active span { transform: none; }
+}

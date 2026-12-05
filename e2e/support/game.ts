@@ -85,6 +85,10 @@ export function cleanupE2eGuests(): void {
             "$p = App\\Models\\GuestProfile::whereIn('browser_session_id', $ids)->pluck('id');" +
             // Memory files first (rows cascade with the profiles).
             "Storage::disk(config('wedding.memories.disk'))->delete(DB::table('memory_versions as v')->join('memories as m', 'm.id', '=', 'v.memory_id')->whereIn('m.guest_profile_id', $p)->whereNotNull('v.storage_key')->pluck('v.storage_key')->all());" +
+            // Gifts of these test guests (local test data only; the app itself never deletes gift history).
+            "Storage::disk(config('wedding.memories.disk'))->delete(DB::table('gifts')->whereIn('guest_profile_id', $p)->whereNotNull('proof_key')->pluck('proof_key')->all());" +
+            "DB::table('gift_events')->whereIn('gift_id', DB::table('gifts')->whereIn('guest_profile_id', $p)->select('id'))->delete();" +
+            "DB::table('gifts')->whereIn('guest_profile_id', $p)->delete();" +
             "DB::table('rsvp_history')->whereIn('rsvp_id', DB::table('rsvps')->whereIn('guest_profile_id', $p)->select('id'))->delete();" +
             "DB::table('rsvps')->whereIn('guest_profile_id', $p)->delete();" +
             "DB::table('browser_sessions')->whereIn('id', $ids)->update(['active_profile_id' => null]);" +

@@ -29,6 +29,6 @@ test('unduhan awal game tetap ≤ 1,5 MB', async ({ page }) => {
 
     console.log(`game-size: local=${totals.local} external=${totals.external} total=${totals.local + totals.external} requests=${totals.requests}`);
     expect(totals.local + totals.external).toBeLessThanOrEqual(BUDGET);
-    // The recorder (Pos Ucapan) is lazy-loaded only when that station opens.
-    expect(urls.filter((url) => url.includes('kenangan'))).toEqual([]);
+    // The recorder (Pos Ucapan) and Pos Amplop are lazy-loaded only when their station opens.
+    expect(urls.filter((url) => url.includes('kenangan') || url.includes('amplop'))).toEqual([]);
 });
