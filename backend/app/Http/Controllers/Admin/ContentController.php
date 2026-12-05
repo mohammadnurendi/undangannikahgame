@@ -51,7 +51,7 @@ class ContentController extends Controller
             'revisions' => ContentRevision::where('section', $section)->whereIn('state', ['published', 'archived'])
                 ->latest('version')->limit(20)->get()->map($meta),
             'assets' => ContentAsset::whereIn('id', array_unique($assetIds))->get()->mapWithKeys(fn (ContentAsset $a) => [$a->id => self::assetView($a)]),
-            'limits' => ['image' => config('wedding.content.images'), 'audio' => config('wedding.content.audio')],
+            'limits' => ['image' => config('wedding.content.images'), 'audio' => config('wedding.content.audio'), 'video' => config('wedding.content.video')],
         ]);
     }
 
@@ -91,7 +91,7 @@ class ContentController extends Controller
     /** JSON upload used by the editor (fetch). */
     public function upload(Request $request, ContentAssets $assets): JsonResponse
     {
-        $data = $request->validate(['file' => ['required', 'file'], 'kind' => ['required', 'in:image,audio']], ['file.*' => 'Pilih berkas untuk diunggah.']);
+        $data = $request->validate(['file' => ['required', 'file'], 'kind' => ['required', 'in:image,audio,video']], ['file.*' => 'Pilih berkas untuk diunggah.']);
         try {
             $asset = $assets->store($request->user(), $request->file('file'), $data['kind']);
         } catch (ApiException $e) {

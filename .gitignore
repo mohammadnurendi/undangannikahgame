@@ -30,3 +30,6 @@ node_modules/
 Thumbs.db
 .idea/
 .vscode/
+
+# Owner media packs (private/copyrighted): imported into CMS storage locally, never committed
+/media-final*/

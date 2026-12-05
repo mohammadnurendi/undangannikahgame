@@ -49,7 +49,7 @@ services:
     # because `artisan serve` does not pass container env vars (DB_PASSWORD) to its workers.
     # Laravel's router resolves public/ from the current directory, so start it from there.
     # docker/dev/game-router.php serves the static game at "/" (like Nginx in production) and hands the rest to Laravel's router.
-    command: ["sh", "-c", "cd public && exec php -S 0.0.0.0:8000 /dev/game-router.php"]
+    command: ["sh", "-c", "cd public && exec php -d upload_max_filesize=16M -d post_max_size=16M -S 0.0.0.0:8000 /dev/game-router.php"]
     ports: ["127.0.0.1:8000:8000"]
     volumes:
       - ./backend:/app

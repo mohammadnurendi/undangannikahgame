@@ -112,6 +112,8 @@ return [
         'images' => ['max_bytes' => 600_000, 'min_side' => 200, 'max_side' => 2400, 'mimes' => ['image/jpeg', 'image/png', 'image/webp']],
         // 2 MB fits PHP's default upload_max_filesize; music loads only after audio is allowed (first tap).
         'audio' => ['max_bytes' => 2_000_000, 'max_seconds' => 300, 'mimes' => ['audio/mpeg', 'audio/ogg', 'audio/mp4', 'audio/x-m4a']],
+        // Gallery prewedding video only (not guest memories): MP4 H.264 (+AAC), played on demand, never preloaded.
+        'video' => ['max_bytes' => 12_000_000, 'max_seconds' => 180, 'max_side' => 1920, 'mimes' => ['video/mp4']],
         'preview_minutes' => 30,
         'uploads_per_admin_per_hour' => 60,
     ],

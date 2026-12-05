@@ -169,6 +169,41 @@ class MediaProbe
         return $ms;
     }
 
+    /**
+     * Gallery prewedding video: one H.264 video stream, at most one AAC audio stream, bounded size and duration.
+     * Same sandboxed ffprobe as memories; only probed, never transcoded.
+     *
+     * @return array{duration_ms: int, width: int, height: int}
+     */
+    public function galleryVideo(string $path): array
+    {
+        $info = $this->ffprobe(['-show_format', '-show_streams'], $path);
+        $video = $audio = [];
+        foreach ((array) ($info['streams'] ?? []) as $stream) {
+            match ($stream['codec_type'] ?? null) {
+                'video' => $video[] = $stream,
+                'audio' => $audio[] = $stream,
+                'data' => null,
+                default => $this->reject('Berkas berisi jenis data yang tidak didukung.'),
+            };
+        }
+        if (count($video) !== 1 || ($video[0]['codec_name'] ?? '') !== 'h264' || count($audio) > 1 || ($audio !== [] && ($audio[0]['codec_name'] ?? '') !== 'aac')) {
+            $this->reject('Video harus MP4 H.264 (suara AAC).');
+        }
+        $limits = config('wedding.content.video');
+        $width = (int) ($video[0]['width'] ?? 0);
+        $height = (int) ($video[0]['height'] ?? 0);
+        if ($width < 64 || $height < 64 || max($width, $height) > $limits['max_side']) {
+            $this->reject('Resolusi video tidak didukung.');
+        }
+        $ms = (int) round((float) ($info['format']['duration'] ?? 0) * 1000);
+        if ($ms <= 0 || $ms > $limits['max_seconds'] * 1000) {
+            $this->reject("Durasi video maksimal {$limits['max_seconds']} detik.");
+        }
+
+        return ['duration_ms' => $ms, 'width' => $width, 'height' => $height];
+    }
+
     /** @param  list<string>  $command */
     private function run(array $command): Process
     {

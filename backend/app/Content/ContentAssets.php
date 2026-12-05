@@ -22,7 +22,7 @@ class ContentAssets
     public function store(User $admin, UploadedFile $file, string $kind): ContentAsset
     {
         $path = (string) $file->getRealPath();
-        $limits = config($kind === 'image' ? 'wedding.content.images' : 'wedding.content.audio');
+        $limits = config(['image' => 'wedding.content.images', 'audio' => 'wedding.content.audio', 'video' => 'wedding.content.video'][$kind]);
         $bytes = (int) $file->getSize();
         if ($bytes <= 0) {
             throw new ApiException(422, 'MEDIA_INVALID', 'Berkas kosong.');
@@ -32,7 +32,7 @@ class ContentAssets
         }
         $mime = (string) (new \finfo(FILEINFO_MIME_TYPE))->file($path);
         if (! in_array($mime, $limits['mimes'], true)) {
-            throw new ApiException(422, 'MEDIA_INVALID', $kind === 'image' ? 'Foto harus JPG, PNG, atau WebP.' : 'Audio harus MP3, OGG, atau M4A.');
+            throw new ApiException(422, 'MEDIA_INVALID', ['image' => 'Foto harus JPG, PNG, atau WebP.', 'audio' => 'Audio harus MP3, OGG, atau M4A.', 'video' => 'Video harus MP4 (H.264).'][$kind]);
         }
 
         $meta = ['width' => null, 'height' => null, 'duration_ms' => null];
@@ -44,6 +44,8 @@ class ContentAssets
                 throw new ApiException(422, 'MEDIA_INVALID', "Ukuran foto harus antara {$limits['min_side']} dan {$limits['max_side']} piksel per sisi.");
             }
             $meta = ['width' => $size[0], 'height' => $size[1], 'duration_ms' => null];
+        } elseif ($kind === 'video') {
+            $meta = $this->probe->galleryVideo($path);
         } else {
             $ms = $this->probe->audioFile($path);
             if ($ms > $limits['max_seconds'] * 1000) {
@@ -52,7 +54,7 @@ class ContentAssets
             $meta['duration_ms'] = $ms;
         }
 
-        $extension = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'audio/mpeg' => 'mp3', 'audio/ogg' => 'ogg', 'audio/mp4' => 'm4a', 'audio/x-m4a' => 'm4a'][$mime];
+        $extension = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'audio/mpeg' => 'mp3', 'audio/ogg' => 'ogg', 'audio/mp4' => 'm4a', 'audio/x-m4a' => 'm4a', 'video/mp4' => 'mp4'][$mime];
         $key = trim((string) config('wedding.content.dir'), '/').'/'.Str::random(40).'.'.$extension;
         $disk = Storage::disk((string) config('wedding.content.disk'));
         $disk->putFileAs(dirname($key), $file, basename($key));

@@ -101,6 +101,10 @@ class ContentSchema
                     'hint' => 'Hanya tautan Google Maps (maps.app.goo.gl atau google.com/maps).'],
             ],
             'gallery' => [
+                ['key' => 'video', 'label' => 'Video prewedding (opsional, MP4 H.264)', 'type' => 'video', 'group' => 'Video',
+                    'hint' => 'Diputar hanya setelah tamu menekan Play; musik latar dijeda selama video diputar.'],
+                ['key' => 'videoPoster', 'label' => 'Poster video', 'type' => 'image', 'group' => 'Video'],
+                ['key' => 'videoCaption', 'label' => 'Judul video', 'type' => 'text', 'max' => 120, 'group' => 'Video'],
                 ['key' => 'items', 'label' => 'Foto', 'type' => 'list', 'max' => 24, 'group' => 'Galeri', 'item' => 'foto', 'fields' => [
                     ['key' => 'image', 'label' => 'Foto', 'type' => 'image', 'required' => true],
                     ['key' => 'alt', 'label' => 'Deskripsi untuk pembaca layar', 'type' => 'text', 'required' => true, 'max' => 200],
@@ -133,8 +137,10 @@ class ContentSchema
                         'group' => 'Sambutan '.substr($id, 1).' · '.self::SPEAKERS[$line[0]], 'hint' => '{nama} diganti nama tamu.'],
                     ['key' => "lines.{$id}.audio", 'label' => 'Rekaman suara (disimpan; versi ini tanpa suara, belum diputar)', 'type' => 'audio', 'group' => 'Sambutan '.substr($id, 1).' · '.self::SPEAKERS[$line[0]]],
                 ])->values()->all(),
-                ['key' => 'music', 'label' => 'Musik latar (kosong = gamelan degung bawaan, 0 KB)', 'type' => 'audio', 'group' => 'Musik',
-                    'hint' => 'Diputar berulang. Berkas baru diunduh setelah tamu mengizinkan suara, agar unduhan awal tetap ringan.'],
+                ['key' => 'music', 'label' => 'Musik 1: film, judul & sambutan (kosong = gamelan bawaan)', 'type' => 'audio', 'group' => 'Musik',
+                    'hint' => 'Diputar berulang sampai tamu menekan "Lanjutkan perjalanan". Diunduh setelah tamu mengizinkan suara.'],
+                ['key' => 'musicGame', 'label' => 'Musik 2: perjalanan di taman sampai pelaminan', 'type' => 'audio', 'group' => 'Musik',
+                    'hint' => 'Mulai dari awal saat masuk game, diputar berulang. Kosong = tetap memakai Musik 1.'],
             ],
             'game' => [
                 ...collect(self::STATIONS)->flatMap(function (array $station, string $id) {
@@ -175,7 +181,7 @@ class ContentSchema
                 'resepsi' => ['title' => 'Resepsi', 'startsAt' => '2026-12-27T04:00:00Z', 'endsAt' => null, 'place' => 'Aula Masjid Agung Assalaam', 'timeNote' => 'sampai selesai'],
                 'venue' => ['name' => 'Masjid Agung Assalaam', 'address' => 'Jl. Babakan No. 9, RT 01/RW 01, Ciburial, Dago Atas, Bandung', 'mapsUrl' => 'https://maps.app.goo.gl/4jjPf27UDL9KAkFx6'],
             ],
-            'gallery' => ['items' => []],
+            'gallery' => ['items' => [], 'video' => null, 'videoPoster' => null, 'videoCaption' => null],
             'story' => [
                 'intro' => ['kicker' => 'Bismillahirrahmanirrahim', 'title' => 'Kisah Kami', 'names' => 'Yadul & Nazhifa'],
                 'pondok' => ['groom' => ['line1' => 'Pondok', 'line2' => 'Pesantren Putra'], 'bride' => ['line1' => 'Pondok', 'line2' => 'Pesantren Putri']],
@@ -183,7 +189,7 @@ class ContentSchema
                 'ending' => ['title' => 'Yadul & Nazhifa', 'text' => 'Dengan penuh syukur, kami mengundangmu hadir di hari bahagia kami.', 'seconds' => 3.6],
                 'costumes' => self::COSTUMES,
             ],
-            'audio' => ['lines' => collect(self::GREETING)->map(fn ($l) => ['text' => $l[1], 'audio' => null])->all(), 'music' => null],
+            'audio' => ['lines' => collect(self::GREETING)->map(fn ($l) => ['text' => $l[1], 'audio' => null])->all(), 'music' => null, 'musicGame' => null],
             'game' => [
                 'stations' => collect(self::STATIONS)->map(fn ($s) => array_filter(['title' => $s[0], 'subtitle' => $s[1], 'dialogTitle' => $s[2], 'guard' => $s[3]], fn ($v) => $v !== null))->all(),
                 'npcLines' => array_map(fn ($text) => ['text' => $text], self::NPC_LINES),
@@ -288,7 +294,10 @@ class ContentSchema
                 ], ['akad', 'resepsi']),
                 'venue' => array_map(fn ($v) => $v ?? '', $d['venue']),
             ],
-            'gallery' => ['gallery' => array_map(fn ($item) => ['src' => $asset($item['image']), 'alt' => $item['alt'], 'caption' => $item['caption'] ?? ''], $d['items'])],
+            'gallery' => [
+                'gallery' => array_map(fn ($item) => ['src' => $asset($item['image']), 'alt' => $item['alt'], 'caption' => $item['caption'] ?? ''], $d['items']),
+                'galleryVideo' => $d['video'] ? ['src' => $asset($d['video']), 'poster' => $asset($d['videoPoster']), 'caption' => $d['videoCaption'] ?? ''] : null,
+            ],
             'story' => ['story' => [
                 ...Arr::only($d, ['intro', 'pondok', 'ending', 'costumes']),
                 'chapters' => array_map(fn ($id) => ['id' => $id, ...$d['chapters'][$id]], array_keys(self::CHAPTERS)),
@@ -297,7 +306,7 @@ class ContentSchema
                 'greeting' => ['lines' => collect(self::GREETING)->map(fn ($line, $id) => [
                     'speaker' => $line[0], 'text' => $d['lines'][$id]['text'], 'audio' => $asset($d['lines'][$id]['audio']) ?? $line[2],
                 ])->values()->all()],
-                'music' => ['src' => $asset($d['music']) ?? ''],
+                'music' => ['src' => $asset($d['music']) ?? '', 'gameSrc' => $asset($d['musicGame']) ?? ''],
             ],
             'game' => [
                 'stations' => array_map(fn ($id) => ['id' => $id, ...$d['stations'][$id]], array_keys(self::STATIONS)),
@@ -320,10 +329,10 @@ class ContentSchema
             if ($field['type'] === 'list') {
                 foreach (Arr::get($data, $field['key'], []) as $item) {
                     foreach ($field['fields'] as $sub) {
-                        in_array($sub['type'], ['image', 'audio'], true) && ($item[$sub['key']] ?? null) && $ids[] = $item[$sub['key']];
+                        in_array($sub['type'], ['image', 'audio', 'video'], true) && ($item[$sub['key']] ?? null) && $ids[] = $item[$sub['key']];
                     }
                 }
-            } elseif (in_array($field['type'], ['image', 'audio'], true) && ($id = Arr::get($data, $field['key']))) {
+            } elseif (in_array($field['type'], ['image', 'audio', 'video'], true) && ($id = Arr::get($data, $field['key']))) {
                 $ids[] = $id;
             }
         }
@@ -350,7 +359,7 @@ class ContentSchema
                     $fail('Hanya tautan Google Maps (https) yang diizinkan.');
                 }
             }],
-            'image', 'audio' => [$presence, 'string', Rule::exists('content_assets', 'id')->where('kind', $field['type'])],
+            'image', 'audio', 'video' => [$presence, 'string', Rule::exists('content_assets', 'id')->where('kind', $field['type'])],
             default => throw new \InvalidArgumentException('Unknown field type '.$field['type']),
         };
     }

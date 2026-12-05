@@ -41,6 +41,7 @@ type FieldType =
     | 'url'
     | 'image'
     | 'audio'
+    | 'video'
     | 'list';
 type Field = {
     key: string;
@@ -57,7 +58,7 @@ type Field = {
 };
 type Asset = {
     id: string;
-    kind: 'image' | 'audio';
+    kind: 'image' | 'audio' | 'video';
     url: string;
     name: string | null;
     bytes: number;
@@ -79,6 +80,7 @@ type Values = Record<string, unknown>;
 type Limits = {
     image: { max_bytes: number; min_side: number; max_side: number };
     audio: { max_bytes: number; max_seconds: number };
+    video: { max_bytes: number; max_seconds: number; max_side: number };
 };
 
 function getPath(obj: unknown, path: string): unknown {
@@ -131,7 +133,7 @@ function AssetField({
 }) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const kind = field.type as 'image' | 'audio';
+    const kind = field.type as 'image' | 'audio' | 'video';
     const limit = limits[kind];
 
     const upload = async (file: File) => {
@@ -179,6 +181,14 @@ function AssetField({
                             src={asset.url}
                             alt=""
                             className="size-20 rounded object-cover"
+                        />
+                    ) : kind === 'video' ? (
+                        <video
+                            controls
+                            preload="none"
+                            playsInline
+                            src={asset.url}
+                            className="h-28 max-w-full rounded"
                         />
                     ) : (
                         <audio
@@ -234,7 +244,9 @@ function AssetField({
                     accept={
                         kind === 'image'
                             ? 'image/jpeg,image/png,image/webp'
-                            : 'audio/mpeg,audio/ogg,audio/mp4,.m4a'
+                            : kind === 'video'
+                              ? 'video/mp4'
+                              : 'audio/mpeg,audio/ogg,audio/mp4,.m4a'
                     }
                     onChange={(e) => {
                         const file = e.target.files?.[0];
@@ -244,9 +256,11 @@ function AssetField({
                 />
             </label>
             <p className="text-xs text-muted-foreground">
-                {kind === 'image'
-                    ? `JPG, PNG atau WebP, maks. ${formatBytes(limit.max_bytes)}, sisi ${limits.image.min_side}–${limits.image.max_side} px. Disarankan WebP ±1600 px.`
-                    : `MP3, OGG atau M4A, maks. ${formatBytes(limit.max_bytes)} dan ${limits.audio.max_seconds} detik.`}
+                {kind === 'video'
+                    ? `MP4 H.264 (suara AAC), maks. ${formatBytes(limits.video.max_bytes)} dan ${limits.video.max_seconds} detik. Tidak dikonversi ulang.`
+                    : kind === 'image'
+                      ? `JPG, PNG atau WebP, maks. ${formatBytes(limit.max_bytes)}, sisi ${limits.image.min_side}–${limits.image.max_side} px. Disarankan WebP ±1600 px.`
+                      : `MP3, OGG atau M4A, maks. ${formatBytes(limit.max_bytes)} dan ${limits.audio.max_seconds} detik.`}
             </p>
             {error && (
                 <p role="alert" className="text-sm text-destructive">
@@ -400,6 +414,7 @@ export default function ContentEdit({
                 break;
             case 'image':
             case 'audio':
+            case 'video':
                 control = (
                     <AssetField
                         field={field}
