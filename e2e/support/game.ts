@@ -53,7 +53,8 @@ export async function newGuest(page: Page, name: string, avatar: 'male' | 'femal
 }
 
 export async function openStation(page: Page, id: string): Promise<void> {
-    await page.locator(`#journey-menu [data-station="${id}"]`).click({ force: true });
+    // The route bar is hidden on phone portrait (progress lives in the HUD); a DOM click works on every layout.
+    await page.locator(`#journey-menu [data-station="${id}"]`).evaluate((el: HTMLElement) => el.click());
     await expect(page.locator('#station-dialog')).toHaveAttribute('open', '', { timeout: 20_000 });
 }
 

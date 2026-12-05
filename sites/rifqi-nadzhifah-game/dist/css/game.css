@@ -631,3 +631,9 @@
   -webkit-user-drag: none;
 }
 .game-controls .pad-button { touch-action: none; }
+
+/* HP potret: indikator rute 01–06 pindah ke atas tengah dan menutupi dunia game. Progres X/6 sudah tampil di HUD
+   dan pos dibuka lewat tombol "Buka …" atau papan pos, jadi di sini indikator disembunyikan (desktop & landscape tetap). */
+@media (pointer: coarse) and (max-width: 900px) and (min-height: 521px) {
+  .journey-menu { display: none; }
+}

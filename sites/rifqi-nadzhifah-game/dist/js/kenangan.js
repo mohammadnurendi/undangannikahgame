@@ -387,11 +387,21 @@
     return 'webm';
   }
 
+  // Langkah membuka izin sesuai perangkat (deteksi dari browser, bukan janji prompt akan muncul lagi).
+  function permissionHelp(device) {
+    const ua = navigator.userAgent || '';
+    if (/FBAN|FBAV|Instagram|WhatsApp|Line\//i.test(ua)) return 'Browser di dalam aplikasi ini sering tidak bisa memakai ' + device + ': buka undangan di Chrome atau Safari (menu ⋮ atau ikon bagikan → Buka di browser), lalu rekam dari sana.';
+    if (/iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'Di iPhone: ketuk ikon "aA" di bilah alamat → Pengaturan Situs Web → izinkan ' + device + ' (atau Pengaturan → Safari → Kamera/Mikrofon → Izinkan), lalu tekan "Coba lagi".';
+    if (/Android/i.test(ua)) return 'Di Android: ketuk ikon gembok/pengaturan di bilah alamat → Izin → izinkan ' + device + ', lalu tekan "Coba lagi".';
+    return 'Izinkan ' + device + ' lewat ikon gembok di bilah alamat browser, lalu tekan "Coba lagi".';
+  }
+
   function permissionText(error, kind) {
     const device = kind === 'audio' ? 'mikrofon' : 'kamera atau mikrofon';
     switch (error && error.name) {
       case 'NotAllowedError': case 'SecurityError':
-        return 'Izin ' + device + ' ditolak. Izinkan lewat pengaturan situs di browser lalu coba lagi, atau tulis ucapan saja.';
+        return 'Izin ' + device + ' belum diberikan. ' + permissionHelp(device) +
+          ' Progres game dan draf ucapanmu tetap tersimpan, jadi kamu bisa kembali kapan saja — atau tulis ucapan saja.';
       case 'NotFoundError': case 'OverconstrainedError':
         return 'Perangkat ' + device + ' tidak ditemukan di HP/komputer ini.';
       case 'NotReadableError': case 'AbortError':
@@ -457,7 +467,13 @@
     };
     let stream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia(constraints);
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+      } catch (first) {
+        // Kamera HP tidak mendukung resolusi/fps yang diminta: coba permintaan yang lebih longgar sekali lagi.
+        if (!(first && (first.name === 'OverconstrainedError' || first.name === 'NotReadableError') && kind === 'video')) throw first;
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: { facingMode: facing || 'user' } });
+      }
     } catch (error) {
       if (!isCurrent(session, stage)) return;
       feedback.hidden = false;
