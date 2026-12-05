@@ -6,12 +6,20 @@ use App\Models\GuestProfile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /** What a guest does in the game shows up in the dashboard from real stored data. */
 class AdminJourneyTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // demo-data writes synthetic media files: keep them off the real private disk.
+        Storage::fake(config('wedding.memories.disk'));
+    }
 
     /** Plays a real guest through the API: profile, RSVP, then $stations stations. */
     private function play(string $name, int $stations, bool $replay = false): string

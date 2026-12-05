@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\GameProgressController;
+use App\Http\Controllers\Api\V1\GuestMemoryController;
 use App\Http\Controllers\Api\V1\GuestProfileController;
 use App\Http\Controllers\Api\V1\GuestRsvpController;
 use App\Http\Controllers\Api\V1\GuestSessionController;
@@ -36,5 +37,11 @@ Route::name('api.v1.')->group(function () {
         Route::post('me/progress/visit', [GameProgressController::class, 'visit'])->name('me.progress.visit');
         Route::post('me/progress/intro', [GameProgressController::class, 'intro'])->name('me.progress.intro');
         Route::post('me/replay', [GameProgressController::class, 'replay'])->name('me.replay');
+
+        Route::get('me/memories', [GuestMemoryController::class, 'index'])->name('me.memories.index');
+        Route::put('me/memories/text', [GuestMemoryController::class, 'storeText'])->middleware('throttle:memory-upload')->name('me.memories.text');
+        Route::post('me/memories/{kind}', [GuestMemoryController::class, 'storeMedia'])->whereIn('kind', ['audio', 'video'])
+            ->middleware('throttle:memory-upload')->name('me.memories.media');
+        Route::get('me/memories/{kind}/media', [GuestMemoryController::class, 'media'])->whereIn('kind', ['audio', 'video'])->name('me.memories.play');
     });
 });

@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\GuestFilters;
 use App\Models\AuditLog;
 use App\Models\GuestProfile;
+use App\Models\Memory;
 use App\Support\Audit;
 use App\Support\Csv;
 use App\Support\WeddingSettings;
@@ -78,6 +79,7 @@ class GuestController extends Controller
             ] : null,
             'maxPartySize' => WeddingSettings::int('rsvp.max_party_size'),
             'journey' => self::journey($profile),
+            'memories' => self::memories($profile),
             'activity' => $activity->map(fn (AuditLog $a) => [
                 'id' => $a->id, 'actorType' => $a->actor_type, 'action' => $a->action,
                 'status' => $a->metadata['to']['status'] ?? null, 'createdAt' => $a->created_at->toIso8601ZuluString(),
@@ -98,6 +100,34 @@ class GuestController extends Controller
         });
 
         return Csv::download(Csv::filename('tamu'), ['Guest ID', 'Nama (diisi tamu)', 'Karakter', 'Dibuat (WIB)', 'Terakhir aktif (WIB)', 'Status profil', 'Status RSVP', 'Jumlah orang', 'Pos (perjalanan saat ini)', 'Pertama selesai (WIB)', 'Kemungkinan duplikat', 'Sumber data', 'ID sesi browser'], $rows, $request->delimiter());
+    }
+
+    /**
+     * Active memories of this profile with the revision quota; media play through the authorized admin URL.
+     *
+     * @return array<string, mixed>
+     */
+    private static function memories(GuestProfile $profile): array
+    {
+        $max = (int) config('wedding.memories.max_successful_per_kind');
+        $memories = Memory::with('activeVersion')->where('guest_profile_id', $profile->id)->get()->keyBy('kind');
+
+        return collect(Memory::KINDS)->mapWithKeys(function (string $kind) use ($memories, $max) {
+            $memory = $memories[$kind] ?? null;
+            $version = $memory?->activeVersion;
+
+            return [$kind => [
+                'id' => $memory?->id,
+                'used' => $memory->successful_count ?? 0,
+                'remaining' => max(0, $max - ($memory->successful_count ?? 0)),
+                'pending' => $memory?->pending_key !== null,
+                'read' => $memory?->read_at !== null,
+                'active' => $version === null ? null : [
+                    'version' => $version->version_no, 'text' => $version->body, 'mime' => $version->mime, 'bytes' => $version->bytes,
+                    'durationMs' => $version->duration_ms, 'submittedAt' => $version->created_at->toIso8601ZuluString(),
+                ],
+            ]];
+        })->all();
     }
 
     /**

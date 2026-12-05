@@ -16,7 +16,9 @@ class WeddingSettingsTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const VALID = ['guest.max_profiles' => 3, 'rsvp.max_party_size' => 5, 'rsvp.enabled' => true, 'event.expected_guests' => 2000];
+    private const VALID = ['guest.max_profiles' => 3, 'rsvp.max_party_size' => 5, 'rsvp.enabled' => true, 'event.expected_guests' => 2000,
+        'memories.enabled' => true, 'memories.text_enabled' => true, 'memories.audio_enabled' => true, 'memories.video_enabled' => true,
+        'memories.text_max_chars' => 500, 'memories.storage_limit_mb' => 5120];
 
     private function save(array $values)
     {

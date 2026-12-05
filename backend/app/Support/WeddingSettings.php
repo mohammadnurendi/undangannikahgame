@@ -18,6 +18,12 @@ class WeddingSettings
         'rsvp.max_party_size' => ['type' => 'int', 'default' => 5, 'min' => 1, 'max' => 20],
         'rsvp.enabled' => ['type' => 'bool', 'default' => true, 'min' => 0, 'max' => 1],
         'event.expected_guests' => ['type' => 'int', 'default' => 2000, 'min' => 1, 'max' => 10000],
+        'memories.enabled' => ['type' => 'bool', 'default' => true, 'min' => 0, 'max' => 1],
+        'memories.text_enabled' => ['type' => 'bool', 'default' => true, 'min' => 0, 'max' => 1],
+        'memories.audio_enabled' => ['type' => 'bool', 'default' => true, 'min' => 0, 'max' => 1],
+        'memories.video_enabled' => ['type' => 'bool', 'default' => true, 'min' => 0, 'max' => 1],
+        'memories.text_max_chars' => ['type' => 'int', 'default' => 500, 'min' => 50, 'max' => 1000],
+        'memories.storage_limit_mb' => ['type' => 'int', 'default' => 5120, 'min' => 100, 'max' => 20480],
     ];
 
     public static function get(string $key): int|bool

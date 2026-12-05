@@ -42,6 +42,7 @@ class OverviewMetrics
             ],
             'rsvp' => RsvpDirectory::summary(),
             'journey' => self::journey(),
+            'memories' => MemoryDirectory::summary(),
             'expectedGuests' => WeddingSettings::int('event.expected_guests'),
             'rsvpEnabled' => (bool) WeddingSettings::get('rsvp.enabled'),
             'trend' => self::trend($start, $days, $tz),

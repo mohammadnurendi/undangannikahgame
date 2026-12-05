@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Admin\MemoryDirectory;
 use App\Http\Controllers\Controller;
 use App\Models\BrowserSession;
 use App\Models\Rsvp;
@@ -19,6 +20,7 @@ class WeddingSettingsController extends Controller
     {
         return Inertia::render('wedding-settings', [
             'settings' => WeddingSettings::all(),
+            'memoryStorageBytes' => MemoryDirectory::summary()['storageBytes'],
             'limits' => collect(WeddingSettings::DEFINITIONS)->map(fn ($d) => ['min' => $d['min'], 'max' => $d['max']]),
             // Distributions let the admin see the impact of a lower limit before saving.
             'impact' => [
@@ -48,6 +50,9 @@ class WeddingSettingsController extends Controller
         if (isset($changes['guest.max_profiles'])) {
             $full = BrowserSession::where('profiles_created', '>=', $changes['guest.max_profiles']['to'])->count();
             $full > 0 && $notes[] = "{$full} sesi browser sudah mencapai batas baru; profil yang ada tidak dihapus.";
+        }
+        if (isset($changes['memories.storage_limit_mb']) && MemoryDirectory::summary()['storageBytes'] > $changes['memories.storage_limit_mb']['to'] * 1024 * 1024) {
+            $notes[] = 'Pemakaian storage sudah melebihi batas baru: upload media baru ditolak, kenangan lama tetap tersimpan.';
         }
         $message = $changes === [] ? 'Tidak ada perubahan.' : trim('Pengaturan disimpan. '.implode(' ', $notes));
         Inertia::flash('toast', ['type' => 'success', 'message' => $message]);

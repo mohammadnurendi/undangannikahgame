@@ -8,7 +8,9 @@ use App\Support\Audit;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Symfony\Component\Process\Process;
 
 /**
  * Simulated guests for local review and load checks. Refuses to run in production.
@@ -125,14 +127,88 @@ class DemoData extends Command
             }
         });
 
-        Audit::record('system.demo_data_generated', null, null, ['sessions' => count($sessions), 'profiles' => count($profiles), 'rsvps' => count($rsvps)]);
+        $memories = $this->memories(array_map('strval', array_column($profiles, 'id')), $now);
+        Audit::record('system.demo_data_generated', null, null, ['sessions' => count($sessions), 'profiles' => count($profiles), 'rsvps' => count($rsvps), 'memories' => $memories]);
+        $this->info("Kenangan demo: {$memories['text']} ucapan, {$memories['audio']} voice note, {$memories['video']} video (media sintetis).");
         $this->info(sprintf('Data demo dibuat: %d sesi, %d profil, %d RSVP (ditandai DEMO).', count($sessions), count($profiles), count($rsvps)));
 
         return self::SUCCESS;
     }
 
+    /**
+     * Synthetic memories for dashboard review: tones and test patterns made by ffmpeg, copied under random
+     * keys exactly like real uploads. Without ffmpeg only written wishes are created.
+     *
+     * @param  list<string>  $profileIds
+     * @return array{text: int, audio: int, video: int}
+     */
+    private function memories(array $profileIds, CarbonImmutable $now): array
+    {
+        $disk = Storage::disk(config('wedding.memories.disk'));
+        $seeds = [];
+        foreach (['audio' => ['-f', 'lavfi', '-i', 'sine=frequency=523:duration=4', '-ac', '1', '-c:a', 'libopus', '-b:a', '24k'],
+            'video' => ['-f', 'lavfi', '-i', 'testsrc=size=480x360:rate=24:duration=3', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=3', '-c:v', 'libvpx', '-b:v', '150k', '-c:a', 'libopus', '-b:a', '24k', '-shortest']] as $kind => $args) {
+            $path = tempnam(sys_get_temp_dir(), 'jbdemo').'.webm';
+            $process = new Process(['ffmpeg', '-v', 'error', '-y', ...$args, $path]);
+            $process->setTimeout(60)->run();
+            $process->isSuccessful() ? $seeds[$kind] = $path : $this->warn("ffmpeg tidak tersedia: {$kind} demo dilewati.");
+        }
+        $wishes = ['Selamat menempuh hidup baru, semoga sakinah mawaddah warahmah.', 'Barakallahu lakuma wa baraka alaikuma. Bahagia selalu!',
+            'Semoga langgeng sampai kakek nenek, Rifqi & Nadzhifah.', 'Turut berbahagia! Maaf belum bisa hadir, doa terbaik dari jauh.',
+            'Wilujeng nikah! Mugia janten kulawarga anu bagja.', 'Selamat ya, semoga jadi keluarga yang penuh berkah.'];
+        $counts = ['text' => 0, 'audio' => 0, 'video' => 0];
+        $memoryRows = $versionRows = [];
+        foreach ($profileIds as $profileId) {
+            foreach (['text' => 45, 'audio' => 18, 'video' => 10] as $kind => $chance) {
+                if (mt_rand(1, 100) > $chance || ($kind !== 'text' && ! isset($seeds[$kind]))) {
+                    continue;
+                }
+                $at = $now->subMinutes(mt_rand(5, 40 * 24 * 60));
+                $memoryId = strtolower((string) Str::ulid($at));
+                $versionId = strtolower((string) Str::ulid($at));
+                $revisions = mt_rand(1, 100) <= 15 ? 2 : 1;
+                $version = ['id' => $versionId, 'memory_id' => $memoryId, 'version_no' => $revisions, 'idempotency_key' => 'demo-'.$versionId,
+                    'status' => 'active', 'consent_at' => $at, 'created_at' => $at, 'body' => null, 'storage_key' => null, 'mime' => null, 'container' => null,
+                    'codecs' => null, 'bytes' => 0, 'duration_ms' => null, 'width' => null, 'height' => null, 'sha256' => null];
+                if ($kind === 'text') {
+                    $version['body'] = $wishes[mt_rand(0, count($wishes) - 1)];
+                    $version['bytes'] = strlen($version['body']);
+                } else {
+                    $key = config('wedding.memories.dir')."/{$kind}/".$at->format('Y-m').'/'.bin2hex(random_bytes(16)).'.webm';
+                    $disk->makeDirectory(dirname($key));
+                    copy($seeds[$kind], $disk->path($key));
+                    $version = [...$version, 'storage_key' => $key, 'mime' => "{$kind}/webm", 'container' => 'webm', 'codecs' => $kind === 'audio' ? 'opus' : 'vp8,opus',
+                        'bytes' => filesize($seeds[$kind]), 'duration_ms' => $kind === 'audio' ? 4000 : 3000, 'width' => $kind === 'video' ? 480 : null,
+                        'height' => $kind === 'video' ? 360 : null, 'sha256' => hash_file('sha256', $seeds[$kind])];
+                }
+                $memoryRows[] = ['id' => $memoryId, 'guest_profile_id' => $profileId, 'kind' => $kind, 'active_version_id' => $versionId, 'successful_count' => $revisions,
+                    'last_submitted_at' => $at, 'read_at' => mt_rand(1, 100) <= 40 ? $at : null, 'favorite_at' => mt_rand(1, 100) <= 8 ? $at : null,
+                    'created_at' => $at, 'updated_at' => $at];
+                $versionRows[] = $version;
+                $counts[$kind]++;
+            }
+        }
+        DB::transaction(function () use ($memoryRows, $versionRows) {
+            foreach (array_chunk($memoryRows, 500) as $chunk) {
+                DB::table('memories')->insert($chunk);
+            }
+            foreach (array_chunk($versionRows, 500) as $chunk) {
+                DB::table('memory_versions')->insert($chunk);
+            }
+        });
+        array_map('unlink', $seeds);
+
+        return $counts;
+    }
+
     private function clear(): int
     {
+        // Demo media files first (rows go with the profiles below); real guests' files are never listed here.
+        $demoFiles = DB::table('memory_versions as v')->join('memories as m', 'm.id', '=', 'v.memory_id')
+            ->join('guest_profiles as p', 'p.id', '=', 'm.guest_profile_id')->join('browser_sessions as s', 's.id', '=', 'p.browser_session_id')
+            ->where('s.is_demo', true)->whereNotNull('v.storage_key')->pluck('v.storage_key')->all();
+        Storage::disk(config('wedding.memories.disk'))->delete($demoFiles);
+
         $counts = DB::transaction(function () {
             $demoSessions = DB::table('browser_sessions')->where('is_demo', true)->select('id');
             $demoProfiles = DB::table('guest_profiles')->whereIn('browser_session_id', $demoSessions)->select('id');

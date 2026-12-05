@@ -40,6 +40,40 @@ return [
         'max_json_bytes' => 16 * 1024,
     ],
 
+    // Wedding memories (Phase 4). Product limits are compiled here on purpose: the dashboard can switch
+    // features and the storage quota, never raise duration/size/revision limits (PRODUCT.md, ADR-032).
+    'memories' => [
+        'disk' => 'local', // storage/app/private — never linked publicly
+        'dir' => 'media',
+        'tmp_dir' => 'media-tmp',
+        'export_dir' => 'memory-exports',
+        'max_successful_per_kind' => 2, // first submission + one revision
+        'kinds' => [
+            'audio' => ['max_bytes' => 100_000, 'max_ms' => 10_000],
+            'video' => ['max_bytes' => 500_000, 'max_ms' => 5_000, 'max_side' => 1280],
+        ],
+        'min_duration_ms' => 300,
+        // Whole multipart request (file + fields); larger bodies are refused before the file is touched.
+        'transport_limit_bytes' => 600_000,
+        'disk_free_margin_bytes' => 200 * 1024 * 1024,
+        'processing_slots' => 3, // concurrent ffprobe validations
+        'stale_minutes' => 15, // reservation of an upload that never finished
+        'uploads_per_session_per_hour' => 30,
+        'ffprobe' => [
+            'binary' => env('FFPROBE_BINARY', 'ffprobe'),
+            'ffmpeg_binary' => env('FFMPEG_BINARY', 'ffmpeg'), // full decode check only, never transcoding on the request path
+            'timeout_seconds' => 10,
+            // Address-space (virtual) limit via prlimit; ffmpeg 7 starts internal threads per stream, 256 MB is too tight.
+            'memory_bytes' => 512 * 1024 * 1024,
+        ],
+        'exports' => [
+            'max_active' => 2,
+            'ttl_hours' => 24,
+            'max_selected' => 500,
+            'timeout_seconds' => 900,
+        ],
+    ],
+
     'idempotency' => [
         'ttl_hours' => 24,
     ],

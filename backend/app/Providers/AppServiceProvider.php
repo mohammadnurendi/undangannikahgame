@@ -45,6 +45,8 @@ class AppServiceProvider extends ServiceProvider
             'database.password' => config('database.connections.'.config('database.default').'.password'),
             'wedding.dev_login.requested' => config('wedding.dev_login.requested'),
             'services.google.client_id' => (string) config('services.google.client_id'),
+            'wedding.turnstile.site_key' => (string) config('wedding.turnstile.site_key'),
+            'wedding.turnstile.secret_key' => (string) config('wedding.turnstile.secret_key'),
             'services.google.redirect' => config('services.google.redirect'),
         ]);
 
@@ -81,6 +83,10 @@ class AppServiceProvider extends ServiceProvider
     {
         RateLimiter::for('guest-session', fn (Request $request) => Limit::perMinute(config('wedding.guest.rate_limits.session_per_ip_per_minute'))
             ->by('guest-session|'.$request->ip()));
+
+        // Per guest session (never per IP alone: a whole venue can share one Wi-Fi address).
+        RateLimiter::for('memory-upload', fn (Request $request) => Limit::perHour(config('wedding.memories.uploads_per_session_per_hour'))
+            ->by('memory-upload|'.$request->user('guest_session')?->getAuthIdentifier()));
 
         RateLimiter::for('guest-api', fn (Request $request) => [
             Limit::perMinute(config('wedding.guest.rate_limits.api_per_session_per_minute'))

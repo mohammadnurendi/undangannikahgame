@@ -8,11 +8,19 @@ use App\Models\Rsvp;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class DemoDataAndScaleTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // demo-data writes synthetic media files: keep them off the real private disk.
+        Storage::fake(config('wedding.memories.disk'));
+    }
 
     public function test_demo_data_is_marked_and_clearing_never_touches_real_guests(): void
     {
@@ -22,7 +30,9 @@ class DemoDataAndScaleTest extends TestCase
         $this->assertSame(121, GuestProfile::count());
         $this->assertSame(BrowserSession::count() - 1, BrowserSession::where('is_demo', true)->count());
 
+        $this->assertNotSame([], Storage::disk(config('wedding.memories.disk'))->allFiles('media'), 'synthetic media created');
         $this->assertSame(0, Artisan::call('wedding:demo-data', ['--clear' => true]));
+        $this->assertSame([], Storage::disk(config('wedding.memories.disk'))->allFiles('media'), 'demo media files removed too');
         $this->assertSame([$real->id], GuestProfile::pluck('id')->all());
         $this->assertSame(1, Rsvp::count());
         $this->assertSame(0, BrowserSession::where('is_demo', true)->count());
@@ -43,7 +53,8 @@ class DemoDataAndScaleTest extends TestCase
         $this->assertSame(2000, GuestProfile::count());
 
         $timings = [];
-        foreach (['/admin', '/admin/guests?per_page=100', '/admin/guests?duplicates=1&sort=name', '/admin/rsvps?per_page=100', '/admin/audit-log'] as $uri) {
+        foreach (['/admin', '/admin/guests?per_page=100', '/admin/guests?duplicates=1&sort=name', '/admin/rsvps?per_page=100', '/admin/audit-log',
+            '/admin/memories/text?per_page=100', '/admin/memories/audio?per_page=100&read=unread', '/admin/memories/video?per_page=100&sort=name'] as $uri) {
             DB::flushQueryLog();
             DB::enableQueryLog();
             $start = hrtime(true);

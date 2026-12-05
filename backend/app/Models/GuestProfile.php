@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -67,6 +68,12 @@ class GuestProfile extends Model
     public function browserSession(): BelongsTo
     {
         return $this->belongsTo(BrowserSession::class);
+    }
+
+    /** @return HasMany<Memory, $this> */
+    public function memories(): HasMany
+    {
+        return $this->hasMany(Memory::class);
     }
 
     /** @return HasOne<Rsvp, $this> */

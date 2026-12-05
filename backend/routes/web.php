@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\GuestBlockController;
 use App\Http\Controllers\Admin\GuestController;
+use App\Http\Controllers\Admin\MemoryController;
 use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\RsvpController;
@@ -12,6 +13,8 @@ use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Models\AuditLog;
 use App\Models\BrowserSession;
 use App\Models\GuestProfile;
+use App\Models\Memory;
+use App\Models\MemoryExport;
 use App\Models\Rsvp;
 use App\Models\WeddingSetting;
 use Illuminate\Auth\Middleware\RequirePassword;
@@ -46,6 +49,11 @@ Route::prefix('admin')->middleware(['auth', 'admin.secure'])->group(function () 
 
     Route::get('rsvps', [RsvpController::class, 'index'])->can('viewAny', Rsvp::class)->name('rsvps.index');
 
+    Route::get('memories/{kind}', [MemoryController::class, 'index'])->whereIn('kind', Memory::KINDS)->can('viewAny', Memory::class)->name('memories.index');
+    Route::get('memories/item/{memory}/media', [MemoryController::class, 'media'])->can('view', Memory::class)->name('memories.media');
+    Route::post('memories/item/{memory}/{flag}', [MemoryController::class, 'flag'])->whereIn('flag', ['read', 'favorite', 'flagged'])->can('update', Memory::class)->name('memories.flag');
+    Route::post('memories/read', [MemoryController::class, 'markRead'])->can('update', Memory::class)->name('memories.read');
+
     Route::get('wedding-settings', [WeddingSettingsController::class, 'edit'])->can('viewAny', WeddingSetting::class)->name('wedding-settings.edit');
     Route::put('wedding-settings', [WeddingSettingsController::class, 'update'])->can('update', WeddingSetting::class)->name('wedding-settings.update');
 
@@ -58,6 +66,12 @@ Route::prefix('admin')->middleware(['auth', 'admin.secure'])->group(function () 
         Route::get('rsvps', [RsvpController::class, 'export'])->can('export', Rsvp::class)->name('rsvps');
         Route::get('attendance-summary', [RsvpController::class, 'summaryExport'])->can('export', Rsvp::class)->name('attendance-summary');
         Route::get('audit-log', [AuditLogController::class, 'export'])->can('export', AuditLog::class)->name('audit-log');
+        Route::get('memories-text', [MemoryController::class, 'textExport'])->can('export', Memory::class)->name('memories-text');
+        Route::post('memories/{kind}', [MemoryController::class, 'exportStore'])->whereIn('kind', MemoryExport::KINDS)->can('export', Memory::class)->name('memories.store');
+        // After the password confirmation the browser returns here with GET: send the admin back to the list.
+        Route::get('memories/{kind}', fn (string $kind) => redirect()->route('memories.index', $kind === 'all' ? 'text' : $kind))
+            ->whereIn('kind', MemoryExport::KINDS)->can('export', Memory::class)->name('memories.confirmed');
+        Route::get('memories/zip/{export}', [MemoryController::class, 'exportDownload'])->can('export', Memory::class)->name('memories.download');
     });
 });
 
