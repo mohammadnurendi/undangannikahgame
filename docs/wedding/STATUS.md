@@ -1,5 +1,11 @@
 # Development status
 
+## 2026-12-05 · Review 6.1: game publik masih memakai musik lama → penyebab: Galeri & Audio belum dipublikasikan
+- Temuan: dashboard menampilkan **draf** impor, sementara tamu hanya menerima konten yang sudah dipublikasikan, sehingga game tetap memakai gamelan bawaan (`config.js` `music.src` kosong). Tidak ada bug kode atau cache: `published.js` dikirim `no-cache` + ETag.
+- Perbaikan (lokal saja, atas permintaan review owner): draf Galeri (rev 15) & Audio (rev 16) dipublikasikan lewat ContentStore atas nama akun developer (riwayat & audit tercatat; bisa dipulihkan dari riwayat versi). Tidak ada deploy.
+- Bukti nyata (Playwright, media asli tanpa pencegatan): Musik 1 = 66 dtk & loop sejak film sampai sambutan; Musik 2 = 99 dtk, mulai dari awal saat masuk game, loop; satu BGM tanpa gamelan; 16 foto + poster + MP4 asli berputar di Pos Galeri; musik dijeda saat video diputar dan saat merekam kenangan (mikrofon palsu), lalu lanjut. game-media 4/4 PASS.
+- Phase 7 belum dimulai.
+
 ## 2026-12-05 · Finalisasi media Phase 6.1: galeri (16 foto + video), dua backsound, SFX klik · menunggu review owner
 - Paket media owner diimpor ke **draf** CMS lokal (`content:import-media`): Galeri 16 foto (urutan & alt dari manifest) + video prewedding + poster; Audio Musik 1 & Musik 2. **Belum dipublikasikan**: owner meninjau lewat "Pratinjau di game" lalu Publikasikan. Media tidak masuk git (`/media-final*/` di .gitignore). Detail, ukuran & cara pindah ke staging/production: `MEDIA-REPORT.md`.
 - Unduhan awal sebelum suara diizinkan: 1.413.850 B / 41 request (PASS ≤1,5 MB). Musik, foto dan video dimuat sesuai kebutuhan.

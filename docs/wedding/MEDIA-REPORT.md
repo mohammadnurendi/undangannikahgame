@@ -1,6 +1,6 @@
 # Laporan finalisasi media Phase 6.1
 
-Tanggal: 2026-12-05. Status: **draf CMS lokal, belum dipublikasikan**, menunggu review owner. Phase 7 belum dimulai.
+Tanggal: 2026-12-05. Status: **dipublikasikan di server lokal** (Galeri rev 15, Audio rev 16) atas permintaan review owner; belum ada staging/production. Phase 7 belum dimulai.
 
 ## Yang masuk
 | Bagian CMS | Isi | Sumber |

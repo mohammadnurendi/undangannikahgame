@@ -131,3 +131,66 @@ test('klik tombol membunyikan efek suara klik', async ({ page }) => {
     await page.locator('.avatar-option').nth(1).click();
     await expect.poll(last).toBeGreaterThan(before);
 });
+
+// Local review with the media actually PUBLISHED on this server (no interception). Skipped when none is published.
+test('konten terpublikasi: dua lagu asli, 16 foto, video MP4 asli, jeda saat video & rekaman', async ({ page }) => {
+    test.setTimeout(150_000);
+    const script = await (await page.request.get('/api/v1/content/published.js')).text();
+    const content = JSON.parse(script.slice(script.indexOf('{'), script.lastIndexOf('}') + 1)) as {
+        music?: { src: string; gameSrc: string }; gallery?: unknown[]; galleryVideo?: { src: string } | null;
+    };
+    test.skip(!content.music?.src || !content.music?.gameSrc, 'Belum ada dua musik yang dipublikasikan di server ini.');
+    await page.addInitScript(() => {
+        const Native = window.Audio;
+        const list: HTMLAudioElement[] = ((window as unknown as { __bgm: HTMLAudioElement[] }).__bgm = []);
+        window.Audio = function (src?: string) { const a = new Native(src); list.push(a); return a; } as unknown as typeof Audio;
+    });
+    const current = () => page.evaluate(() => {
+        const a = (window as unknown as { __bgm: HTMLAudioElement[] }).__bgm.at(-1)!;
+        return { src: new URL(a.src).pathname, duration: Math.round(a.duration), time: a.currentTime, loop: a.loop };
+    });
+
+    await page.goto('/');
+    await skipFilm(page);
+    await expect.poll(() => music(page)).toMatchObject({ track: 'intro', playing: true, synth: false });
+    await expect.poll(async () => (await current()).duration).toBe(66);
+    expect(await current()).toMatchObject({ src: content.music!.src, loop: true });
+
+    const name = `Uji E2E Media Live ${Date.now() % 100000}`;
+    await newGuest(page, name);
+    await expect.poll(() => music(page)).toMatchObject({ track: 'game', playing: true, synth: false });
+    await expect.poll(async () => (await current()).duration).toBe(99);
+    const game = await current();
+    expect(game).toMatchObject({ src: content.music!.gameSrc, loop: true });
+    expect(game.time, 'Musik 2 mulai dari awal').toBeLessThan(8);
+    await expect.poll(() => playingBgm(page)).toBe(1);
+
+    tinker(`DB::table('guest_profiles')->where('display_name', '${name}')->update(['stations_visited' => 4]);`);
+    await page.reload();
+    await skipFilm(page);
+    await page.click('#continue-button');
+    await waitForPlay(page);
+    await expect.poll(() => music(page)).toMatchObject({ track: 'game', playing: true });
+
+    await openStation(page, 'gallery');
+    await expect(page.locator('#station-dialog img.gallery-image')).toHaveCount(16);
+    const video = page.locator('#station-dialog video.gallery-video');
+    await expect(video).toHaveAttribute('poster', /\/api\/v1\/content\/assets\//);
+    await video.evaluate((v: HTMLVideoElement) => v.play());
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 20_000 }).toBeGreaterThan(1);
+    expect(await music(page)).toMatchObject({ held: true });
+    expect(await playingBgm(page)).toBe(0);
+    await page.click('#dialog-close');
+    await expect.poll(() => music(page)).toMatchObject({ held: false, track: 'game', playing: true });
+
+    await openStation(page, 'wishes');
+    await page.locator('#station-dialog .memory-card[data-kind="audio"] button').click();
+    await page.locator('#station-dialog').getByRole('button', { name: 'Mulai merekam' }).click();
+    await expect(page.locator('#station-dialog .memory-rec')).toBeVisible({ timeout: 10_000 });
+    await expect.poll(() => music(page)).toMatchObject({ held: true });
+    expect(await playingBgm(page)).toBe(0);
+    await page.locator('#station-dialog').getByRole('button', { name: 'Berhenti' }).click();
+    await page.click('#dialog-close');
+    await expect.poll(() => music(page)).toMatchObject({ held: false, track: 'game', playing: true });
+    await expect.poll(() => playingBgm(page)).toBe(1);
+});
