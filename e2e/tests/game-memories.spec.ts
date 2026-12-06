@@ -441,6 +441,7 @@ test('izin mikrofon ditolak dan browser tanpa perekam: penjelasan ramah, ucapan 
     await shot(page, info, '39-izin-ditolak');
     await dialog(page).getByRole('button', { name: 'Coba lagi' }).click();
     await expect(dialog(page).locator('.memory-rec')).toBeVisible();
+    await page.waitForTimeout(1500); // a recording stopped at once is empty and never reaches the preview
     await dialog(page).getByRole('button', { name: 'Berhenti' }).click();
     await expect(dialog(page).getByRole('heading', { name: 'Pratinjau voice note' })).toBeVisible({ timeout: 15_000 });
     await dialog(page).getByRole('button', { name: 'Kembali' }).click();
