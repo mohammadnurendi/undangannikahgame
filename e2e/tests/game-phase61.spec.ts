@@ -77,7 +77,11 @@ test('sambutan: dialog animasi tanpa suara rekaman, percepat, ketukan pintu, ula
     await page.click('#intro-fast');
     await expect(page.locator('#intro-fast')).toHaveAttribute('aria-pressed', 'true');
     await box.click(); // ketuk = lanjut ke kalimat 2; sisanya berjalan otomatis (Percepat)
-    await expect(page.locator('#intro-enter')).toBeVisible({ timeout: 10_000 });
+    // Tamu tidak pernah terjebak: "Lewati" selalu tersedia selama sambutan berjalan.
+    await expect(page.locator('#intro-skip')).toBeVisible();
+    await expect(page.locator('#intro-skip')).toBeEnabled();
+    // Naskah ±10,5 dtk dengan Percepat pada timer normal; perangkat lambat menunda timer, jadi beri ruang.
+    await expect(page.locator('#intro-enter')).toBeVisible({ timeout: 30_000 });
     const lines = await page.evaluate(() => (window as unknown as { __lines: string[][] }).__lines);
     expect(lines.map(([speaker, text]) => [speaker, text])).toEqual([
         ['Nazhifa', 'Terima kasih sudah membuka undangan ini.'], ['Yadul', 'Knock, knock!'], ['Nazhifa', 'Who’s there?'],

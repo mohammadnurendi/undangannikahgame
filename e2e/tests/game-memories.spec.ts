@@ -426,7 +426,8 @@ test('respons hilang setelah server menerima unggahan: dicoba ulang dengan kunci
 });
 
 test('izin mikrofon ditolak dan browser tanpa perekam: penjelasan ramah, ucapan tulisan tetap bisa', async ({ page }, info) => {
-    const errors = watchErrors(page);
+    // Reload di tengah pemuatan Doa-doa Baik membatalkan request-nya (bukan error yang dilihat tamu).
+    const errors = watchErrors(page, [/\/api\/v1\/wishes\?page=\d+ net::ERR_ABORTED/]);
     // The first request is denied; after the guest allows it in the browser, "Coba lagi" records.
     await page.addInitScript(() => {
         const native = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
