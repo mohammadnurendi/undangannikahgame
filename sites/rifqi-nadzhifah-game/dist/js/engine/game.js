@@ -844,6 +844,8 @@
     const par = 1.3;
     setT(c, par);
     const x0 = S.cam * par - 80, x1 = x0 + S.viewW + 160;
+    // Tingkat Performance: rumput depan sebagai strip diam (tanpa goyangan), bentuk & warna sama.
+    if (S.tier >= 2 && strip(c, 'grass', par, H - 100, H + 60, (x, a, b) => A.grassFront(x, a, b, 0))) return;
     A.grassFront(c, x0, x1, S.t);
   }
 
@@ -1686,8 +1688,8 @@
   const TIERS = [
     { name: 'high', scale: 2, fx: 1, down: 21 },               // target 60 FPS
     { name: 'balanced', scale: 1.25, fx: 0.7, down: 36 },      // target 30–60 FPS
-    { name: 'performance', scale: 0.85, fx: 0.45, down: 45 },  // target 30 FPS stabil
-    { name: 'performance', scale: 0.65, fx: 0.3 }              // cadangan terakhir untuk HP sangat lemah
+    { name: 'performance', scale: 0.85, fx: 0.45, down: 45, cap: 30 },  // target 30 FPS stabil
+    { name: 'performance', scale: 0.65, fx: 0.3, cap: 30 }              // cadangan terakhir untuk HP sangat lemah
   ];
   function tierScale(i) { return Math.min(window.devicePixelRatio || 1, TIERS[i].scale); }
   const Q = { ft: [], wk: [], sum: 0, good: 0, holdUntil: 0, lastUp: -1e9, flaps: 0, skipUntil: 0 };
@@ -1756,6 +1758,8 @@
   function loop(now) {
     window.requestAnimationFrame(loop);
     if (document.hidden || S.paused) { S.last = null; return; }
+    // Frame pacing tingkat Performance: 30 FPS yang rata lebih nyaman daripada 20–45 FPS yang naik-turun.
+    if (TIERS[S.tier].cap && S.last !== null && now - S.last < 1000 / TIERS[S.tier].cap - 4) return;
     const raw = S.last === null ? 0 : Math.min(now - S.last, 250);
     S.last = now; S.frame++; S.inFrame = true;
     const t0 = performance.now();
