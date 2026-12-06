@@ -13,6 +13,8 @@ cd "$(dirname "$0")/../env"
 [ -e "$FILE" ] || { echo "run init-env.sh $STAGE first" >&2; exit 1; }
 grep -q "^$KEY=" "$FILE" || { echo "$KEY is not used in $FILE" >&2; exit 1; }
 printf '%s (input hidden): ' "$KEY"; stty -echo; IFS= read -r VALUE; stty echo; printf '\n'
+# Cloudflare shows the token inside a whole "docker run … --token <token>" command: keep only the token.
+VALUE=$(printf '%s' "${VALUE##*--token }" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
 [ -n "$VALUE" ] || { echo "empty, nothing changed" >&2; exit 1; }
 umask 077
 K="$KEY" V="$VALUE" awk 'BEGIN{FS=OFS="="} $1==ENVIRON["K"] {print $1"="ENVIRON["V"]; next} {print}' "$FILE" > "$FILE.tmp" && mv "$FILE.tmp" "$FILE"
