@@ -358,6 +358,8 @@
     }
   }
   function hillsBody(c, x0, x1) {
+    // Titik sampel pada kelipatan tetap: potongan (tile) yang bersebelahan tersambung tanpa sambungan terlihat.
+    x0 = Math.floor(x0 / 120) * 120; // KPK langkah badan (20) & pematang (24)
     c.beginPath(); c.moveTo(x0, H + 400);
     for (let x = x0; x <= x1 + 20; x += 20) c.lineTo(x, hillY(x));
     c.lineTo(x1 + 20, H + 400); c.closePath();

@@ -633,32 +633,43 @@
     c.fillStyle = mg; c.fillRect(0, y0, C.main.width, y1 - y0);
   }
 
-  // Lapisan statis (badan bukit, deret pohon, tanah) disimpan sebagai strip selebar ±2 layar dan hanya digambar
-  // ulang bila kamera keluar dari strip atau skala berubah; per frame cukup satu drawImage. Bagian yang bergerak
-  // (palem, pohon belakang, rumput depan) tetap digambar langsung. Saat cutscene (zoom berubah tiap frame) tanpa cache.
+  // Lapisan statis (badan bukit, deret pohon, tanah) di-cache sebagai tile 512 px perangkat: per frame cukup
+  // drawImage 2–3 tile. Hanya tile baru yang digambar (satu tile di depan disiapkan lebih awal) dan tile jauh
+  // dibuang, jadi berjalan tidak memicu frame berat. Bagian yang bergerak (palem, pohon belakang, rumput depan)
+  // tetap digambar langsung. Saat cutscene (zoom berubah tiap frame) tanpa cache.
+  const TILE_PX = 512;
   const STRIPS = {};
   function bandPx(y0, y1) {
     const top = Math.max(0, Math.floor((S.offY + y0 * S.s) * S.dpr));
     return [top, Math.max(0, Math.min(C.land.height, Math.ceil((S.offY + y1 * S.s) * S.dpr)) - top)];
   }
+  function tileCanvas(st, i, draw) {
+    const cv = document.createElement('canvas'), tw = TILE_PX / S.k;
+    cv.width = TILE_PX; cv.height = st.h;
+    const x = cv.getContext('2d');
+    x.setTransform(S.k, 0, 0, S.k, -i * tw * S.k, S.offY * S.dpr - st.top);
+    x.lineJoin = 'round'; x.lineCap = 'round';
+    draw(x, i * tw - 120, (i + 1) * tw + 120); // sedikit melebar: bentuk di tepi tile terpotong oleh kanvasnya sendiri
+    P.strips++;
+    return cv;
+  }
   function strip(c, key, par, y0, y1, draw) {
     if (S.mode === 'cutscene') return false;
-    const st = STRIPS[key] || (STRIPS[key] = { cv: document.createElement('canvas'), x0: 0, x1: -1, k: 0, top: -1, h: 0 });
-    const v0 = S.cam * par, v1 = v0 + S.viewW;
+    const st = STRIPS[key] || (STRIPS[key] = { tiles: new Map(), k: 0, top: -1, h: 0 });
     const [top, h] = bandPx(y0, y1);
     if (!h) return true;
-    if (st.k !== S.k || st.top !== top || st.h !== h || v0 < st.x0 || v1 > st.x1) {
-      const margin = Math.max(200, S.viewW * 0.5);
-      st.x0 = v0 - margin; st.x1 = v1 + margin; st.k = S.k; st.top = top; st.h = h;
-      st.cv.width = Math.ceil((st.x1 - st.x0) * S.k); st.cv.height = h;
-      const x = st.cv.getContext('2d');
-      x.setTransform(S.k, 0, 0, S.k, -st.x0 * S.k, S.offY * S.dpr - top);
-      x.lineJoin = 'round'; x.lineCap = 'round';
-      draw(x, st.x0, st.x1);
-      P.strips++;
-    }
+    if (st.k !== S.k || st.top !== top || st.h !== h) { st.tiles.clear(); st.k = S.k; st.top = top; st.h = h; }
+    const tw = TILE_PX / S.k, v0 = S.cam * par, i0 = Math.floor(v0 / tw), i1 = Math.floor((v0 + S.viewW) / tw);
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(st.cv, Math.round((st.x0 - v0) * S.k), top);
+    for (let i = i0; i <= i1; i++) {
+      let cv = st.tiles.get(i);
+      if (!cv) { cv = tileCanvas(st, i, draw); st.tiles.set(i, cv); }
+      c.drawImage(cv, Math.round((i * tw - v0) * S.k), top);
+    }
+    // Siapkan satu tile tetangga per frame (bergantian kanan/kiri), buang yang jauh.
+    const next = S.frame % 2 ? i1 + 1 : i0 - 1;
+    if (next >= 0 && !st.tiles.has(next)) st.tiles.set(next, tileCanvas(st, next, draw));
+    if (st.tiles.size > i1 - i0 + 5) st.tiles.forEach((_, i) => { if (i < i0 - 2 || i > i1 + 2) st.tiles.delete(i); });
     setT(c, par);
     return true;
   }
