@@ -9,12 +9,13 @@ Semua status di bawah berasal dari pengujian yang benar-benar dijalankan; yang t
 | --- | --- |
 | P0 | **0** |
 | P1 | **0 terbuka**. Rekaman iPhone (AudioSession) sudah diperbaiki dan dikonfirmasi owner di iPhone asli |
-| E2E terakhir (`fe0b461`, stack QA VPS) | **82 PASS · 4 FAIL · 10 SKIP** dari 96 (4 test QRIS-mock dikecualikan, lihat §3.3) |
+| E2E (`fe0b461`, stack QA VPS) | Run penuh: 82 PASS · 4 FAIL · 10 SKIP dari 96. Keempat yang gagal diperbaiki (test) lalu **dijalankan ulang: 4/4 PASS** → **86 PASS · 0 FAIL · 10 SKIP**. 4 test QRIS-mock tidak dijalankan (§3.3) |
 | PHPUnit (`f6ff260`, tidak ada perubahan backend sesudahnya) | **308 PASS**, 1 skip |
 
 ## 2. Lingkungan uji
 - **Stack QA terisolasi** di VPS (`jalan-berdua-qa`): DB/volume/network sendiri, hanya `127.0.0.1:18090`, Turnstile testing key, `GIFT_PROVIDER=mock`, login uji lokal. Image-nya **sama dengan production** (Nginx production).
 - **Playwright di VPS**: container `jb-playwright:1.65.1` (Chromium headless, render perangkat lunak tanpa GPU), 1 worker, dibatasi 1,5 CPU / 2 GB. Situs lain di VPS tidak disentuh.
+- **Dibersihkan setelah selesai**: stack QA + volume + network, env QA, skrip runner, image Playwright. Tidak ada container yang masih memegang socket Docker.
 - PHPUnit dijalankan di stack sekali pakai (MariaDB 11.4).
 
 ## 3. Hasil
@@ -40,12 +41,13 @@ Semua status di bawah berasal dari pengujian yang benar-benar dijalankan; yang t
 | Backup otomatis | Cron 03:15 WIB (crontab user deploy saja), terenkripsi, sha256 + uji dekripsi DB/arsip → `verified=yes`; salinan offsite di laptop terverifikasi |
 | Staging `fe0b461` | Backup terenkripsi `20261206T021211Z` OK → migrasi → deploy; `/`, `/api/v1/wishes`, `/admin/login` 200; JS baru tersaji |
 
-### 3.2 FAIL (E2E `fe0b461`)
-| Test | Penyebab | Klasifikasi |
-| --- | --- | --- |
-| Sambutan (desktop, 844) | `#intro-enter` tidak muncul dalam 10 dtk di container lambat. **Sudah gagal sebelum optimasi** (`f881649`: 3 ukuran); kini 360 lolos. Penyebab pasti belum dipastikan | **P2**: perlu dicek di HP asli saat UAT |
-| Izin ditolak (844) | Request `/wishes` dibatalkan (`ERR_ABORTED`) karena test me-reload halaman saat daftar sedang dimuat; `watchErrors` mencatatnya sebagai error | **P3** (test) |
-| Kualitas adaptif (desktop) | Test mengasumsikan skala awal 2×, padahal container lambat sudah turun ke 1,25× sebelum langkah pertama | **P3** (asumsi test) |
+### 3.2 FAIL
+Tidak ada yang tersisa. Empat kegagalan pada run penuh sudah diperbaiki dan dijalankan ulang satu per satu (`2975107`):
+| Test | Penyebab | Perbaikan | Ulang |
+| --- | --- | --- | --- |
+| Sambutan (desktop, 844) | Dengan "Percepat", naskah 8 kalimat butuh ±10,5 dtk pada timer normal, sedangkan test hanya menunggu 10 dtk. Di perangkat lambat, timer tertunda. **Tamu tidak bisa terjebak**: "Lewati" selalu tampil selama sambutan, Escape menutupnya, kalimat lanjut otomatis; jalur "Lewati" dipakai di hampir semua test lain | Tunggu 30 dtk + assert "Lewati" tampil & aktif | PASS 2/2 |
+| Izin ditolak (844) | Reload di tengah pemuatan Doa-doa Baik membatalkan request (`ERR_ABORTED`), bukan error yang dilihat tamu | Diizinkan khusus pola itu | PASS |
+| Kualitas adaptif (desktop) | Test mengasumsikan skala awal 2× | Asumsi dihapus. Kecepatan jalan: normal 240 vs CPU 20× 264 u/dtk (skala 0,65) | PASS |
 
 ### 3.3 NOT TESTED
 | Area | Alasan |
@@ -92,8 +94,8 @@ Draw call per frame (High, 390×844): ±1.770 → ±1.200. Pohon turun 513 → 9
 | F-4 | P2 | Nginx 502 saat hanya `app` dibuat ulang | **Selesai** |
 | F-7 | P1 | iPhone: `InvalidStateError: AudioSession category…` | **Selesai** (`f881649`), dikonfirmasi owner |
 | F-8 | P1 | Game berat di Android/iPhone; karakter melambat di FPS rendah | **Diperbaiki sebagian**: ±2× di lingkungan uji. Verifikasi HP asli tertunda |
-| F-9 | P2 | E2E sambutan gagal di desktop/844 (container lambat) | Terbuka, cek saat UAT |
-| F-10 | P3 | Dua test perlu penyesuaian (abort `/wishes` saat reload; asumsi skala awal) | Terbuka |
+| F-9 | P2 | E2E sambutan gagal di desktop/844 (container lambat) | **Selesai**: timing test; tamu tidak terjebak (Lewati selalu ada) |
+| F-10 | P3 | Dua test perlu penyesuaian (abort `/wishes` saat reload; asumsi skala awal) | **Selesai** |
 | F-2, F-3, F-5, F-6 | P2/P3 | Fixture batas baru, status pembayaran paralel, lint, test route bar | Selesai (`f6ff260`, `d3db759`) |
 
 ## 6. Release blockers (sebelum production)
