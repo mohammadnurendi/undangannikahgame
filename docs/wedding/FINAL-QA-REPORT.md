@@ -1,121 +1,117 @@
 # Final QA & User Acceptance Test — Jalan Berdua (Yadul & Nazhifa)
 
-Tanggal: 2026-12-06 · Release diuji: **`f6ff260`** (fitur Doa-doa Baik `053255f` + perbaikan QA) · Staging: `https://staging.finallynotjustfriends.site` (sudah `f6ff260`) · Production: **belum di-deploy** (menunggu persetujuan owner).
+Diperbarui: 2026-12-06 · Release di staging: **`fe0b461`** (AudioSession iOS `f881649` + optimasi performa + perbaikan QA) · Production: **belum di-deploy** (menunggu persetujuan owner).
 
-Status hanya ditulis dari pengujian yang benar-benar dijalankan. **PASS** = dijalankan dan lolos · **FAIL** = dijalankan dan gagal · **NOT TESTED** = belum dijalankan (alasan dicatat). Hasil Phase 7 yang masih berlaku dipakai ulang dan ditandai *(Phase 7)*.
+Semua status di bawah berasal dari pengujian yang benar-benar dijalankan; yang tidak dijalankan ditulis NOT TESTED beserta alasannya.
 
 ## 1. Ringkasan
-
 | | |
 | --- | --- |
-| P0 (kritis) | **0** |
-| P1 (menghalangi pengalaman utama) | **0 di aplikasi**. Ada 2 prasyarat launching production (backup otomatis, UAT perangkat nyata); lihat §4 |
-| P2 / P3 | 1 P2 terbuka (Nginx cache IP container) · 4 temuan sudah diperbaiki di `f6ff260` |
-| Rekomendasi | Staging siap UAT owner di HP asli. Production **belum** boleh dinyalakan sebelum blocker §5 beres |
+| P0 | **0** |
+| P1 | **0 terbuka**. Rekaman iPhone (AudioSession) sudah diperbaiki dan dikonfirmasi owner di iPhone asli |
+| E2E terakhir (`fe0b461`, stack QA VPS) | **82 PASS · 4 FAIL · 10 SKIP** dari 96 (4 test QRIS-mock dikecualikan, lihat §3.3) |
+| PHPUnit (`f6ff260`, tidak ada perubahan backend sesudahnya) | **308 PASS**, 1 skip |
 
 ## 2. Lingkungan uji
+- **Stack QA terisolasi** di VPS (`jalan-berdua-qa`): DB/volume/network sendiri, hanya `127.0.0.1:18090`, Turnstile testing key, `GIFT_PROVIDER=mock`, login uji lokal. Image-nya **sama dengan production** (Nginx production).
+- **Playwright di VPS**: container `jb-playwright:1.65.1` (Chromium headless, render perangkat lunak tanpa GPU), 1 worker, dibatasi 1,5 CPU / 2 GB. Situs lain di VPS tidak disentuh.
+- PHPUnit dijalankan di stack sekali pakai (MariaDB 11.4).
 
-- **Stack QA terisolasi di VPS** (`jalan-berdua-qa`): project, network, DB dan volume sendiri; port `127.0.0.1:18090` saja; tanpa tunnel; Turnstile testing key; `GIFT_PROVIDER=mock`; login uji lokal. Tidak menyentuh staging, situs lain, Nginx existing, firewall maupun SSH.
-- **PHPUnit sekali pakai di VPS**: image dev + MariaDB 11.4 di network `jbtest`, dibatasi 2 CPU / 1,5 GB, dihapus setelah selesai.
-- **Laptop**: hanya browser Edge (perangkat kamera/mikrofon palsu) lewat tunnel SSH. RAM laptop sangat terbatas (lihat §3.3).
+## 3. Hasil
 
-## 3. Hasil pengujian
-
-### 3.1 Backend & kualitas kode (release `f6ff260`)
-| Pengujian | Hasil |
+### 3.1 PASS
+| Area | Bukti |
 | --- | --- |
-| PHPUnit lengkap (MariaDB 11.4) | **PASS**: 308 test / 2.725 assertion, 1 skipped (cek file game, karena hanya `backend/` disalin ke stack sekali pakai) |
-| Pint | **PASS** |
-| Larastan | **PASS** (0 error) |
-| Doa-doa Baik: hanya teks yang disetujui publik, field aman (`name, avatar, text, at`), XSS dikembalikan sebagai data, tamu diblokir tidak tampil, sembunyikan oleh admin + audit, revisi tanpa persetujuan jadi privat, 10 per halaman + `nextPage`, terbaru dulu, tanpa voice/video | **PASS** (`PublicWishesTest`) |
-| Batas kenangan baru (voice 10 dtk / 500 KB, video 5 dtk / 2 MB) termasuk penolakan berkas di atas batas | **PASS** (fixture diperbarui; lihat F-2) |
-| Webhook paralel / duplikat / urutan acak, idempotensi checkout | **PASS** (`ConcurrentGiftTest`, proses PHP paralel sungguhan) |
-| Guard lingkungan: production menolak boot dengan Sandbox/dev login; staging hanya `midtrans_sandbox` di host `staging.*` | **PASS** (`EnvironmentGuardTest`, `GiftProviderEnvironmentTest`) |
+| Backend lengkap | PHPUnit 308/2.725; Pint & Larastan PASS |
+| Doa-doa Baik: hanya yang diizinkan tampil, field aman, XSS sebagai data, moderasi admin + audit, 10/halaman | PHPUnit `PublicWishesTest` + E2E lintas peran (tamu A publik, tamu B tidak bisa mengambil rekaman A, admin sembunyikan/tampilkan) |
+| Privasi voice note & video | E2E: `/api/v1/wishes` hanya `name, avatar, text, at`; tamu lain mendapat 404; dashboard menolak non-admin (302) |
+| **AudioSession iOS** | E2E khusus: `getUserMedia` hanya saat `play-and-record`; SFX/musik tidak mengubahnya; dipulihkan ke `playback` setelah track berhenti; izin ditolak → diagnostik → "Coba lagi"; pindah ke latar; video; dialog ditutup → musik tidak tertahan. **Owner: voice note & kamera berhasil dibuka di HP asli** |
+| Izin kamera/mikrofon ditolak → "Coba lagi" merekam | E2E desktop & 390 |
+| Upload gagal & retry (draf IndexedDB, kunci idempotensi sama, tanpa duplikat) | E2E kenangan |
+| Kontrol sentuh (lepas di luar tombol, tanpa menu tekan-lama) | E2E |
+| Kecepatan berjalan tidak bergantung FPS | E2E di 390 (bagian kecepatan pada test adaptif) |
+| Checkbox anonim (ketuk kotak & teks) | E2E Amplop 360 |
+| RSVP, pos berurutan, refresh → lanjut | E2E regresi 4 ukuran + integrasi |
+| Pembayaran: webhook palsu/duplikat/urutan acak, idempotensi | PHPUnit (`ConcurrentGiftTest`, gift 24 test); webhook palsu di staging → 401 |
+| Seluruh menu dashboard (light/dark, semua ukuran), kenangan diputar lazy, ZIP | E2E `admin-review`, `admin-memories`, `admin-foundation` |
+| CMS draf → pratinjau → publikasi → rollback; jadwal WIB & galeri | E2E `content-desktop` |
+| Unduhan awal ≤ 1,5 MB | E2E `game-size` di stack QA |
+| Nginx 502 saat `app` dibuat ulang | Diperbaiki (resolver Docker). Diuji tanpa restart `web`: container `web` sama, 502 hanya ±1 dtk lalu 200 |
+| Backup otomatis | Cron 03:15 WIB (crontab user deploy saja), terenkripsi, sha256 + uji dekripsi DB/arsip → `verified=yes`; salinan offsite di laptop terverifikasi |
+| Staging `fe0b461` | Backup terenkripsi `20261206T021211Z` OK → migrasi → deploy; `/`, `/api/v1/wishes`, `/admin/login` 200; JS baru tersaji |
 
-### 3.2 Staging `f6ff260` lewat internet (Cloudflare)
-| Pengujian | Hasil |
+### 3.2 FAIL (E2E `fe0b461`)
+| Test | Penyebab | Klasifikasi |
+| --- | --- | --- |
+| Sambutan (desktop, 844) | `#intro-enter` tidak muncul dalam 10 dtk di container lambat. **Sudah gagal sebelum optimasi** (`f881649`: 3 ukuran); kini 360 lolos. Penyebab pasti belum dipastikan | **P2**: perlu dicek di HP asli saat UAT |
+| Izin ditolak (844) | Request `/wishes` dibatalkan (`ERR_ABORTED`) karena test me-reload halaman saat daftar sedang dimuat; `watchErrors` mencatatnya sebagai error | **P3** (test) |
+| Kualitas adaptif (desktop) | Test mengasumsikan skala awal 2×, padahal container lambat sudah turun ke 1,25× sebelum langkah pertama | **P3** (asumsi test) |
+
+### 3.3 NOT TESTED
+| Area | Alasan |
 | --- | --- |
-| Backup terenkripsi sebelum deploy + verifikasi sha256 | **PASS** (`20261205T185539Z`, DB & storage OK) |
-| Migrasi `public_wedding_wishes` | **PASS** |
-| Game `/` tanpa password | **PASS** (200) |
-| `GET /api/v1/wishes` | **PASS** (200, `Cache-Control: no-store, private`, data kosong) |
-| `/admin` → login Google; aset dashboard `/build/a/*` | **PASS** (302 / 200) |
-| Webhook Midtrans palsu | **PASS** (401) |
-| `/.env`, `/storage/*` (tidak ada URL media publik), health dari luar | **PASS** (404 / 404 / 403) |
-| Header keamanan: HSTS, CSP `frame-ancestors 'none'`, X-Frame-Options DENY, nosniff, Permissions-Policy (kamera/mikrofon hanya self), `X-Robots-Tag: noindex` | **PASS** |
+| QRIS mode uji (4 test) | `/mock-checkout` sengaja **tidak diteruskan** Nginx production, agar checkout tiruan mustahil dijangkau di production. Lulus di Phase 5 (stack dev). Alur nyata: Midtrans Sandbox di staging |
+| Notifikasi Midtrans Sandbox asli ke staging | Butuh aksi owner di dashboard Midtrans |
+| Google Login akun owner di staging | Butuh akun Google owner |
+| Android & iPhone asli: FPS/kelancaran setelah optimasi | Menunggu UAT owner di staging |
+| Penyalinan offsite otomatis | Butuh penyimpanan & kredensial pilihan owner (prosedur manual terdokumentasi) |
 
-### 3.3 Browser (stack QA, Edge, viewport HP 390×844, kamera/mikrofon palsu)
-Skrip QA dijalankan sekali penuh. Tunnel SSH laptop kemudian dihentikan sistem karena memori laptop hampir habis. Langkah sebelum tunnel putus:
+## 4. Performa game (`fe0b461`)
 
-| Pengujian | Hasil |
-| --- | --- |
-| Unduhan awal sebelum suara diizinkan ≤ 1,5 MB | **PASS**: 1.126.583 B |
-| Buat profil (Turnstile uji) & masuk game | **PASS** |
-| Indikator rute disembunyikan di HP potret (progres di HUD) | **PASS** |
-| Kontrol: jari dilepas di luar tombol → karakter berhenti | **PASS** |
-| Rekaman tidak pernah muncul di API publik | **PASS** |
-| Refresh di tengah permainan → "Lanjutkan" | **PASS** |
-| Tanpa error JavaScript selama sesi HP | **PASS** |
-| RSVP, Amplop (checkbox anonim), ucapan publik, rekam audio/video, offline→online, izin ditolak, dashboard, moderasi | **NOT TESTED**: selector skrip ad-hoc tidak cocok dengan alur berurutan (pos terkunci), lalu tunnel putus (`ERR_CONNECTION_REFUSED`). Bukan bukti bug aplikasi; alur yang sama dicakup suite E2E di bawah |
-| **Suite Playwright lengkap** (93 test: regresi 4 ukuran, integrasi, kenangan, amplop, Phase 6.1, musik, CMS, admin) | **NOT TESTED**: run dihentikan sistem. 17 worker Edge crash `0xC0000142` (memori laptop habis), 73 tidak sempat jalan. Dua kegagalan yang sempat muncul berasal dari test usang (klik route bar yang memang disembunyikan di HP), sudah diperbaiki di `d3db759` |
+### Yang diubah (desain, karakter, dunia, musik & fitur tetap)
+- Lapisan statis (badan bukit, deret pohon, tanah) di-cache sebagai **tile 512 px**. Hanya tile baru yang digambar; tetangga disiapkan lebih awal; tile jauh dibuang.
+- Pohon tanpa animasi internal menjadi **sprite per pohon**; goyangannya tetap.
+- Haze hanya di pita yang terdampak (piksel identik); vignette pindah ke CSS; teks nama & balon ucapan di kanvas UI resolusi penuh (tetap tajam saat dunia < 1×).
+- **Timestep tetap** (≤ 1/30 dtk): sebelumnya karakter melambat di bawah 20 FPS.
+- **Kualitas adaptif** dari p90 frame time nyata, dengan histeresis:
+  - High: target 60;
+  - Balanced 1,25×: target 30–60;
+  - Performance 0,85× / 0,65×: dikunci 30 FPS, partikel lebih sedikit, rumput depan diam, daun pisang/bambu diam.
+- DOM per frame hanya ditulis bila berubah; `dialogOpen` sekali per frame; dunia ±20 FPS di balik dialog.
+- Kanvas film pembuka (±38 MB) dilepas setelah selesai.
+- Diagnostik developer: `?perf=1` menampilkan FPS, p95, waktu kerja, long frame, draw call per bagian, render scale & tingkat.
 
-Suite E2E kini bisa diarahkan ke stack QA VPS (`e2e/support/container.ts`, hanya `STAGE=qa|loadtest`). Run penuh perlu dijalankan ulang saat RAM laptop cukup (lihat §6).
+### Pengukuran (skenario sama: masuk game, tahan kanan 10 dtk, diam 4 dtk; HP 390×844 DPR 2; 1 CPU; render perangkat lunak)
+| CPU | Versi | FPS game | p95 | p99 | Frame > 50 ms |
+| --- | --- | --- | --- | --- | --- |
+| 2× (kelas menengah) | sebelum | 23,4 | 66,8 ms | 133 ms | 79 / 331 |
+| 2× | sesudah (3 run) | **27,5–30,7** (stabil 30) | 50–67 ms | 50–117 ms | turun tajam |
+| 4× (lemah) | sebelum | 11,5 | 100 ms | 183 ms | 96 % |
+| 4× | sesudah | **19,9–23** | 67–83 ms | 83–117 ms | 34–41 % |
+| 6× (sangat lemah) | sebelum → sesudah | 7,7 → **12,9–14,4** | 167 → 100 ms | 167 → 100–133 ms | 100 % → 76–80 % |
+| 4× lanskap 844×390 | sebelum → sesudah | 7,0 → **14,3–15** | 183 → 83–100 ms | 300 → 100–133 ms | 100 % → ±70 % |
 
-### 3.4 Dipakai ulang dari Phase 7 (kode server/infra yang diuji tidak berubah sejak itu)
-| Pengujian | Hasil *(Phase 7)* |
-| --- | --- |
-| Beban 50 VU / 2.000 tamu | PASS: 0 % error, p95 API 342 ms |
-| Beban 100 VU | p95 1,57 dtk (dibatasi CPU 2 vCPU); error 0 % |
-| Backup → hapus DB → restore | PASS (RESTORE MATCH, terenkripsi) |
-| PHP-FPM ±41 MB/worker, slow query 0, body 2 MB → 413, `.env` → 404 | PASS |
-| FPS: adaptive DPR | ±5 → ±31 FPS (CPU di-throttle) |
+Draw call per frame (High, 390×844): ±1.770 → ±1.200. Pohon turun 513 → 9; sisa terbesar adalah seni pos (±330–510). Seni pos tidak di-cache karena bergantung pada banyak state dan memancarkan cahaya malam.
 
-### 3.5 Kompatibilitas & perangkat nyata
-| Pengujian | Hasil |
-| --- | --- |
-| Rekaman dari HP asli (staging, sebelum `f6ff260`) | Video MP4 H.264/AAC 913 KB 4,8 dtk dan audio WebM Opus 26 KB 6,7 dtk tersimpan dan ter-decode. Perangkat/OS persisnya tidak tercatat |
-| Android Chrome, iPhone Safari, WhatsApp in-app browser pada `f6ff260` | **NOT TESTED**: wajib UAT owner (§6) |
-| Google Login di staging oleh akun owner | **NOT TESTED** (perlu akun Google owner) |
-| Pembayaran: Sandbox Midtrans via notifikasi asli ke staging | **NOT TESTED** (perlu aksi owner di dashboard Midtrans) |
-| Transfer manual + review admin, tunai, anonim tidak bocor | PASS di PHPUnit; E2E **NOT TESTED** (lihat §3.3) |
+**Catatan jujur:** lingkungan uji ini memakai render perangkat lunak tanpa GPU, sehingga lebih berat daripada HP nyata. Angkanya hanya berguna sebagai perbandingan sebelum/sesudah. Kelancaran di Android dan iPhone asli **belum diukur** dan menunggu UAT owner (`?perf=1` bisa dipakai untuk melihat angkanya di HP). Di CPU ≥ 4×, 30 FPS stabil belum tercapai.
 
-## 4. Temuan
-
+## 5. Temuan
 | ID | Prioritas | Temuan | Status |
 | --- | --- | --- | --- |
-| F-1 | P1 (prasyarat production) | **Backup otomatis belum terjadwal**: crontab user deploy kosong. Backup manual berfungsi | Terbuka: dipasang saat setup production (perubahan VPS, butuh persetujuan) |
-| F-2 | P2 → diperbaiki | Fixture "terlalu besar" masih memakai batas lama (100/500 KB), sehingga test penolakan tidak lagi menguji batas baru | Diperbaiki `f6ff260` (fixture > 500 KB & > 2 MB, nama baru agar cache lama tidak terpakai) |
-| F-3 | P3 → diperbaiki | Notifikasi pembayaran paralel: satu proses melaporkan status lama `pending` (data DB tetap benar) | Diperbaiki `f6ff260` (`GiftLedger::sync` me-refresh pada jalur dedupe) |
-| F-4 | P2 | Nginx menyimpan IP container `app` saat start. Bila hanya `app` dibuat ulang, web membalas **502** sampai `web` di-restart (terjadi di stack QA) | Terbuka. Mitigasi: setiap deploy menjalankan `restart web` (sudah dilakukan di staging). Perbaikan permanen opsional: `resolver 127.0.0.11` + upstream variabel |
-| F-5 | P3 → diperbaiki | Pint (urutan import) dan Larastan (tipe `public_at`, nullsafe) pada fitur Doa-doa Baik | Diperbaiki `f6ff260` |
-| F-6 | P3 → diperbaiki | Test regresi HP mengklik route bar yang sengaja disembunyikan | Diperbaiki `d3db759` |
+| F-1 | P1 | Backup otomatis belum terjadwal | **Selesai**: cron + verifikasi + offsite manual |
+| F-4 | P2 | Nginx 502 saat hanya `app` dibuat ulang | **Selesai** |
+| F-7 | P1 | iPhone: `InvalidStateError: AudioSession category…` | **Selesai** (`f881649`), dikonfirmasi owner |
+| F-8 | P1 | Game berat di Android/iPhone; karakter melambat di FPS rendah | **Diperbaiki sebagian**: ±2× di lingkungan uji. Verifikasi HP asli tertunda |
+| F-9 | P2 | E2E sambutan gagal di desktop/844 (container lambat) | Terbuka, cek saat UAT |
+| F-10 | P3 | Dua test perlu penyesuaian (abort `/wishes` saat reload; asumsi skala awal) | Terbuka |
+| F-2, F-3, F-5, F-6 | P2/P3 | Fixture batas baru, status pembayaran paralel, lint, test route bar | Selesai (`f6ff260`, `d3db759`) |
 
-Tidak ada temuan keamanan baru. Tidak ada secret yang dicetak; `.env` tidak di-commit; tidak ada media atau nomor rekening di git.
+## 6. Release blockers (sebelum production)
+1. UAT owner di staging `fe0b461`: kelancaran di Android & iPhone, sambutan, rekaman.
+2. Lisensi musik (tanpa lisensi → gamelan bawaan).
+3. Secret production: tunnel token (rotasi), Turnstile & Google OAuth production, `APP_KEY` baru, DB baru, `admin:create` owner.
+4. Passphrase backup production di password manager owner; offsite otomatis bila diinginkan.
+5. Pembayaran: production tetap `GIFT_PROVIDER=none` (transfer manual + tunai) sampai kelayakan merchant, QRIS, rekening terverifikasi dan notifikasi Sandbox asli diuji.
+6. Kebijakan retensi kenangan (ADR-039).
 
-## 5. Release blockers (sebelum production)
+## 7. Checklist UAT owner (staging `fe0b461`)
+1. Buka dari WhatsApp → film → profil → sambutan (pastikan tombol "Masuk ke taman" muncul) → game.
+2. Berjalan lama ke kanan; rasakan kelancaran. Opsional: tambahkan `?perf=1` di URL dan foto panel angkanya.
+3. Rekam voice note & video. Tolak izin sekali → "Coba lagi".
+4. Ucapan publik muncul di Doa-doa Baik; sembunyikan dari dashboard.
+5. Dashboard: login Google owner, semua menu.
 
-1. **UAT perangkat nyata** oleh owner di staging: Android Chrome, iPhone Safari, WhatsApp in-app browser (checklist §6).
-2. **Suite Playwright lengkap** pada `f6ff260` (§3.3), dengan RAM cukup.
-3. **Lisensi musik** Musik 1 & Musik 2. Tanpa lisensi, production memakai gamelan bawaan.
-4. **Secret production**: tunnel token production (rotasi), Turnstile production, Google OAuth production (redirect URI production), `APP_KEY` baru, DB baru, `admin:create` untuk akun owner.
-5. **Backup otomatis + salinan passphrase** di password manager owner (F-1).
-6. **Pembayaran**: production tetap `GIFT_PROVIDER=none` (transfer manual + tunai). Midtrans production menunggu kelayakan merchant tertulis, QRIS aktif, rekening terverifikasi, dan uji notifikasi asli Sandbox ke staging.
-7. Kebijakan retensi kenangan (ADR-039) disetujui tertulis.
-
-## 6. Checklist UAT owner (staging, HP asli)
-1. Buka tautan dari WhatsApp → film → judul → buat profil → sambutan → game (cek suara Musik 1 → Musik 2).
-2. Kontrol: tekan-tahan, lepas di luar tombol; tidak ada pilihan teks/menu salin.
-3. Pos 1–6 berurutan; RSVP tersimpan; galeri, video prewedding; acara + Google Maps; amplop (checkbox anonim ketuk kotak/teks).
-4. Pos Ucapan: tulis ucapan dengan "tampilkan di Doa-doa Baik" → muncul; tanpa centang → tidak muncul; rekam voice note & video → "Terkirim".
-5. Tolak izin mikrofon sekali → muncul petunjuk + "Coba lagi".
-6. Matikan data sebentar saat kirim RSVP → pesan koneksi, nyalakan → berhasil.
-7. Dashboard: login Google owner; Tamu, RSVP, Ucapan (sembunyikan/tampilkan Doa-doa Baik), Voice Note/Video bisa diputar, Laporan, Audit log.
-
-## 7. Rollback
-- Staging ke release sebelumnya: `ln -sfn releases/7003fa7 ~/jalan-berdua/app` lalu `up -d` dengan `RELEASE=7003fa7` dan `restart web`. Kolom `public_at`/`hidden_at` bersifat tambahan, sehingga kode lama tetap berjalan.
-- Data: restore `20261205T185539Z` dengan `restore.sh … --yes-replace-staging`.
-- Kode: `git revert f6ff260 d3db759`.
-
-## 8. Perintah yang dijalankan (ringkas)
-- VPS: `qa-phpunit.sh` (PHPUnit + Pint + Larastan, sekali pakai), `docker buildx build --builder jb-builder` (app/web `f6ff260`), `docker compose` stage `qa` (uji) & `staging` (backup → migrate → up → restart web), smoke `curl` publik.
-- Laptop: `qa.cjs` (Edge, tunnel SSH), `npx playwright test` (dihentikan sistem, memori laptop).
+## 8. Rollback
+- Staging: `ln -sfn releases/f881649 ~/jalan-berdua/app` lalu `up -d` dengan `RELEASE=f881649` (tanpa migrasi baru sejak `053255f`).
+- Data: restore `20261206T021211Z` (`--yes-replace-staging`).
+- Kode: revert `fe0b461 a2c7f66 a8d0a68` untuk optimasi performa saja.
