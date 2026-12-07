@@ -1491,6 +1491,7 @@
       D.capTitle.textContent = cap.title || '';
       D.capText.textContent = cap.text || '';
       D.caption.classList.toggle('is-ending', !!cap.ending);
+      D.screen.dataset.cap = cap.key; // posisi teks per adegan (film.css), mengikuti area kosong tiap komposisi
       void D.caption.offsetWidth;
       D.caption.classList.add('is-in');
     }, wasIn ? 420 : 30);

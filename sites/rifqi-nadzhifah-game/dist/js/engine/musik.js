@@ -46,7 +46,8 @@
     next: 0, beat: 0, sub: 0, section: 0, cycle: 0, timer: null,
     bus: {}, noise: null, file: null
   };
-  try { S.muted = window.localStorage.getItem(STORE_KEY) === 'off'; } catch (error) { /* abaikan */ }
+  // Musik nyala setiap kali undangan dibuka; pilihan "mati" hanya berlaku selama kunjungan ini (tab yang sama).
+  try { S.muted = window.sessionStorage.getItem(STORE_KEY) === 'off'; } catch (error) { /* abaikan */ }
 
   /* ---------- Rangkaian audio ---------- */
   function impulse(ctx, seconds, decay) {
@@ -334,38 +335,57 @@
   const level = value => (typeof value === 'number' && value >= 0 ? Math.min(value, 1) : 1);
   const volumeFor = src => level(src === CONFIG.gameSrc && src !== CONFIG.src ? CONFIG.gameVolume : CONFIG.volume);
   const usesFile = () => Boolean(CONFIG.src || CONFIG.gameSrc) && !S.fileFailed;
+  // Berkas musik belum benar-benar berbunyi (belum dimulai, atau play() ditolak browser).
+  const fileWaiting = () => usesFile() && Boolean(fileFor()) && !(S.file && S.fileOn);
+  // play() di dalam gestur tamu bila dipanggil dari unlock/toggle. Ditolak (iOS, WebView WhatsApp/Instagram):
+  // gestur berikutnya mencoba lagi dan tombol menampilkan "ketuk".
+  function playFile() {
+    const a = S.file;
+    if (!a || S.muted || S.held || document.hidden) return;
+    const p = a.play();
+    if (p && p.catch) p.catch(() => { if (S.file === a && !a.paused) return; armUnlock(); syncButtons(); });
+  }
+  // Satu elemen <audio> untuk kedua track: iOS/WebView hanya mengizinkan play() di luar gestur pada elemen yang
+  // pernah diputar lewat gestur, jadi Musik 2 memakai elemen yang sama (ganti src setelah fade, tidak tumpang tindih).
   function startFile() {
     const src = fileFor();
     if (!src || S.fileFailed || (S.file && S.fileSrc === src)) return;
-    const old = S.file, oldGain = S.fileGain;
-    S.file = null;
-    if (old) {
-      const stop = () => { try { old.pause(); old.removeAttribute('src'); old.load(); } catch (error) { /* abaikan */ } };
-      if (oldGain && S.ctx) { oldGain.gain.setTargetAtTime(0, S.ctx.currentTime, 0.08); window.setTimeout(stop, 320); } else stop();
-    }
-    const a = new Audio(src), vol = volumeFor(src);
+    const vol = volumeFor(src), a = S.file || makeFile(), swap = Boolean(S.fileSrc);
+    S.fileSrc = src;
+    const load = () => {
+      if (S.file !== a || S.fileSrc !== src) return;
+      a.src = src;
+      if (!S.fileGain) a.volume = vol;
+      else if (swap) S.fileGain.gain.setTargetAtTime(vol, S.ctx.currentTime + 0.05, 0.15);
+      else S.fileGain.gain.value = vol;
+      playFile();
+    };
+    if (swap && S.fileGain && S.ctx) { S.fileGain.gain.setTargetAtTime(0, S.ctx.currentTime, 0.08); window.setTimeout(load, 300); } else load();
+  }
+  function makeFile() {
+    const a = new Audio();
     a.loop = true; a.preload = 'auto';
-    S.file = a; S.fileSrc = src; S.fileGain = null;
+    S.file = a; S.fileOn = false; S.fileGain = null;
+    a.addEventListener('playing', () => { if (S.file !== a) return; S.fileOn = true; if (S.armed && !locked()) disarm(); syncButtons(); });
+    a.addEventListener('pause', () => { if (S.file === a) S.fileOn = false; });
+    a.addEventListener('emptied', () => { if (S.file === a) S.fileOn = false; });
     a.addEventListener('error', () => {
-      if (S.file !== a) return;
+      if (S.file !== a || !a.getAttribute('src')) return;
       // Berkas gagal dimuat: gamelan bawaan menggantikannya, permainan tidak terhambat.
-      S.fileFailed = true; S.file = null; S.fileSrc = '';
+      S.fileFailed = true; S.file = null; S.fileSrc = ''; S.fileOn = false;
       if (!S.timer && S.ctx) { S.next = S.ctx.currentTime + 0.1; S.timer = window.setInterval(tick, 50); }
       applyMood(true);
+      syncButtons();
     });
     if (S.ctx && S.ctx.createMediaElementSource) {
       try {
         const g = S.ctx.createGain();
-        g.gain.value = old ? 0 : vol;
+        g.gain.value = 0;
         S.ctx.createMediaElementSource(a).connect(g); g.connect(S.bus.mood);
         S.fileGain = g;
-        if (old) g.gain.setTargetAtTime(vol, S.ctx.currentTime + 0.3, 0.15);
       } catch (error) { /* tetap putar tanpa rantai */ }
     }
-    if (!S.fileGain) a.volume = vol;
-    if (S.muted || S.held || document.hidden) return;
-    const start = () => { if (S.file === a) { const p = a.play(); if (p && p.catch) p.catch(() => {}); } };
-    if (old) window.setTimeout(start, 300); else start();
+    return a;
   }
 
   /* ---------- API ---------- */
@@ -407,7 +427,11 @@
 
   /* ---------- Izin suara dari browser ---------- */
   const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'mousedown', 'keydown', 'click'];
-  function locked() { return !!S.ctx && !S.muted && !S.held && S.ctx.state !== 'running' && !document.hidden; }
+  // Tombol "ketuk": suara belum diizinkan browser, atau berkas musik tidak diputar (play() ditolak).
+  function locked() {
+    return !!S.ctx && !S.muted && !S.held && !document.hidden &&
+      (S.ctx.state !== 'running' || (usesFile() && Boolean(fileFor()) && (!S.file || S.file.paused)));
+  }
   function armUnlock() {
     if (S.armed) return;
     S.armed = true;
@@ -419,20 +443,24 @@
   }
   // Dipanggil dari sentuhan/klik/tombol apa pun: membuka kunci suara (sekali saja).
   function unlock() {
-    if (!S.ctx || S.muted || S.held || S.ctx.state === 'running') return;
+    if (!S.ctx || S.muted || S.held || (S.ctx.state === 'running' && !fileWaiting())) return;
     S.unlockAt = performance.now();
-    try {
-      const b = S.ctx.createBufferSource();
-      b.buffer = S.ctx.createBuffer(1, 1, 22050); b.connect(S.ctx.destination); b.start(0);
-    } catch (error) { /* abaikan */ }
-    const p = S.ctx.resume();
-    if (p && p.then) p.then(onState).catch(() => {});
-    if (S.file && S.file.paused) { const q = S.file.play(); if (q && q.catch) q.catch(() => {}); }
+    if (S.ctx.state !== 'running') {
+      try {
+        const b = S.ctx.createBufferSource();
+        b.buffer = S.ctx.createBuffer(1, 1, 22050); b.connect(S.ctx.destination); b.start(0);
+      } catch (error) { /* abaikan */ }
+      const p = S.ctx.resume();
+      if (p && p.then) p.then(onState).catch(() => {});
+    }
+    // Berkas musik dimulai di dalam gestur ini juga (bukan setelah resume selesai): iOS Safari dan WebView
+    // WhatsApp/Instagram menolak play() yang dipanggil di luar gestur.
+    if (S.file) playFile(); else startFile();
   }
   function onState() {
     if (!S.ctx) return;
     if (S.ctx.state === 'running') {
-      if (S.armed) disarm();
+      if (S.armed && !fileWaiting()) disarm();
       if (CONFIG.src && !S.file) startFile();
       S.next = Math.max(S.next, S.ctx.currentTime + 0.08);
     }
@@ -452,7 +480,7 @@
       S.ctx.resume().then(() => { S.next = S.ctx.currentTime + 0.08; }).catch(() => {});
       armUnlock();
     }
-    if (S.file && S.file.paused) { const p = S.file.play(); if (p && p.catch) p.catch(() => {}); }
+    if (S.file && S.file.paused) playFile();
   }
   function onVisibility() {
     if (!S.ctx) return;
@@ -468,8 +496,9 @@
     if (S.beat > 12 || S.section >= mood().order.length) { S.section = S.section % mood().order.length; }
     if (prevOrder !== mood().order.length) S.section = 0;
     applyMood(false);
-    // Berkas musik: ganti track hanya bila tahap berganti (mis. masuk game); audio sudah diizinkan.
-    if ((CONFIG.src || CONFIG.gameSrc) && !S.fileFailed && S.ctx && S.ctx.state === 'running' && S.file) startFile();
+    // Berkas musik: ganti track hanya bila tahap berganti (mis. masuk game). Bila suara masih terkunci, track tetap
+    // disiapkan sesuai tahap dan baru berbunyi pada gestur berikutnya (tidak pernah track yang salah).
+    if ((CONFIG.src || CONFIG.gameSrc) && !S.fileFailed && S.ctx && S.file) startFile();
   }
   function duck(on) {
     S.ducked = !!on;
@@ -480,7 +509,7 @@
   }
   function setMuted(value) {
     S.muted = !!value;
-    try { window.localStorage.setItem(STORE_KEY, S.muted ? 'off' : 'on'); } catch (error) { /* abaikan */ }
+    try { window.sessionStorage.setItem(STORE_KEY, S.muted ? 'off' : 'on'); } catch (error) { /* abaikan */ }
     if (S.ctx) {
       const now = S.ctx.currentTime;
       S.bus.master.gain.cancelScheduledValues(now);

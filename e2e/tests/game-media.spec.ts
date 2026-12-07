@@ -114,6 +114,49 @@ test('dua musik latar: track 1 sampai sambutan, track 2 di game, tanpa tumpang t
     expect(errors).toEqual([]);
 });
 
+test('kebijakan autoplay ketat (iOS/WebView): musik mulai pada sentuhan pertama, Musik 2 tetap berbunyi, mati hanya per kunjungan', async ({ page, context }) => {
+    // Tiruan WebKit: play() hanya boleh di dalam gestur, atau pada elemen yang pernah diputar lewat gestur.
+    await page.addInitScript(() => {
+        let gesture = false;
+        ['pointerup', 'touchend', 'click', 'keydown'].forEach((type) => document.addEventListener(type, () => { gesture = true; setTimeout(() => { gesture = false; }, 0); }, true));
+        const blessed = new WeakSet<HTMLMediaElement>(), play = HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+            if (gesture) blessed.add(this);
+            return blessed.has(this) ? play.call(this) : Promise.reject(new DOMException('gesture required', 'NotAllowedError'));
+        };
+    });
+    const fetched = await withMedia(page);
+    // Reload sesaat setelah menutup pos RSVP membatalkan GET /me/rsvp yang masih berjalan (wajar).
+    const errors = watchErrors(page, [/me\/rsvp net::ERR_ABORTED/]);
+
+    await newGuest(page, `Uji E2E Autoplay ${Date.now() % 100000}`); // ketukan pertama = "Lewati" film
+    await expect.poll(() => music(page)).toMatchObject({ track: 'game', playing: true, synth: false });
+    expect(fetched).toContain('two.wav');
+    expect(await page.evaluate(() => (window as unknown as { __bgm: HTMLAudioElement[] }).__bgm.length), 'satu elemen BGM untuk kedua track').toBe(1);
+    await expect.poll(() => playingBgm(page)).toBe(1);
+    await expect(page.locator('.game-hud .js-sound-toggle .sound-state')).toHaveText('nyala');
+
+    // Pindah pos tidak menyalakan lagi musik yang sudah dimatikan; pilihan bertahan selama kunjungan (reload).
+    await page.locator('.js-sound-toggle:visible').first().click();
+    await expect.poll(() => music(page)).toMatchObject({ muted: true, playing: false });
+    await openStation(page, 'rsvp');
+    await page.click('#dialog-close');
+    expect(await music(page)).toMatchObject({ muted: true, playing: false });
+    await page.reload();
+    await skipFilm(page);
+    expect(await music(page)).toMatchObject({ muted: true, playing: false });
+
+    // Kunjungan baru (tab/sesi baru): musik kembali nyala secara default.
+    const fresh = await context.browser()!.newContext({ baseURL: test.info().project.use.baseURL });
+    const other = await fresh.newPage();
+    await withMedia(other);
+    await other.goto('/');
+    await skipFilm(other);
+    await expect.poll(() => music(other)).toMatchObject({ muted: false, track: 'intro', playing: true });
+    await fresh.close();
+    expect(errors).toEqual([]);
+});
+
 test('berkas musik gagal dimuat: gamelan bawaan menggantikan, game tetap jalan', async ({ page }) => {
     await page.route('**/api/v1/content/published.js', (route) =>
         route.fulfill({ contentType: 'text/javascript', body: 'window.WEDDING_CONTENT={"preview":false,"music":{"src":"/e2e-media/hilang.mp3","gameSrc":""}};' }),

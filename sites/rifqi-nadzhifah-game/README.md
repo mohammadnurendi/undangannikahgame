@@ -24,7 +24,7 @@ Jalankan game dari `http://127.0.0.1:8000/` dengan Docker sesuai [panduan pengem
 
 ### Tentang suara
 
-Browser (Chrome, Safari, WhatsApp, dan lainnya) tidak mengizinkan suara sebelum pengunjung menyentuh layar. Karena film diputar tanpa tombol, musik disiapkan sejak awal lalu **menyala pada sentuhan pertama di mana saja**. Sentuhan itu tidak menghentikan atau melompati film. Selama suara belum aktif, tombol suara bertuliskan **Suara · ketuk** dan muncul ajakan "Ketuk layar untuk menyalakan musik". Bila browser sudah mengizinkan sejak awal (misalnya pengunjung pernah berinteraksi dengan situs), musik langsung berbunyi.
+Browser (Chrome, Safari, WhatsApp, dan lainnya) tidak mengizinkan suara sebelum pengunjung menyentuh layar. Karena film diputar tanpa tombol, musik disiapkan sejak awal lalu **menyala pada sentuhan pertama di mana saja**. Sentuhan itu tidak menghentikan atau melompati film. Selama suara belum aktif, tombol suara bertuliskan **Suara · ketuk** dan muncul ajakan "Ketuk layar untuk menyalakan musik". Bila browser sudah mengizinkan sejak awal (misalnya pengunjung pernah berinteraksi dengan situs), musik langsung berbunyi. Berkas musik diputar di dalam sentuhan itu sendiri (syarat iOS Safari dan WebView WhatsApp/Instagram), dan Musik 1 serta Musik 2 memakai **satu** elemen audio yang sama sehingga perpindahan track tidak butuh sentuhan baru. Bila browser tetap menolak, sentuhan berikutnya mencoba lagi. Musik nyala setiap kali undangan dibuka; pilihan "Suara mati" hanya berlaku selama kunjungan itu (tab yang sama) dan tidak dinyalakan paksa saat berpindah pos.
 
 Tombol **Suara** ada di setiap layar (film, judul, sambutan, game). Pilihan mati/nyala diingat di perangkat. Musik berhenti sendiri saat tab tidak dilihat.
 
