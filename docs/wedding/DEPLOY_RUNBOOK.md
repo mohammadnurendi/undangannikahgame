@@ -139,7 +139,8 @@ Alternatif tanpa tunnel (tidak dipakai): menambah server block di Nginx existing
   Dari salinan offsite: `scp` kembali ketiga berkas `<stamp>.*` ke `~/jalan-berdua/backups/<stage>/`, lalu jalankan perintah di atas. Restore drill terenkripsi PASS di Phase 7 (RESTORE MATCH).
 - **Latihan restore** di stack `loadtest`/`qa` sebulan sekali atau sebelum hari H (`deployment/loadtest/release-check.sh`).
 - **Rilis baru:**
-  1. Jalankan `backup.sh`.
+  0. Bila JS/CSS game berubah, naikkan `?v=` berkas itu di `index.html`. Browser Cache TTL Cloudflare menaikkan `max-age=300` dari origin menjadi 4 jam, jadi tanpa versi baru tamu bisa memakai JS/CSS lama bersama HTML baru.
+  1. Jalankan `backup.sh`. Jalankan compose dari `~/jalan-berdua/app` (symlink ke rilis), bukan dari `releases/<sha>`: path bind-mount yang berubah membuat MariaDB ikut dibuat ulang.
   2. `RELEASE=<sha-baru>`.
   3. `run --rm app php artisan migrate --force`.
   4. `up -d`. Nginx me-resolve `app` per request (resolver Docker), jadi `restart web` tidak diperlukan. Saat `app` dibuat ulang, 502 hanya ±1 detik selama PHP-FPM start (diuji 2026-12-06).
