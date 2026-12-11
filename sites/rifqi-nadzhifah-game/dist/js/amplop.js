@@ -113,9 +113,10 @@
     const session = ctx;
     const lead = h('p', { className: 'modal-lead', text: 'Doa baik dan kehadiranmu sudah menjadi hadiah yang berarti bagi kami.' });
     const history = historyList(session);
+    const staticQris = qrisCard();
     if (!state.enabled || (!state.gateway.enabled && !state.manual.enabled)) {
       show([h('h3', { className: 'visually-hidden', text: 'Amplop' }), lead,
-        h('div', { className: 'empty-state' }, [h('p', { text: 'Pengiriman hadiah lewat undangan sedang tidak tersedia. Terima kasih atas doa dan kehadiranmu.' })]),
+        staticQris || h('div', { className: 'empty-state' }, [h('p', { text: 'Pengiriman hadiah lewat undangan sedang tidak tersedia. Terima kasih atas doa dan kehadiranmu.' })]),
         history]);
       return;
     }
@@ -159,6 +160,7 @@
     show([
       h('h3', { className: 'visually-hidden', text: 'Amplop' }),
       lead,
+      staticQris,
       h('p', { className: 'modal-note', text: 'Bila ingin memberi hadiah, pilih nominal lalu caranya. Sepenuhnya tidak wajib.' }),
       testBanner(),
       h('fieldset', { className: 'amplop-amount' }, [
@@ -184,6 +186,52 @@
   }
 
   function resetKey() { pendingKey = null; }
+
+  /* ---------- QRIS statis (nominal bebas, tanpa status otomatis) ---------- */
+
+  function qrisCard() {
+    const qris = state.qris;
+    if (!qris || !qris.enabled) return null;
+    const alt = 'Kode QRIS hadiah pernikahan, penerima ' + qris.name;
+    const loading = note('Memuat QRIS…', 'loading', 'status');
+    const failed = h('div', { hidden: true }, [
+      note('QRIS belum dapat dimuat. Periksa koneksi lalu coba lagi.', 'warning', 'alert'),
+      button('Coba lagi', 'button--secondary', () => { failed.hidden = true; loading.hidden = false; image.src = qris.imageUrl + '?r=' + Date.now(); })
+    ]);
+    const image = h('img', { className: 'qris-image', src: qris.imageUrl, alt, decoding: 'async' });
+    const actions = h('div', { className: 'form-actions qris-actions', hidden: true }, [
+      button('Perbesar QRIS', 'button--primary', () => zoomQris(image.src, alt, qris.name)),
+      h('a', { className: 'button button--secondary', href: qris.imageUrl, download: 'QRIS-Hadiah-Yadul-Nazhifa.jpg', text: 'Simpan QRIS' })
+    ]);
+    image.addEventListener('load', () => { loading.hidden = true; image.hidden = false; actions.hidden = false; });
+    image.addEventListener('error', () => { loading.hidden = true; image.hidden = true; actions.hidden = true; failed.hidden = false; });
+    image.hidden = true;
+
+    return h('article', { className: 'qris-card', 'aria-labelledby': 'qris-title' }, [
+      h('h4', { id: 'qris-title', text: 'Kirim hadiah lewat QRIS' }),
+      h('p', { className: 'qris-lead', text: 'Pindai dengan aplikasi bank atau dompet digital apa pun. Nominal kamu isi sendiri di aplikasi.' }),
+      // Bingkai putih = zona tenang QR; gambar asli tidak dipotong atau diubah rasionya.
+      h('div', { className: 'qris-frame' }, [loading, image, failed]),
+      h('p', { className: 'qris-name' }, ['Nama penerima di aplikasi: ', h('strong', { text: qris.name })]),
+      actions,
+      h('small', { className: 'qris-hint', text: 'Bila tombol Simpan tidak bekerja (misalnya di browser WhatsApp atau Instagram), tekan lama gambar QRIS lalu pilih Simpan, atau ambil tangkapan layar.' }),
+      note('Hadiah lewat QRIS dicatat manual oleh pengantin, jadi statusnya tidak muncul otomatis di sini. Terima kasih!', null, 'note')
+    ]);
+  }
+
+  function zoomQris(src, alt, name) {
+    const close = button('Tutup', 'button--primary', () => big.close());
+    const big = h('dialog', { className: 'qris-zoom', 'aria-label': 'QRIS diperbesar' }, [
+      h('img', { src, alt }),
+      h('p', { className: 'qris-name' }, ['Penerima: ', h('strong', { text: name })]),
+      close
+    ]);
+    big.addEventListener('close', () => big.remove());
+    big.addEventListener('click', event => { if (event.target === big) big.close(); });
+    root.append(big);
+    big.showModal();
+    close.focus();
+  }
 
   function historyList(session) {
     if (!state.gifts.length) return null;

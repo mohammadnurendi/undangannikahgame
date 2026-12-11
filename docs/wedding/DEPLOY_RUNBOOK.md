@@ -114,7 +114,7 @@ Alternatif tanpa tunnel (tidak dipakai): menambah server block di Nginx existing
 ## 6. Smoke test setelah deploy
 - `curl -fsS https://<host>/api/v1/health`.
 - Halaman game terbuka; film, judul, Musik 1, lalu Musik 2 berbunyi di game.
-- Buat profil tamu (widget Turnstile tampil), RSVP, galeri (16 foto + video), Pos Ucapan (rekam di HP asli), Amplop (staging: QRIS sandbox; production: hanya transfer manual/tunai).
+- Buat profil tamu (widget Turnstile tampil), RSVP, galeri (16 foto + video), Pos Ucapan (rekam di HP asli), Amplop (staging: QRIS sandbox; production: QRIS statis ADR-057, sha256 berkas yang disajikan = berkas asli, + transfer bila rekening disetujui).
 - Login dashboard dengan Google: developer dan owner.
 - Pratinjau WhatsApp: kirim link ke diri sendiri dan pastikan gambar, judul dan deskripsi muncul.
 - **Staging saja:** di dashboard Midtrans sandbox, isi Notification URL `https://staging.finallynotjustfriends.site/api/v1/webhooks/midtrans`. Bayar lewat simulator QRIS. Status harus menjadi paid lewat webhook asli. Ini release blocker pembayaran (ROADMAP).

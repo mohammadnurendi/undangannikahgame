@@ -62,6 +62,13 @@ class GiftLedger
         return self::giftsOpen() && WeddingSettings::get('gifts.manual_enabled') && RecipientAccountChange::current() !== null;
     }
 
+    public static function qrisOpen(): bool
+    {
+        $qris = config('wedding.gifts.qris');
+
+        return self::giftsOpen() && $qris['name'] !== '' && Storage::disk($qris['disk'])->exists($qris['path']);
+    }
+
     /** @return array<string, mixed> what the Amplop station needs, plus the active profile's own gifts */
     public static function state(GuestProfile $profile): array
     {
@@ -91,6 +98,9 @@ class GiftLedger
                 'proofMaxBytes' => (int) config('wedding.gifts.proof.max_bytes'),
                 'proofTypes' => config('wedding.gifts.proof.mimes'),
             ],
+            'qris' => self::qrisOpen()
+                ? ['enabled' => true, 'name' => config('wedding.gifts.qris.name'), 'imageUrl' => '/api/v1/me/gifts/qris']
+                : ['enabled' => false],
             'gifts' => $gifts->map(fn (Gift $gift) => self::guestView($gift))->all(),
         ];
     }

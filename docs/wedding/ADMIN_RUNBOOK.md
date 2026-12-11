@@ -67,6 +67,7 @@ ZIP membutuhkan dua ruang untuk periode singkat apabila berkas masuk ketika ZIP 
 - **Salah catat (tunai/transfer):** pakai Koreksi. Catatan lama dibatalkan dengan alasan dan pengganti dicatat; tidak ada yang dihapus. Nominal QRIS tidak bisa dikoreksi (milik penyedia).
 - **Hadiah anonim:** identitas hanya dibuka bila perlu untuk rekonsiliasi (tombol "Tampilkan untuk rekonsiliasi", konfirmasi ulang, tercatat di audit log). Jangan menyalin identitasnya ke tempat lain.
 - **Pencairan:** catat dari laporan settlement penyedia; bila salah, batalkan dengan alasan lalu catat ulang.
+- **QRIS statis (ADR-057):** tampil di Pos Amplop bila hadiah aktif, `GIFT_QRIS_NAME` terisi di `production.env`, dan berkas ada di volume storage `app/private/gift/qris.jpg`. Tidak ada status otomatis: cek mutasi GoPay/GoBiz merchant, lalu **Catat hadiah** di dashboard dengan catatan "QRIS". **Mengganti QRIS** = mengganti tujuan pembayaran: butuh persetujuan owner dan uji bayar nominal kecil. Langkahnya: backup, salin berkas baru (`docker cp` ke container app lalu `chown www-data`), ubah `GIFT_QRIS_NAME` bila nama berubah, `up -d app`, lalu cocokkan sha256 dengan berkas asli. **Mematikan QRIS:** kosongkan `GIFT_QRIS_NAME`, lalu `up -d app`.
 - **Pembayaran production:** belum ada adapter live. Mengaktifkannya butuh persetujuan tertulis pemilik, kelayakan merchant untuk hadiah pernikahan pribadi, rekening penerima terverifikasi, dan perubahan kode yang di-review (ROADMAP Phase 5 gate).
 
 ## Konten undangan

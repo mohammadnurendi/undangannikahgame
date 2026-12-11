@@ -45,6 +45,34 @@ class GuestGiftApiTest extends TestCase
         $this->assertSame(0, Gift::count());
     }
 
+    public function test_static_qris_shows_only_when_named_uploaded_and_gifts_open(): void
+    {
+        Storage::fake('local');
+        config(['wedding.gifts.qris.name' => '']);
+        $guest = $this->giftGuest();
+        $this->asGuest($guest)->getJson('/api/v1/me/gifts')->assertJsonPath('data.qris', ['enabled' => false]);
+        $this->asGuest($guest)->get('/api/v1/me/gifts/qris')->assertNotFound();
+
+        Storage::disk('local')->put('gift/qris.jpg', 'jpeg-bytes');
+        $this->asGuest($guest)->getJson('/api/v1/me/gifts')->assertJsonPath('data.qris.enabled', false); // no recipient name yet
+
+        config(['wedding.gifts.qris.name' => 'Penerima Uji']);
+        $this->asGuest($guest)->getJson('/api/v1/me/gifts')->assertJsonPath('data.qris', [
+            'enabled' => true, 'name' => 'Penerima Uji', 'imageUrl' => '/api/v1/me/gifts/qris',
+        ]);
+        $image = $this->asGuest($guest)->get('/api/v1/me/gifts/qris')->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->assertSame('jpeg-bytes', $image->streamedContent());
+
+        $this->giftSetting('gifts.enabled', false);
+        $this->asGuest($guest)->get('/api/v1/me/gifts/qris')->assertNotFound();
+        $this->assertSame(0, Gift::count());
+
+        $this->flushHeaders();
+        $this->app['auth']->forgetGuards();
+        $this->unencryptedCookies = [];
+        $this->getJson('/api/v1/me/gifts/qris')->assertUnauthorized();
+    }
+
     public function test_checkout_is_created_by_the_server_and_retries_are_idempotent(): void
     {
         $guest = $this->giftGuest();

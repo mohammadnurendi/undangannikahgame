@@ -106,6 +106,10 @@ return [
         'presets' => [50_000, 100_000, 200_000, 500_000],
         'checkout_expiry_minutes' => 60,
         'proof' => ['dir' => 'gift-proofs', 'max_bytes' => 1_500_000, 'mimes' => ['image/jpeg', 'image/png', 'image/webp']],
+        // Static QRIS (open amount) shown in Amplop while Midtrans is off (owner request 2026-12-11). No webhook: guests
+        // never see an automatic "paid"; admins record received gifts by hand. The image lives only on the server's
+        // private disk (never git, never the CMS), so changing the payment destination needs server access.
+        'qris' => ['name' => env('GIFT_QRIS_NAME', ''), 'disk' => 'local', 'path' => 'gift/qris.jpg'],
         'creates_per_session_per_hour' => 20,
         'sync_after_minutes' => 10, // scheduler re-checks pending gateway gifts older than this
     ],

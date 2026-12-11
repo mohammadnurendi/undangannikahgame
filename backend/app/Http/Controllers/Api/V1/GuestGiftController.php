@@ -12,6 +12,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\Response;
 
 /** Gifts of the caller's active profile. Amount, order id and status always come from the server. */
 class GuestGiftController extends Controller
@@ -19,6 +21,19 @@ class GuestGiftController extends Controller
     public function index(Request $request): JsonResponse
     {
         return new JsonResponse(['data' => GiftLedger::state(MeController::activeProfile($request))]);
+    }
+
+    /** Static QRIS image from the private disk; no-cache so a replaced file reaches guests at once. */
+    public function qris(): Response
+    {
+        abort_unless(GiftLedger::qrisOpen(), 404);
+        $qris = config('wedding.gifts.qris');
+
+        return Storage::disk($qris['disk'])->response($qris['path'], null, [
+            'Content-Disposition' => 'inline', // no filename here: it would override the game's download="…" name
+            'Cache-Control' => 'private, no-cache',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function storeGateway(Request $request, GiftLedger $ledger): JsonResponse

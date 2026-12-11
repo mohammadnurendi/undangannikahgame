@@ -583,11 +583,11 @@
   let giftStyle = null;
   function loadGiftStation() {
     if (!giftStyle) {
-      giftStyle = loadStationAsset(element('link', { rel: 'stylesheet', href: 'css/amplop.css' }))
+      giftStyle = loadStationAsset(element('link', { rel: 'stylesheet', href: 'css/amplop.css?v=20261211' }))
         .catch(error => { giftStyle = null; throw error; });
     }
     if (!giftScript) {
-      giftScript = loadStationAsset(element('script', { src: 'js/amplop.js' }))
+      giftScript = loadStationAsset(element('script', { src: 'js/amplop.js?v=20261211' }))
         .catch(error => { giftScript = null; throw error; });
     }
     return Promise.all([giftStyle, giftScript]);
