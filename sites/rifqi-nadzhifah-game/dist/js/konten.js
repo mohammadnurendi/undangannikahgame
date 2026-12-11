@@ -44,7 +44,7 @@
       const person = config.couple[node.getAttribute('data-couple')];
       if (person && typeof person.shortName === 'string' && person.shortName) node.textContent = person.shortName;
     });
-    document.title = 'Jalan Berdua — ' + config.couple.groom.shortName + ' & ' + config.couple.bride.shortName;
+    document.title = 'A Special Chapter - ' + config.couple.groom.shortName + ' & ' + config.couple.bride.shortName;
   }
 
   if (C.preview === true) {

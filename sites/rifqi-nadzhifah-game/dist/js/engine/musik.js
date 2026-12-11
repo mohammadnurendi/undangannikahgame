@@ -328,8 +328,8 @@
   /* ---------- Musik latar berkas (Konten Undangan → Audio) ----------
      Dua track: Musik 1 (CONFIG.src) untuk film, judul & sambutan; Musik 2 (CONFIG.gameSrc) sejak masuk game.
      Satu BGM aktif; ganti track = fade-out singkat lalu track baru dari awal (tanpa tumpang tindih). Ganti panel
-     dengan track yang sama tidak me-restart. Berkas diunduh saat dibutuhkan (Musik 2 baru saat masuk game),
-     tidak sebelum audio diizinkan. Bila berkas gagal, kembali ke gamelan bawaan (tidak ditumpuk). */
+     dengan track yang sama tidak me-restart. Musik 1 diunduh sejak halaman dibuka (prioritas owner); Musik 2
+     baru saat masuk game. Bila berkas gagal, kembali ke gamelan bawaan (tidak ditumpuk). */
   const fileFor = () => (S.mood === 'game' && CONFIG.gameSrc ? CONFIG.gameSrc : CONFIG.src) || '';
   // Volume per track dari CMS (0–1, default 1). Tidak pernah > 1: rekaman tidak dikuatkan, jadi tidak pecah.
   const level = value => (typeof value === 'number' && value >= 0 ? Math.min(value, 1) : 1);
@@ -394,7 +394,8 @@
     const m = mood(), now = S.ctx.currentTime;
     S.bus.mood.gain.cancelScheduledValues(now);
     // Volume mood hanya untuk gamelan sintetis; berkas musik memakai bus tetap + volume per track dari CMS.
-    S.bus.mood.gain.setTargetAtTime(usesFile() ? 1 : m.vol, now, fast ? 0.05 : 0.8);
+    // Berkas musik: bus langsung 1 (tanpa fade-in 0,8 dtk di awal halaman); gamelan sintetis tetap masuk perlahan.
+    S.bus.mood.gain.setTargetAtTime(usesFile() ? 1 : m.vol, now, fast || usesFile() ? 0.05 : 0.8);
   }
   function start() {
     if (S.started) { resume(); return true; }
@@ -412,8 +413,9 @@
     if (ctx.resume) ctx.resume().catch(() => {});
     S.started = true;
     S.next = ctx.currentTime + 0.12; S.beat = 0; S.sub = 0; S.section = 0; S.cycle = 0;
-    // Berkas musik baru diunduh setelah audio diizinkan (sentuhan pertama), agar unduhan awal tetap ringan.
-    if (CONFIG.src) { if (ctx.state === 'running') startFile(); }
+    // Musik 1 langsung dibuat & dicoba diputar (owner 2026-12-11): berbunyi seketika bila browser mengizinkan
+    // autoplay; bila ditolak, berkas sudah ter-buffer sehingga gestur pertama (unlock) memutarnya tanpa menunggu unduhan.
+    if (CONFIG.src) startFile();
     else S.timer = window.setInterval(tick, 50);
     applyMood(false);
     if (S.muted) suspendSoon();
@@ -585,6 +587,8 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindButtons, { once: true });
   else bindButtons();
+  // Musik 1 dimulai saat skrip ini dieksekusi (tepat setelah konten CMS), tidak menunggu mesin game/app.js.
+  if (CONFIG.src) start();
 
   // Efek suara lucu setiap tombol/tautan/pilihan diklik (juga lewat Enter/Spasi). Dijalankan setelah handler
   // tombol: bila tombol itu sudah membunyikan efeknya sendiri (mis. gong Mulai), klik tidak ditumpuk.

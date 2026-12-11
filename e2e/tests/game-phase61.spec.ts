@@ -34,7 +34,7 @@ test('wajah foto: sprite body-only, dimuat bertahap, tanpa kepala lama; film bis
 
     await skipFilm(page);
     await expect(page.locator('.logo-name').first()).toHaveText('Yadul');
-    await expect(page).toHaveTitle('Jalan Berdua — Yadul & Nazhifa');
+    await expect(page).toHaveTitle('A Special Chapter - Yadul & Nazhifa');
     await page.waitForTimeout(800);
     await shot(page, info, '60-judul');
 

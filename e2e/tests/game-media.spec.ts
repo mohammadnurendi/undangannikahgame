@@ -48,13 +48,39 @@ async function withMedia(page: Page): Promise<string[]> {
     return fetched;
 }
 
+test.describe('browser yang mengizinkan autoplay', () => {
+  test('autoplay diizinkan: Musik 1 berbunyi ≤ 1 detik sejak halaman dibuka, tanpa ketukan', async ({ playwright }, info) => {
+    // Browser sendiri dengan kebijakan autoplay longgar (seperti Chrome untuk situs yang sering dikunjungi).
+    const browser = await playwright.chromium.launch({ channel: info.project.use.channel, args: ['--autoplay-policy=no-user-gesture-required'] });
+    const page = await (await browser.newContext({ baseURL: info.project.use.baseURL })).newPage();
+    await withMedia(page);
+    // First moment the BGM element actually advances (audible), since navigation start. 'playing' does not
+    // propagate from an Audio() that is not in the DOM, so sample the element list every 10 ms.
+    await page.addInitScript(() => {
+        const w = window as unknown as { __firstPlaying?: number; __bgm?: HTMLAudioElement[] };
+        const timer = setInterval(() => {
+            if ((w.__bgm || []).some((a) => !a.paused && a.currentTime > 0)) { w.__firstPlaying = performance.now(); clearInterval(timer); }
+        }, 10);
+    });
+    await page.goto('/');
+    await expect.poll(() => music(page), { timeout: 5_000 }).toMatchObject({ track: 'intro', playing: true, synth: false });
+    const at = await page.evaluate(() => (window as unknown as { __firstPlaying: number }).__firstPlaying);
+    console.log(`musik-1 playing at ${Math.round(at)} ms`);
+    expect(at).toBeLessThan(1_000);
+    expect(await music(page)).toMatchObject({ gain: 0.5 });
+    await expect.poll(async () => (await music(page)).bus, { timeout: 500 }).toBeCloseTo(1, 1); // tanpa fade-in panjang
+    await browser.close();
+  });
+});
+
 test('dua musik latar: track 1 sampai sambutan, track 2 di game, tanpa tumpang tindih; video menahan musik', async ({ page }) => {
     const errors = watchErrors(page);
     const fetched = await withMedia(page);
 
     await page.goto('/');
     await page.waitForLoadState('networkidle');
-    expect(fetched, 'tanpa izin suara tidak ada musik yang diunduh').toEqual([]);
+    // Owner 2026-12-11 (ADR-058): Musik 1 diunduh & dicoba diputar sejak halaman dibuka; Musik 2 belum.
+    expect(fetched, 'Musik 1 dimuat sejak awal, Musik 2 belum').toEqual(['one.wav']);
 
     await skipFilm(page); // ketukan pertama = izin suara
     await expect.poll(() => music(page)).toMatchObject({ track: 'intro', playing: true, synth: false });
