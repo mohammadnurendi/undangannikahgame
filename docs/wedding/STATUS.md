@@ -1,5 +1,13 @@
 # Development status
 
+## 2026-12-11 · Revisi final klien (ADR-059): Buka Undangan, sambutan sebelum data diri, Nazhifa & Yadul, VN bersuara
+- Musik: sampul **Buka Undangan** sebelum Kisah Kami = izin suara di semua HP; autoplay tetap dicoba saat halaman dibuka (Musik 1 722–883 ms bila diizinkan). Volume 42%/100%, loop, transisi, mute, AudioSession tidak berubah.
+- Alur tamu baru: Buka Undangan → Kisah Kami → Sambutan → nama → karakter → taman. Tamu lama (profil di browser) → daftar profil; refresh tidak memutar sambutan lagi di tab yang sama. Tidak ada perubahan data/progres server.
+- Nama publik: **Nazhifa & Yadul** (judul, film, sambutan, Pelaminan, monogram, metadata/preview WhatsApp, default CMS). Konten CMS production yang dipublikasikan hanya Galeri & Audio (tanpa nama) → tidak ada perubahan database.
+- VN: berkas production berisi suara (RMS −17,8 dB) tetapi WebM MediaRecorder tanpa durasi/indeks → diam/tidak terputar di Safari/iPhone & dashboard di iPhone. Kini VN WebM/Ogg disimpan sebagai M4A/AAC (durasi lengkap); iPhone merekam AAC/MP4. Bukti: rekaman browser (Chrome, mic palsu) tersimpan M4A AAC 9,84 dtk, mean −21 dB / puncak 0 dB.
+- Test: PHPUnit memori+konten 49/49 dan memori lengkap 58/58 (termasuk konkurensi kuota MariaDB), Pint/Larastan PASS. Playwright: game61 360+844 8/8 (alur baru, refresh → lanjutkan), integrasi 360 + regresi desktop/360 + game-size 15/15, memories 390 + media desktop 16/18 (+AudioSession iOS PASS saat diulang; gagal pertama = asersi instan, kini `poll`). "Kualitas adaptif" tetap gagal (CPU laptop, bukan regresi).
+- QRIS: tidak diganti (QRIS baru belum diberikan); prosedur penggantian tanpa ubah kode di ADMIN_RUNBOOK.
+
 ## 2026-12-11 · Musik 1 sejak detik pertama + teks preview WhatsApp (ADR-058)
 - Penyebab musik terlambat: (1) `WeddingMusic.start()` baru dipanggil `app.js` setelah semua skrip defer (seni/film/game) dieksekusi; (2) berkas Musik 1 baru dibuat & diunduh setelah `AudioContext` berjalan/gestur; (3) bus musik naik dengan τ 0,8 dtk (±2,4 dtk ke volume penuh). Berkas: jeda sunyi hanya 0,13 dtk (encoder), tidak diubah.
 - Perbaikan `d4692d2`: `musik.js` dipindah tepat setelah `konten.js` dan memulai dirinya sendiri; elemen audio dibuat + `play()` dicoba saat halaman dibuka (ditolak → sudah ter-buffer, gestur pertama memutar sinkron). Berkas musik tanpa fade-in panjang (gamelan tetap). Volume 42%/100%, loop, pergantian track, mute, AudioSession tidak berubah. Preview share: og:title/`<title>` "A Special Chapter - Yadul & Nazhifa" + deskripsi owner. Cache-bust `musik.js`/`konten.js` `?v=20261211`.

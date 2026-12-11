@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="description" content="Setiap perjalanan punya cerita, dan kini tibalah kami di salah satu momen paling istimewa. Dengan penuh sukacita, kami ingin mengundangmu menjadi bagian dari hari bahagia kami. Yuk, buka cerita selengkapnya!">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="A Special Chapter - Yadul &amp; Nazhifa">
+  <meta property="og:title" content="A Special Chapter - Nazhifa &amp; Yadul">
   <meta property="og:description" content="Setiap perjalanan punya cerita, dan kini tibalah kami di salah satu momen paling istimewa. Dengan penuh sukacita, kami ingin mengundangmu menjadi bagian dari hari bahagia kami. Yuk, buka cerita selengkapnya!">
   <!-- Pratinjau tautan (WhatsApp dll.): URL absolut domain production; gambar hanya diambil crawler, bukan oleh game. -->
   <meta property="og:url" content="https://finallynotjustfriends.site/">
@@ -19,9 +19,9 @@
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Yadul &amp; Nazhifa di depan pelaminan, game undangan Jalan Berdua">
+  <meta property="og:image:alt" content="Nazhifa &amp; Yadul di depan pelaminan, game undangan Jalan Berdua">
   <meta name="twitter:card" content="summary_large_image">
-  <title>A Special Chapter - Yadul &amp; Nazhifa</title>
+  <title>A Special Chapter - Nazhifa &amp; Yadul</title>
   <link rel="icon" href="img/portrait-groom.webp">
 
   <!-- Fon -->
@@ -31,33 +31,33 @@
 
   <!-- Gaya. "?v=" = tanggal rilis berkas yang berubah: Cloudflare menahan JS/CSS di browser tamu hingga 4 jam. -->
   <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/film.css?v=20261207">
+  <link rel="stylesheet" href="css/film.css?v=20261211b">
   <link rel="stylesheet" href="css/sambutan.css?v=20261207">
   <link rel="stylesheet" href="css/game.css">
 
   <!-- 1. Data (boleh diedit) -->
-  <script src="config.js" defer></script>
-  <script src="js/data/stations.js" defer></script>
+  <script src="config.js?v=20261211b" defer></script>
+  <script src="js/data/stations.js?v=20261211b" defer></script>
   <script src="js/data/animation-data.js" defer></script>
-  <script src="js/data/cerita.js" defer></script>
+  <script src="js/data/cerita.js?v=20261211b" defer></script>
   <script src="js/data/sambutan.js" defer></script>
   <!-- 1b. Konten terpublikasi dari dashboard (menimpa data bawaan; gagal dimuat = data bawaan) -->
   <script src="/api/v1/content/published.js" defer></script>
-  <script src="js/konten.js?v=20261211" defer></script>
+  <script src="js/konten.js?v=20261211b" defer></script>
   <!-- Musik dieksekusi tepat setelah konten (URL Musik 1) agar mulai sebelum mesin game yang berat. -->
   <script src="js/engine/musik.js?v=20261211" defer></script>
   <script src="js/data/wajah.js" defer></script>
   <!-- 2. Mesin -->
   <script src="js/engine/wajah.js" defer></script>
-  <script src="js/engine/seni.js" defer></script>
-  <script src="js/engine/film.js?v=20261207" defer></script>
-  <script src="js/engine/game.js" defer></script>
-  <script src="js/engine/pemutar-sambutan.js" defer></script>
+  <script src="js/engine/seni.js?v=20261211b" defer></script>
+  <script src="js/engine/film.js?v=20261211b" defer></script>
+  <script src="js/engine/game.js?v=20261211b" defer></script>
+  <script src="js/engine/pemutar-sambutan.js?v=20261211b" defer></script>
   <!-- 3. Koneksi ke server (sesi tamu, profil, progres) -->
   <script src="js/api.js" defer></script>
   <script src="js/tamu.js" defer></script>
   <!-- 4. Alur aplikasi -->
-  <script src="js/app.js?v=20261211" defer></script>
+  <script src="js/app.js?v=20261211b" defer></script>
 </head>
 <body>
   <main class="stage">
@@ -159,9 +159,9 @@
       <div class="title-logo">
         <p class="logo-ribbon">Undangan Pernikahan</p>
         <h1 id="welcome-title" class="logo-title">
-          <span class="logo-name" data-couple="groom">Yadul</span>
-          <span class="logo-amp">&amp;</span>
           <span class="logo-name" data-couple="bride">Nazhifa</span>
+          <span class="logo-amp">&amp;</span>
+          <span class="logo-name" data-couple="groom">Yadul</span>
         </h1>
         <p class="logo-sub">Jalan Berdua</p>
       </div>
@@ -199,7 +199,8 @@
         </section>
 
         <form id="welcome-form" class="welcome-form" novalidate hidden>
-          <div class="field">
+          <!-- Dua langkah: 1) nama → Lanjut, 2) pilih karakter → Mulai perjalanan (js/app.js). -->
+          <div id="name-step" class="field">
             <label for="guest-name">Siapa namamu?</label>
             <input id="guest-name" name="guestName" maxlength="60" required autocomplete="name"
               placeholder="Tulis namamu di sini" aria-describedby="name-hint guest-name-error">
@@ -207,7 +208,7 @@
             <p id="guest-name-error" class="field-error" hidden></p>
           </div>
 
-          <fieldset class="avatar-fieldset">
+          <fieldset id="avatar-step" class="avatar-fieldset" hidden>
             <legend>Pilih karakter</legend>
             <div class="avatar-options">
               <label class="avatar-option">
@@ -229,15 +230,16 @@
 
           <div id="turnstile-box" class="turnstile-box" hidden></div>
           <p id="welcome-error" class="field-error welcome-error" role="alert" hidden></p>
-          <button id="start-button" class="game-button game-button--green start-button" type="submit">Mulai</button>
+          <button id="start-button" class="game-button game-button--green start-button" type="submit">Lanjut</button>
+          <button id="back-to-name" class="link-button" type="button" hidden>Kembali ubah nama</button>
           <button id="back-to-profiles" class="link-button" type="button" hidden>Kembali ke daftar profil</button>
         </form>
-        <p class="welcome-footnote">Kedua mempelai punya pesan untukmu.</p>
+        <p class="welcome-footnote">Perjalanan kecil menuju hari bahagia kami.</p>
       </div>
     </section>
 
     <!-- ===== Film intro "Kisah Kami" (diputar otomatis saat halaman dibuka, lalu ke layar judul) ===== -->
-    <section id="film-screen" class="film-screen" aria-label="Film kisah Yadul dan Nazhifa">
+    <section id="film-screen" class="film-screen" aria-label="Film kisah Nazhifa dan Yadul">
       <canvas id="film-canvas" aria-hidden="true"></canvas>
       <div class="film-scrim" aria-hidden="true"></div>
       <div class="film-bars" aria-hidden="true"><i></i><i></i></div>
@@ -255,6 +257,12 @@
         <button class="chip-button sound-toggle js-sound-toggle" type="button" aria-pressed="true"><span class="sound-label">Suara</span><span class="sound-state">nyala</span></button>
         <p class="film-hint">Ketuk layar untuk menyalakan musik</p>
         <button id="film-skip" class="chip-button" type="button">Lewati</button>
+      </div>
+      <!-- Sampul: ketukan "Buka Undangan" = izin suara browser, lalu Kisah Kami diputar dengan musik (owner 2026-12-11). -->
+      <div id="film-cover" class="film-cover" hidden>
+        <p class="film-kicker">Undangan Pernikahan</p>
+        <p class="film-heading"><span data-couple="bride">Nazhifa</span> <span class="film-cover-amp">&amp;</span> <span data-couple="groom">Yadul</span></p>
+        <button id="open-invitation" class="game-button game-button--gold film-cover-open" type="button">Buka Undangan</button>
       </div>
     </section>
   </main>

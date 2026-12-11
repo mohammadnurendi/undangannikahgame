@@ -149,6 +149,25 @@ class MediaProbe
     }
 
     /**
+     * Voice note WebM/Ogg (Android/Chrome MediaRecorder: no duration, no cues) → M4A/AAC with the index up front.
+     * Safari/iPhone and the dashboard on iPhone could not play those WebM files reliably (silent player); M4A plays
+     * everywhere. Tiny bounded job (≤10 s mono) in the same sandbox as validation. False = keep the original.
+     */
+    public function toM4a(string $in, string $out): bool
+    {
+        $process = $this->run([
+            config('wedding.memories.ffprobe.ffmpeg_binary'), '-v', 'error', '-nostdin', '-y', '-threads', '1',
+            '-protocol_whitelist', 'file', '-i', 'file:'.$in, '-map', '0:a:0', '-vn', '-ac', '1',
+            '-c:a', 'aac', '-b:a', '48k', '-movflags', '+faststart', '-f', 'mp4', 'file:'.$out,
+        ]);
+        if (! $process->isSuccessful()) {
+            Log::warning('memories.audio_normalise_failed', ['exit' => $process->getExitCode()]);
+        }
+
+        return $process->isSuccessful() && is_file($out) && filesize($out) > 0;
+    }
+
+    /**
      * Duration (ms) of an invitation audio file (greeting line or music): exactly one audio stream, optionally
      * an embedded cover picture. Rejects with 422 MEDIA_INVALID otherwise. Same sandboxed ffprobe as memories.
      */

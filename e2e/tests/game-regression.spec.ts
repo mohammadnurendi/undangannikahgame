@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { skipFilm, skipIntro, watchErrors } from '../support/game';
+import { skipFilm, skipIntroIfShown, submitGuestForm, watchErrors } from '../support/game';
 
 // The original game must keep working at every size, now backed by the real Laravel API (same origin).
 test('film → judul → profil server → sambutan → game → pos berurutan → RSVP → refresh', async ({ page }, info) => {
@@ -8,6 +8,7 @@ test('film → judul → profil server → sambutan → game → pos berurutan �
 
     await page.goto('/');
     await expect(page.locator('#film-screen')).toBeVisible();
+    await page.click('#open-invitation');
     await page.waitForTimeout(3000);
     await shot('01-film');
 
@@ -20,9 +21,9 @@ test('film → judul → profil server → sambutan → game → pos berurutan �
     await expect(page.locator('#guest-name-error')).toHaveText('Isi namamu agar kami bisa menyambutmu.');
 
     await page.fill('#guest-name', `Uji E2E Regresi ${info.project.name}`);
-    await page.click('#start-button');
-    await expect(page.locator('#intro-scene')).toBeVisible();
-    await skipIntro(page);
+    await submitGuestForm(page);
+
+    await skipIntroIfShown(page);
     await page.waitForTimeout(2500);
     await shot('03-game');
 
@@ -59,6 +60,7 @@ test('film → judul → profil server → sambutan → game → pos berurutan �
     // Returning guest: the server remembers the profile and its progress; the greeting is not forced again.
     await page.reload();
     await expect(page.locator('#film-screen')).toBeVisible();
+    await page.click('#open-invitation');
     await skipFilm(page);
     await expect(page.locator('#profile-picker')).toBeVisible();
     await expect(page.locator('.profile-option')).toHaveCount(1);

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { skipFilm } from '../support/game';
 
 // Initial download budget (CLAUDE.md): ≤1.5 MB until the title screen is usable.
 // Body bytes as sent by the dev server (no gzip there, so this over-estimates production transfer).
@@ -24,7 +25,7 @@ test('unduhan awal game tetap ≤ 1,5 MB', async ({ page }) => {
 
     await page.goto(GAME);
     await page.waitForLoadState('networkidle');
-    await page.click('#film-skip');
+    await skipFilm(page);
     await expect(page.locator('#welcome-screen')).toBeVisible();
     await page.waitForLoadState('networkidle');
     await Promise.all(pending);

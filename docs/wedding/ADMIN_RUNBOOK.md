@@ -67,7 +67,15 @@ ZIP membutuhkan dua ruang untuk periode singkat apabila berkas masuk ketika ZIP 
 - **Salah catat (tunai/transfer):** pakai Koreksi. Catatan lama dibatalkan dengan alasan dan pengganti dicatat; tidak ada yang dihapus. Nominal QRIS tidak bisa dikoreksi (milik penyedia).
 - **Hadiah anonim:** identitas hanya dibuka bila perlu untuk rekonsiliasi (tombol "Tampilkan untuk rekonsiliasi", konfirmasi ulang, tercatat di audit log). Jangan menyalin identitasnya ke tempat lain.
 - **Pencairan:** catat dari laporan settlement penyedia; bila salah, batalkan dengan alasan lalu catat ulang.
-- **QRIS statis (ADR-057):** tampil di Pos Amplop bila hadiah aktif, `GIFT_QRIS_NAME` terisi di `production.env`, dan berkas ada di volume storage `app/private/gift/qris.jpg`. Tidak ada status otomatis: cek mutasi GoPay/GoBiz merchant, lalu **Catat hadiah** di dashboard dengan catatan "QRIS". **Mengganti QRIS** = mengganti tujuan pembayaran: butuh persetujuan owner dan uji bayar nominal kecil. Langkahnya: backup, salin berkas baru (`docker cp` ke container app lalu `chown www-data`), ubah `GIFT_QRIS_NAME` bila nama berubah, `up -d app`, lalu cocokkan sha256 dengan berkas asli. **Mematikan QRIS:** kosongkan `GIFT_QRIS_NAME`, lalu `up -d app`.
+- **QRIS statis (ADR-057):** tampil di Pos Amplop bila hadiah aktif, `GIFT_QRIS_NAME` terisi di `production.env`, dan berkas ada di volume storage `app/private/gift/qris.jpg`. Tidak ada status otomatis: cek mutasi GoPay/GoBiz merchant, lalu **Catat hadiah** di dashboard dengan catatan "QRIS". **Mengganti QRIS** = mengganti tujuan pembayaran. Tanpa ubah kode/rebuild:
+  1. Owner mengirim **gambar QRIS asli** (bukan poster yang diedit). Decode payload di laptop (mis. zxing): statis `POI 11`, tanpa tag nominal `54`, CRC valid; catat **nama merchant (tag 59)** persis.
+  2. Owner menyetujui penerima itu + uji bayar nominal kecil. Payload/pola/nama merchant tidak pernah diubah; `GIFT_QRIS_NAME` = tag 59 apa adanya.
+  3. Backup production (`backup.sh` + config, lihat DEPLOY_RUNBOOK §7).
+  4. `scp` gambar ke VPS, lalu tulis sebagai www-data (container tanpa CAP_CHOWN):
+     `docker exec -i jalan-berdua-production-app-1 sh -c 'umask 027; cat > /app/storage/app/private/gift/qris.jpg' < qris-baru.jpg`
+  5. Ubah `GIFT_QRIS_NAME="…"` di `shared/env/production.env`, lalu `STAGE=production RELEASE=<sha-berjalan> WEB_PORT=18080 docker compose -f deployment/compose.yaml up -d app` (hanya app dibuat ulang; MariaDB tidak).
+  6. Verifikasi: sha256 berkas di container = berkas owner; `GiftLedger::qrisOpen()` true; nama di Pos Amplop = tag 59. Gambar disajikan `no-cache`, langsung terlihat tamu.
+  - **Mematikan QRIS sementara:** kosongkan `GIFT_QRIS_NAME`, lalu `up -d app` (Amplop menampilkan "sedang tidak tersedia"; data hadiah tetap).
 - **Pembayaran production:** belum ada adapter live. Mengaktifkannya butuh persetujuan tertulis pemilik, kelayakan merchant untuk hadiah pernikahan pribadi, rekening penerima terverifikasi, dan perubahan kode yang di-review (ROADMAP Phase 5 gate).
 
 ## Konten undangan

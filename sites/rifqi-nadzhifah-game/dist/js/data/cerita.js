@@ -5,7 +5,7 @@
   'use strict';
   window.WEDDING_STORY = {
     // Kartu pembuka sebelum adegan pertama.
-    intro: { kicker: 'Bismillahirrahmanirrahim', title: 'Kisah Kami', names: 'Yadul & Nazhifa' },
+    intro: { kicker: 'Bismillahirrahmanirrahim', title: 'Kisah Kami', names: 'Nazhifa & Yadul' },
 
     // Papan nama di gerbang pondok (tanpa nama lembaga).
     pondok: {
@@ -33,7 +33,7 @@
     ],
 
     // Penutup (kembang api di atas pelaminan), lalu layar judul.
-    ending: { seconds: 3.6, title: 'Yadul & Nazhifa', text: 'Dengan penuh syukur, kami mengundangmu hadir di hari bahagia kami.' },
+    ending: { seconds: 3.6, title: 'Nazhifa & Yadul', text: 'Dengan penuh syukur, kami mengundangmu hadir di hari bahagia kami.' },
 
     // Warna kostum tokoh di film (kode warna #rrggbb). Bagian yang bisa diwarnai:
     // laki-laki: baju, celana, sepatu · perempuan: kerudung, baju, rok, sepatu.

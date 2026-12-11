@@ -9,7 +9,7 @@
   const DATA = (window.WEDDING_GREETING && window.WEDDING_GREETING.lines) || [];
   const COUPLE = (window.WEDDING_CONFIG && window.WEDDING_CONFIG.couple) || {};
   const NAMES = { groom: (COUPLE.groom && COUPLE.groom.shortName) || 'Yadul', bride: (COUPLE.bride && COUPLE.bride.shortName) || 'Nazhifa' };
-  NAMES.both = NAMES.groom + ' & ' + NAMES.bride;
+  NAMES.both = NAMES.bride + ' & ' + NAMES.groom;
   const PORTRAITS = { groom: 'img/portrait-groom.webp', bride: 'img/portrait-bride.webp' };
   const FACES = window.WeddingFaces || null;
   const REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -220,6 +220,7 @@
   function play(options) {
     options = options || {};
     bind();
+    el.enter.textContent = options.enterLabel || 'Masuk ke taman';
     if (!DATA.length) { if (typeof options.onDone === 'function') options.onDone(); return; }
     state = { name: options.name, onDone: options.onDone, index: -1, token: 0, typed: true };
     el.root.hidden = false;

@@ -9,7 +9,12 @@
   const Guest = window.WeddingGuest;
   const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
   const QUALITY_KEY = 'jalan-berdua:kualitas-video';
-  const AUDIO_TYPES = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm'];
+  // iPhone/iPad (semua browser & WebView iOS = WebKit): MP4/AAC lebih dulu. WebM buatan WebKit tanpa durasi bisa
+  // diam saat diputar ulang; MP4/AAC diputar di semua perangkat. Browser lain tetap Opus (server menormalkan ke M4A).
+  const APPLE = /Apple/.test(navigator.vendor || '');
+  const AUDIO_TYPES = APPLE
+    ? ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/webm']
+    : ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm'];
   const VIDEO_TYPES = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm', 'video/mp4'];
   // Langkah kualitas video: diturunkan otomatis bila hasil rekaman melebihi 500 KB pada perangkat ini.
   const VIDEO_STEPS = [
@@ -231,7 +236,7 @@
     Promise.all(['audio', 'video'].map(kind => loadDraft(draftKey(session.profileId, kind)).then(draft => { drafts[kind] = draft; }))).then(() => {
       if (!isCurrent(session, loading)) return;
       show([
-        h('p', { className: 'modal-lead', text: 'Titip doa dan kenangan untuk ' + ((window.WEDDING_CONFIG && window.WEDDING_CONFIG.couple && window.WEDDING_CONFIG.couple.groom.shortName) || 'Yadul') + ' & ' + ((window.WEDDING_CONFIG && window.WEDDING_CONFIG.couple && window.WEDDING_CONFIG.couple.bride.shortName) || 'Nazhifa') + '. Semuanya pilihan — kamu bisa langsung lanjut ke Pelaminan.' }),
+        h('p', { className: 'modal-lead', text: 'Titip doa dan kenangan untuk ' + ((window.WEDDING_CONFIG && window.WEDDING_CONFIG.couple && window.WEDDING_CONFIG.couple.bride.shortName) || 'Nazhifa') + ' & ' + ((window.WEDDING_CONFIG && window.WEDDING_CONFIG.couple && window.WEDDING_CONFIG.couple.groom.shortName) || 'Yadul') + '. Semuanya pilihan — kamu bisa langsung lanjut ke Pelaminan.' }),
         message ? note(message.text, message.type, 'status') : null,
         h('div', { className: 'memory-grid' }, ['text', 'audio', 'video'].map(kind => kindCard(kind, drafts[kind]))),
         h('p', { className: 'modal-note', text: CONSENT }),

@@ -37,14 +37,14 @@
   } else if (config.couple && config.couple.groom && config.couple.bride) {
     // Nama panggilan baru ikut ke papan Pelaminan bila label pos belum pernah diatur di dashboard.
     const couple = stations.find(s => s.id === 'couple');
-    if (couple) couple.subtitle = couple.dialogTitle = config.couple.groom.shortName + ' & ' + config.couple.bride.shortName;
+    if (couple) couple.subtitle = couple.dialogTitle = config.couple.bride.shortName + ' & ' + config.couple.groom.shortName;
   }
   if (config.couple && config.couple.groom && config.couple.bride) {
     document.querySelectorAll('[data-couple]').forEach(node => {
       const person = config.couple[node.getAttribute('data-couple')];
       if (person && typeof person.shortName === 'string' && person.shortName) node.textContent = person.shortName;
     });
-    document.title = 'A Special Chapter - ' + config.couple.groom.shortName + ' & ' + config.couple.bride.shortName;
+    document.title = 'A Special Chapter - ' + config.couple.bride.shortName + ' & ' + config.couple.groom.shortName;
   }
 
   if (C.preview === true) {

@@ -11,6 +11,7 @@ use App\Models\WeddingSetting;
 use App\Support\Audit;
 use App\Support\WeddingSettings;
 use Illuminate\Contracts\Cache\Lock;
+use Illuminate\Filesystem\FilesystemAdapter as Filesystem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -123,8 +124,13 @@ class MemoryStore
         $final = null;
         try {
             [$final, $meta] = $this->validateAndStore($file, $kind);
-            [, $replaced] = DB::transaction(function () use ($profile, $session, $kind, $key, $final, $meta, $size, $sha) {
-                $this->lockStorage();
+            [, $replaced] = DB::transaction(function () use ($profile, $session, $kind, $key, $final, $meta, $sha) {
+                $limitBytes = $this->lockStorage();
+                // Reserved with the upload size; a normalised voice note can be slightly larger, so re-check with
+                // the stored size under the same storage lock (the global limit is never exceeded).
+                if ((int) MemoryVersion::where('status', 'active')->whereNotNull('storage_key')->sum('bytes') + $meta['bytes'] > $limitBytes) {
+                    throw new ApiException(507, 'STORAGE_FULL', 'Penyimpanan kenangan sudah penuh. Ucapan tulisan tetap bisa dikirim.');
+                }
                 $this->lockProfile($profile);
                 // Blocked or closed while the file was being validated: refuse, nothing is counted.
                 if (BrowserSession::whereKey($session->id)->value('blocked_at') !== null) {
@@ -138,7 +144,7 @@ class MemoryStore
                 $this->ensureQuota($locked);
 
                 return $this->activate($locked, $session, [
-                    'storage_key' => $final, 'bytes' => $size, 'sha256' => $sha, ...$meta,
+                    'storage_key' => $final, 'sha256' => $sha, ...$meta,
                 ], $key);
             }, attempts: 3);
         } catch (Throwable $e) {
@@ -234,12 +240,18 @@ class MemoryStore
                 throw new ApiException(503, 'STORAGE_UNAVAILABLE', 'Penyimpanan sedang tidak tersedia. Coba lagi sebentar lagi.', ['Retry-After' => '5']);
             }
             $meta = $this->probe->inspect($disk->path($tmp), $kind);
+            if ($kind === 'audio' && $meta['container'] !== 'mp4') {
+                [$tmp, $meta] = $this->normaliseAudio($disk, $tmp, $meta);
+            }
             $ext = (new MemoryVersion)->forceFill(['container' => $meta['container'], 'mime' => $meta['mime']])->extension();
             $final = config('wedding.memories.dir').'/'.$kind.'/'.now()->format('Y-m').'/'.bin2hex(random_bytes(16)).'.'.$ext;
             $disk->makeDirectory(dirname($final));
             if (! @rename($disk->path($tmp), $disk->path($final))) {
                 throw new ApiException(503, 'STORAGE_UNAVAILABLE', 'Penyimpanan sedang tidak tersedia. Coba lagi sebentar lagi.', ['Retry-After' => '5']);
             }
+            // Quota counts what is on disk (a normalised voice note differs from the upload). sha256 stays the
+            // upload's fingerprint: lost-response retries of the same upload must still match it.
+            $meta['bytes'] = (int) filesize($disk->path($final));
 
             return [$final, $meta];
         } finally {
@@ -249,6 +261,31 @@ class MemoryStore
     }
 
     /** At most N concurrent validations; extra uploads get a retryable 503 instead of queueing up CPU. */
+    /**
+     * Validated WebM/Ogg voice note → M4A (see MediaProbe::toM4a), re-validated. Any failure keeps the validated
+     * original, so a guest's upload never fails because of this step.
+     *
+     * @param  array<string, mixed>  $meta
+     * @return array{string, array<string, mixed>}
+     */
+    private function normaliseAudio(Filesystem $disk, string $tmp, array $meta): array
+    {
+        $m4a = $tmp.'.m4a';
+        try {
+            if ($this->probe->toM4a($disk->path($tmp), $disk->path($m4a))) {
+                $converted = $this->probe->inspect($disk->path($m4a), 'audio');
+                $disk->delete($tmp);
+
+                return [$m4a, $converted];
+            }
+        } catch (ApiException) {
+            // Re-validation refused the converted file: keep the original below.
+        }
+        $disk->delete($m4a);
+
+        return [$tmp, $meta];
+    }
+
     private function acquireSlot(): Lock
     {
         $seconds = (int) config('wedding.memories.ffprobe.timeout_seconds') * 3 + 10;

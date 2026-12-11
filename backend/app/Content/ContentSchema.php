@@ -67,7 +67,7 @@ class ContentSchema
         'event' => ['Acara', 'Waktu & lokasi', 'Hari bahagia kami', 'Catat dulu waktu & tempat acaranya, ya.'],
         'gift' => ['Amplop', 'Tanda kasih', 'Hadiah pernikahan', 'Mampir dulu ke pos Amplop, ya.'],
         'wishes' => ['Ucapan', 'Doa untuk berdua', 'Doa & ucapan', 'Titip doa untuk pengantin dulu, yuk!'],
-        'couple' => ['Pelaminan', 'Yadul & Nazhifa', 'Yadul & Nazhifa', null],
+        'couple' => ['Pelaminan', 'Nazhifa & Yadul', 'Nazhifa & Yadul', null],
     ];
 
     public const NPC_LINES = [
@@ -176,7 +176,7 @@ class ContentSchema
                     'parents' => 'Putra pertama dari tiga bersaudara, dari Bapak Samuri, M.Pd. dan Ibu Yayah Rockayah, S.Pd.', 'photo' => null],
                 'bride' => ['name' => 'Nazhifa Rahmani Syarifah', 'shortName' => 'Nazhifa', 'instagram' => 'nazzzhhhhhhhhhh',
                     'parents' => 'Putri ketiga dari tiga bersaudara, dari Bapak Drs. H. Syarif Abdullah, M.Ag. dan Ibu Oneng Roesmiati, S.Pd.', 'photo' => null],
-                'closing' => 'Terima kasih sudah menemani Yadul dan Nazhifa. Semoga doa dan kebahagiaan baik selalu menyertai kita.',
+                'closing' => 'Terima kasih sudah menemani Nazhifa dan Yadul. Semoga doa dan kebahagiaan baik selalu menyertai kita.',
             ],
             // Ahad, 27 Desember 2026 (WIB → UTC). No end times: the reception runs "sampai selesai".
             'event' => [
@@ -186,10 +186,10 @@ class ContentSchema
             ],
             'gallery' => ['items' => [], 'video' => null, 'videoPoster' => null, 'videoCaption' => null],
             'story' => [
-                'intro' => ['kicker' => 'Bismillahirrahmanirrahim', 'title' => 'Kisah Kami', 'names' => 'Yadul & Nazhifa'],
+                'intro' => ['kicker' => 'Bismillahirrahmanirrahim', 'title' => 'Kisah Kami', 'names' => 'Nazhifa & Yadul'],
                 'pondok' => ['groom' => ['line1' => 'Pondok', 'line2' => 'Pesantren Putra'], 'bride' => ['line1' => 'Pondok', 'line2' => 'Pesantren Putri']],
                 'chapters' => collect(self::CHAPTERS)->map(fn ($c) => ['title' => $c[0], 'text' => $c[2], 'seconds' => $c[1]])->all(),
-                'ending' => ['title' => 'Yadul & Nazhifa', 'text' => 'Dengan penuh syukur, kami mengundangmu hadir di hari bahagia kami.', 'seconds' => 3.6],
+                'ending' => ['title' => 'Nazhifa & Yadul', 'text' => 'Dengan penuh syukur, kami mengundangmu hadir di hari bahagia kami.', 'seconds' => 3.6],
                 'costumes' => self::COSTUMES,
             ],
             'audio' => ['lines' => collect(self::GREETING)->map(fn ($l) => ['text' => $l[1], 'audio' => null])->all(), 'music' => null, 'musicGame' => null, 'musicVolume' => 100, 'musicGameVolume' => 100],

@@ -1,6 +1,6 @@
 import type { Page, TestInfo } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import { closeStation, newGuest, openStation, skipFilm, tinker, waitForPlay, watchErrors } from '../support/game';
+import { closeStation, newGuest, openStation, skipFilm, skipIntroIfShown, submitGuestForm, tinker, waitForPlay, watchErrors } from '../support/game';
 import { devLogin } from '../support/admin';
 
 // Pos Ucapan against the real API with Chromium's fake camera/microphone (beep + test pattern).
@@ -213,7 +213,7 @@ test('AudioSession iOS: play-and-record saat merekam, dipulihkan sesudahnya; izi
     await expect(dialog(page).locator('video')).toBeVisible();
     expect((await as()).type).toBe('play-and-record');
     await closeStation(page);
-    expect((await as()).type).toBe('playback');
+    await expect.poll(async () => (await as()).type).toBe('playback'); // restored asynchronously when the dialog closes
     expect(await music()).toMatchObject({ held: false, capture: false });
     expect(errors).toEqual([]);
 });
@@ -504,8 +504,8 @@ test('draf rekaman tidak bocor ke profil lain di browser yang sama', async ({ pa
     await page.click('#new-profile-button');
     const adik = unique('Adik', info);
     await page.fill('#guest-name', adik);
-    await page.click('#start-button');
-    await page.click('#intro-skip');
+    await submitGuestForm(page);
+    await skipIntroIfShown(page);
     tinker(`App\\Models\\GuestProfile::where('display_name', '${adik}')->update(['stations_visited' => 4, 'game_started_at' => now()]);`);
     await page.reload();
     await skipFilm(page);

@@ -1,7 +1,7 @@
 import type { Page, TestInfo } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { devLogin } from '../support/admin';
-import { closeStation, newGuest, openStation, skipFilm, skipIntro, submitRsvp, tinker, waitForPlay, watchErrors } from '../support/game';
+import { closeStation, newGuest, openStation, skipFilm, skipIntroIfShown, submitGuestForm, submitRsvp, tinker, waitForPlay, watchErrors } from '../support/game';
 
 // Game ↔ Laravel API ↔ dashboard, against the local Docker app (dev database, never production).
 // Every guest created here is named "Uji E2E …" and removed afterwards (support/teardown.ts).
@@ -105,8 +105,8 @@ test('tiga profil di satu browser: ganti profil, batas profil, dan draf tidak bo
     await switchProfile(page);
     await page.click('#new-profile-button');
     await page.fill('#guest-name', ibu);
-    await page.click('#start-button');
-    await skipIntro(page); // a new profile gets the couple's greeting automatically
+    await submitGuestForm(page);
+    await skipIntroIfShown(page);
     await waitForPlay(page);
     await openStation(page, 'rsvp');
     await expect(nameField(page)).toHaveValue(ibu);
@@ -115,8 +115,8 @@ test('tiga profil di satu browser: ganti profil, batas profil, dan draf tidak bo
     await switchProfile(page);
     await page.click('#new-profile-button');
     await page.fill('#guest-name', unique('Anak', info));
-    await page.click('#start-button');
-    await skipIntro(page);
+    await submitGuestForm(page);
+    await skipIntroIfShown(page);
 
     await switchProfile(page);
     await expect(page.locator('.profile-option')).toHaveCount(3);
@@ -244,10 +244,11 @@ test('koneksi lambat: status memuat terlihat dan klik ganda tidak menggandakan d
     await skipFilm(page);
     await page.route('**/api/v1/profiles', slow(2500));
     await page.fill('#guest-name', name);
+    await page.click('#start-button'); // Lanjut → pilih karakter
     await page.locator('#start-button').dblclick();
     await expect(page.locator('#start-button')).toHaveText('Menyiapkan…');
     await expect(page.locator('#start-button')).toBeDisabled();
-    await skipIntro(page);
+    await skipIntroIfShown(page);
     await waitForPlay(page);
 
     await page.route('**/api/v1/me/rsvp', slow(2500));
@@ -300,6 +301,7 @@ test('sesi yang diblokir admin tidak bisa lanjut; sesi yang hilang dijelaskan de
     await expect(page.locator('#station-dialog')).toContainText('Sesi ini dinonaktifkan oleh pengelola undangan.');
     await closeStation(page);
     await page.reload();
+    await page.click('#open-invitation');
     await page.click('#film-skip');
     await expect(page.locator('#guest-status-text')).toHaveText('Sesi ini dinonaktifkan oleh pengelola undangan.');
     await expect(page.locator('#guest-retry')).toBeHidden();
@@ -370,8 +372,8 @@ test('dua tab dengan profil berbeda: progres dan data tidak pernah tertukar', as
     await skipFilm(tab2);
     await tab2.click('#new-profile-button');
     await tab2.fill('#guest-name', ibu);
-    await tab2.click('#start-button');
-    await skipIntro(tab2);
+    await submitGuestForm(tab2);
+    await skipIntroIfShown(tab2);
     await waitForPlay(tab2);
 
     // Back in the first tab (still showing Ayah): the write is refused, nothing lands on Ibu.
@@ -397,7 +399,7 @@ test('Turnstile (kunci uji resmi Cloudflare): token dummy terkirim, widget gagal
     await skipFilm(page);
     const name = unique('Turnstile', info);
     await page.fill('#guest-name', name);
-    await page.click('#start-button');
+    await submitGuestForm(page);
     await expect(page.locator('#welcome-error')).toContainText('Verifikasi keamanan belum dapat dimuat');
     expect(token).toBeNull();
     await page.unroute('https://challenges.cloudflare.com/turnstile/**');
@@ -414,7 +416,7 @@ test('Turnstile (kunci uji resmi Cloudflare): token dummy terkirim, widget gagal
     await page.reload();
     await skipFilm(page);
     await page.fill('#guest-name', name);
-    await page.click('#start-button');
+    await submitGuestForm(page);
     await expect(page.locator('#welcome-error')).toContainText('Verifikasi keamanan gagal', { timeout: 20_000 });
     expect(token).toBeNull();
     await page.unroute('**/api/v1/session');
@@ -423,8 +425,8 @@ test('Turnstile (kunci uji resmi Cloudflare): token dummy terkirim, widget gagal
     await page.reload();
     await skipFilm(page);
     await page.fill('#guest-name', name);
-    await page.click('#start-button');
-    await skipIntro(page);
+    await submitGuestForm(page);
+    await skipIntroIfShown(page);
     expect(token).toBe(TURNSTILE_DUMMY_TOKEN);
     expect(tinker(`echo App\\Models\\GuestProfile::where('display_name', '${name}')->count();`)).toBe('1');
     expect(errors).toEqual([]);

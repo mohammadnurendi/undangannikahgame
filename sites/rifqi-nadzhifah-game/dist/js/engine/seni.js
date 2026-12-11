@@ -6,7 +6,7 @@
   // Inisial pengantin untuk monogram pelaminan, dari nama panggilan (config.js / Konten Undangan).
   const COUPLE = (window.WEDDING_CONFIG && window.WEDDING_CONFIG.couple) || {};
   const initial = (person, fallback) => ((person && typeof person.shortName === 'string' && person.shortName.trim()) || fallback).charAt(0).toUpperCase();
-  const MONOGRAM = initial(COUPLE.groom, 'Yadul') + '&' + initial(COUPLE.bride, 'Nazhifa');
+  const MONOGRAM = initial(COUPLE.bride, 'Nazhifa') + '&' + initial(COUPLE.groom, 'Yadul');
 
   const TAU = Math.PI * 2;
   const OUT = '#5a3d29';
@@ -469,7 +469,7 @@
     rr(c, -350, -48, 700, 48, 6); fs(c, '#f3e6cc', OUT, 2.5);
     c.fillStyle = '#d9b25e'; c.fillRect(-348, -36, 696, 6);
     for (let x = -330; x <= 330; x += 30) diamond(c, x, -16, 5, '#e3c98f');
-    // monogram inisial nama panggilan (Yadul & Nazhifa → Y&N) di latar pelaminan
+    // monogram inisial nama panggilan (Nazhifa & Yadul → N&Y) di latar pelaminan
     c.save(); c.translate(0, -318);
     circle(c, 0, 0, 58); c.fillStyle = 'rgba(255,240,205,.16)'; c.fill();
     circle(c, 0, 0, 50); c.strokeStyle = '#e3bf73'; c.lineWidth = 3; c.stroke();

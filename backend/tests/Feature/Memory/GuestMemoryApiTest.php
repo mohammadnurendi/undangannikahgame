@@ -136,13 +136,22 @@ class GuestMemoryApiTest extends TestCase
         $this->upload($guest, $kind, $fixture)->assertOk()->assertJsonPath("data.kinds.{$kind}.used", 1);
 
         $version = MemoryVersion::firstOrFail();
-        $ext = pathinfo($fixture, PATHINFO_EXTENSION);
+        // Voice notes are stored as M4A/AAC whatever the browser recorded (plays on iPhone, Android and the dashboard).
+        $ext = $kind === 'audio' ? 'm4a' : pathinfo($fixture, PATHINFO_EXTENSION);
         $this->assertMatchesRegularExpression("#^media/{$kind}/\\d{4}-\\d{2}/[0-9a-f]{32}\\.{$ext}$#", $version->storage_key, 'random internal name, real extension');
         $this->assertStringStartsWith("{$kind}/", $version->mime);
         $this->assertGreaterThan(2500, $version->duration_ms);
-        $this->assertSame(hash_file('sha256', $this->mediaFixture($fixture)), $version->sha256);
-        Storage::disk(config('wedding.memories.disk'))->assertExists($version->storage_key);
+        $this->assertSame(hash_file('sha256', $this->mediaFixture($fixture)), $version->sha256, 'sha256 = upload fingerprint (idempotent retries)');
+        $disk = Storage::disk(config('wedding.memories.disk'));
+        $disk->assertExists($version->storage_key);
+        $this->assertSame(filesize($disk->path($version->storage_key)), $version->bytes, 'quota counts the stored file');
         $kind === 'video' && $this->assertSame([640, 480], [$version->width, $version->height]);
+        if ($kind === 'audio') {
+            $this->assertSame(['audio/mp4', 'mp4', 'aac'], [$version->mime, $version->container, $version->codecs]);
+            // The stored file really carries sound (the fixtures are sine tones), not just a valid container.
+            exec('ffmpeg -hide_banner -nostats -i '.escapeshellarg($disk->path($version->storage_key)).' -af volumedetect -f null - 2>&1', $out);
+            $this->assertMatchesRegularExpression('/max_volume: -(\d|[12]\d)(\.\d+)? dB/', implode("\n", $out), 'audible signal (peak above -30 dB)');
+        }
     }
 
     /** @return array<string, array{string, string, int, string}> */
@@ -360,7 +369,7 @@ class GuestMemoryApiTest extends TestCase
         $stranger = $this->guest('Orang Lain');
 
         $this->asGuest($owner)->get($url)->assertOk()
-            ->assertHeader('Content-Type', 'audio/webm')->assertHeader('X-Content-Type-Options', 'nosniff');
+            ->assertHeader('Content-Type', 'audio/mp4')->assertHeader('X-Content-Type-Options', 'nosniff');
         $this->asGuest($owner)->withHeader('Range', 'bytes=0-99')->get($url)
             ->assertStatus(206)->assertHeader('Content-Length', '100');
         $this->asGuest($owner)->get('/api/v1/me/memories/audio/media')->assertNotFound();
@@ -382,9 +391,9 @@ class GuestMemoryApiTest extends TestCase
 
         // Native media elements do not send the game's X-Guest-Profile header.
         $this->asGuest($guest)->get($firstUrl)->assertNotFound();
-        $this->asGuest($guest)->get($secondUrl)->assertOk()->assertHeader('Content-Type', 'audio/ogg');
+        $this->asGuest($guest)->get($secondUrl)->assertOk()->assertHeader('Content-Type', 'audio/mp4');
         $this->asGuest($guest)->postJson("/api/v1/profiles/{$guest['profileId']}/select")->assertOk();
-        $this->asGuest($guest)->get($firstUrl)->assertOk()->assertHeader('Content-Type', 'audio/webm');
+        $this->asGuest($guest)->get($firstUrl)->assertOk()->assertHeader('Content-Type', 'audio/mp4');
         $this->asGuest($guest)->get($secondUrl)->assertNotFound();
     }
 

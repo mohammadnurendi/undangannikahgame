@@ -169,3 +169,29 @@ html.sound-locked .film-hint { opacity: 1; }
   .film-actions { bottom: calc(var(--safe-b) + 8px); }
   .film-actions .chip-button { min-height: 30px; padding: 3px 10px; font-size: 12px; }
 }
+
+/* Sampul "Buka Undangan" (sebelum Kisah Kami): satu ketukan = izin suara, lalu film diputar bersama musik. */
+.film-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 2.4vh, 18px);
+  padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 42%, #3a2440 0%, #160f20 70%);
+}
+.film-cover[hidden] { display: none; }
+.film-cover > p { margin: 0; }
+.film-cover .film-heading { font-size: clamp(40px, 9vw, 92px); text-shadow: 0 4px 0 rgba(0, 0, 0, .35); }
+.film-cover-amp { color: #e8c27a; }
+.film-cover-open { margin-top: clamp(8px, 2vh, 16px); min-width: min(260px, 80vw); }
+@media (prefers-reduced-motion: no-preference) {
+  .film-cover > * { animation: film-cover-in .9s ease-out both; }
+  .film-cover > :nth-child(2) { animation-delay: .15s; }
+  .film-cover > :nth-child(3) { animation-delay: .35s; }
+}
+@keyframes film-cover-in { from { opacity: 0; transform: translateY(12px); } }

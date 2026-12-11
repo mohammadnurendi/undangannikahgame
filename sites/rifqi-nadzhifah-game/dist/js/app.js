@@ -19,7 +19,10 @@
   const SKIP_FILM_KEY = 'jalan-berdua:lewati-film';
   // Diisi js/amplop.js sebelum mengalihkan ke halaman pembayaran: { profileId, id }.
   const GIFT_RETURN_KEY = 'jalan-berdua:amplop-kembali';
+  // Sambutan sudah ditonton di tab ini (sebelum isi nama): refresh tidak memutarnya lagi.
+  const GREETED_KEY = 'jalan-berdua:sambutan-dilihat';
   let returnedFromCheckout = false;
+  let bootReady = Promise.resolve();
 
   let profile = null;
   let visited = new Set();
@@ -628,7 +631,7 @@
         .catch(error => { memoriesStyle = null; throw error; });
     }
     if (!memoriesScript) {
-      memoriesScript = loadStationAsset(element('script', { src: 'js/kenangan.js' }))
+      memoriesScript = loadStationAsset(element('script', { src: 'js/kenangan.js?v=20261211b' }))
         .catch(error => { memoriesScript = null; throw error; });
     }
     return Promise.all([memoriesStyle, memoriesScript]);
@@ -675,9 +678,9 @@
       element('span', { className: 'badge', text: 'Wilujeng sumping' }),
       element('p', { className: 'modal-lead', text: 'Senang sekali kamu hadir dalam perjalanan kecil menuju hari bahagia kami.' }),
       element('div', { className: 'couple-names' }, [
-        couplePerson(groom),
+        couplePerson(bride),
         element('span', { 'aria-hidden': 'true', text: '&' }),
-        couplePerson(bride)
+        couplePerson(groom)
       ]),
       element('p', { text: text(couple.closing, 300) || ('Terima kasih sudah menemani ' + coupleNames('dan') + '. Semoga doa dan kebahagiaan baik selalu menyertai kita.') }),
       salamButton(),
@@ -746,7 +749,7 @@
   function coupleNames(joiner) {
     const couple = isPlainObject(config.couple) ? config.couple : {};
     const short = person => (isPlainObject(person) && text(person.shortName, 24)) || '';
-    return [short(couple.groom) || 'Yadul', short(couple.bride) || 'Nazhifa'].join(' ' + joiner + ' ');
+    return [short(couple.bride) || 'Nazhifa', short(couple.groom) || 'Yadul'].join(' ' + joiner + ' '); // pihak perempuan: Nazhifa dulu
   }
 
   /* ---------- Layar penuh ---------- */
@@ -776,7 +779,7 @@
 
   function prepareTitle() {
     showGuestStatus('Menyiapkan undanganmu…', false);
-    Guest.boot().then(renderTitleCard).catch(error => {
+    bootReady = Guest.boot().then(renderTitleCard).catch(error => {
       showGuestStatus(errorText(error), error.code !== 'SESSION_BLOCKED');
     });
   }
@@ -842,12 +845,26 @@
     ui.greetingButton.hidden = !item || !item.progress.introSeen;
   }
 
+  // Langkah form: 'name' (isi nama → Lanjut) lalu 'avatar' (pilih karakter → Mulai perjalanan).
+  function formStep(step) {
+    const avatar = step === 'avatar';
+    ui.form.dataset.step = step;
+    ui.nameStep.hidden = avatar;
+    ui.avatarStep.hidden = !avatar;
+    ui.backToName.hidden = !avatar;
+    ui.startButton.textContent = avatar ? 'Mulai perjalanan' : 'Lanjut';
+    ui.formError.hidden = true;
+    const target = avatar ? ui.avatarStep.querySelector('input:checked') : ui.nameInput;
+    if (target && !ui.welcome.hidden) target.focus({ preventScroll: true });
+  }
+
   function showForm(canGoBack) {
     ui.status.hidden = true;
     ui.picker.hidden = true;
     ui.form.hidden = false;
     ui.backButton.hidden = !canGoBack;
     ui.formError.hidden = true;
+    formStep('name');
     const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
     if (!coarse && !ui.welcome.hidden) window.setTimeout(() => ui.nameInput.focus({ preventScroll: true }), 100);
   }
@@ -888,10 +905,12 @@
     ui.formError.hidden = true;
     const name = text(ui.nameInput.value, 60);
     if (!name) {
+      formStep('name');
       setError(ui.nameInput, 'Isi namamu agar kami bisa menyambutmu.');
       ui.nameInput.focus();
       return;
     }
+    if (ui.form.dataset.step !== 'avatar') { formStep('avatar'); return; }
     if (!window.WeddingGame || typeof window.WeddingGame.init !== 'function') {
       setError(ui.nameInput, 'Permainan belum siap. Muat ulang halaman lalu coba lagi.');
       return;
@@ -908,17 +927,19 @@
       const created = await Guest.createProfile(name, avatar, createAttempt.key, ui.turnstile);
       createAttempt = null;
       Guest.activate(created);
-      beginGame(created, 'auto');
+      // Sambutan sudah diputar sebelum isi nama → langsung ke taman (dan dicatat sudah dilihat).
+      beginGame(created, greeted() ? 'seen' : 'auto');
     } catch (error) {
       if (error.code === 'PROFILE_LIMIT_REACHED') {
         Guest.session().remainingProfiles = 0;
         renderPicker(errorText(error));
       } else if (error.fieldErrors && error.fieldErrors.displayName) {
+        formStep('name');
         setError(ui.nameInput, error.fieldErrors.displayName);
         ui.nameInput.focus();
       } else {
         ui.formError.hidden = false;
-        ui.formError.textContent = errorText(error) + (error.retryable ? ' Tekan "Mulai" untuk mencoba lagi.' : '');
+        ui.formError.textContent = errorText(error) + (error.retryable ? ' Tekan "Mulai perjalanan" untuk mencoba lagi.' : '');
       }
     } finally {
       busy = false;
@@ -957,7 +978,9 @@
       window.setTimeout(() => { ui.welcome.hidden = true; }, 700);
       const intro = window.WeddingIntro;
       // Sambutan diputar otomatis hanya pada permainan pertama profil ini; sesudahnya lewat tombol "Putar ulang sambutan".
-      const playIntro = introMode === 'replay' || !progress.introSeen;
+      // 'seen' = sudah ditonton sebelum isi nama di kunjungan ini: dicatat ke server, tidak diputar lagi.
+      if (introMode === 'seen' && !progress.introSeen) Guest.markIntroSeen().catch(() => { /* diputar lagi lain kali; tidak mengganggu */ });
+      const playIntro = introMode === 'replay' || (introMode !== 'seen' && !progress.introSeen);
       if (playIntro && intro && typeof window.WeddingGame.cutscene === 'function' && window.WeddingGame.cutscene({ name: selected.displayName })) {
         setMood('sambutan');
         intro.play({
@@ -1030,6 +1053,47 @@
     } catch (error) { return false; }
   }
 
+  function greeted() {
+    try { return window.sessionStorage.getItem(GREETED_KEY) === '1'; } catch (error) { return false; }
+  }
+
+  // Alur tamu baru (owner 2026-12-11): Buka Undangan → Kisah Kami → Sambutan → isi nama → pilih karakter → taman.
+  // Browser yang sudah punya profil (atau sudah menonton sambutan di tab ini) langsung ke layar judul; sambutan
+  // tetap bisa diputar ulang dari sana. Sesi & progres tamu lama tidak berubah.
+  function afterFilm() {
+    bootReady.then(() => {
+      const session = Guest.session();
+      if (started || greeted() || !session || session.profiles.length) { showTitle(); return; }
+      const intro = window.WeddingIntro;
+      const game = window.WeddingGame;
+      if (!intro || !game || typeof game.cutscene !== 'function' || !game.cutscene({})) { showTitle(); return; }
+      setMood('sambutan');
+      intro.play({
+        enterLabel: 'Lanjut isi buku tamu',
+        onDone: () => {
+          try { window.sessionStorage.setItem(GREETED_KEY, '1'); } catch (error) { /* sambutan diputar lagi setelah refresh */ }
+          game.attract();
+          showTitle();
+        }
+      });
+    });
+  }
+
+  // Sampul "Buka Undangan": ketukan ini memberi izin suara (musik menyala di gestur yang sama), lalu film diputar.
+  function openCover(film) {
+    const cover = document.getElementById('film-cover');
+    const open = document.getElementById('open-invitation');
+    if (!cover || !open) { film.play(afterFilm); return; }
+    cover.hidden = false;
+    open.addEventListener('click', () => {
+      if (window.WeddingMusic) window.WeddingMusic.start();
+      cover.hidden = true;
+      film.play(afterFilm);
+    }, { once: true });
+    const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    if (!coarse) open.focus({ preventScroll: true });
+  }
+
   function setupOpening() {
     if (window.WeddingMusic) { window.WeddingMusic.start(); window.WeddingMusic.setMood('story'); }
     const film = window.WeddingFilm;
@@ -1050,7 +1114,7 @@
       document.getElementById('film-screen').hidden = true;
       showTitle();
     } else {
-      film.play(() => showTitle());
+      openCover(film);
     }
     if (replay) {
       replay.addEventListener('click', () => {
@@ -1071,6 +1135,9 @@
       form: document.getElementById('welcome-form'),
       nameInput: document.getElementById('guest-name'),
       startButton: document.getElementById('start-button'),
+      nameStep: document.getElementById('name-step'),
+      avatarStep: document.getElementById('avatar-step'),
+      backToName: document.getElementById('back-to-name'),
       formError: document.getElementById('welcome-error'),
       turnstile: document.getElementById('turnstile-box'),
       backButton: document.getElementById('back-to-profiles'),
@@ -1101,6 +1168,7 @@
     ui.form.addEventListener('submit', createProfile);
     ui.retry.addEventListener('click', prepareTitle);
     ui.backButton.addEventListener('click', () => renderPicker());
+    ui.backToName.addEventListener('click', () => formStep('name'));
     ui.newProfile.addEventListener('click', () => showForm(true));
     ui.continueButton.addEventListener('click', () => { if (chosenId) playProfile(chosenId, 'auto', false, ui.continueButton); });
     ui.greetingButton.addEventListener('click', () => { if (chosenId) playProfile(chosenId, 'replay', false, ui.greetingButton); });

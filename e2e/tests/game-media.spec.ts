@@ -202,8 +202,12 @@ test('klik tombol membunyikan efek suara klik', async ({ page }) => {
     const before = await last();
     await page.locator('#guest-name').click();
     expect(await last(), 'kolom teks tidak berbunyi').toBe(before);
+    await page.fill('#guest-name', 'Uji SFX');
+    await page.click('#start-button'); // Lanjut → pilih karakter
+    await page.waitForTimeout(300);
+    const beforeAvatar = await last();
     await page.locator('.avatar-option').nth(1).click();
-    await expect.poll(last).toBeGreaterThan(before);
+    await expect.poll(last).toBeGreaterThan(beforeAvatar);
 });
 
 // Local review with the media actually PUBLISHED on this server (no interception). Skipped when none is published.

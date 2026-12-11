@@ -19,8 +19,14 @@ export function watchErrors(page: Page, allow: RegExp[] = []): string[] {
     return errors;
 }
 
+/** Buka Undangan → skip Kisah Kami → (new browser: skip the greeting that now comes before the form) → title screen. */
 export async function skipFilm(page: Page): Promise<void> {
+    const cover = page.locator('#open-invitation');
+    if (await cover.isVisible()) await cover.click();
     await page.click('#film-skip');
+    const greeting = page.locator('#intro-scene');
+    await expect(page.locator('#welcome-screen:not([hidden]), #intro-scene:not([hidden])').first()).toBeVisible({ timeout: 15_000 });
+    if (await greeting.isVisible()) await skipIntro(page);
     await expect(page.locator('#welcome-screen')).toBeVisible();
     await expect(page.locator('#guest-status')).toBeHidden();
 }
@@ -30,6 +36,18 @@ export async function skipIntro(page: Page): Promise<void> {
     const enter = page.locator('#intro-enter');
     if (await enter.isVisible()) await enter.click();
     await expect(page.locator('#intro-scene')).toBeHidden();
+}
+
+/** Two-step title form: "Lanjut" (name) then "Mulai perjalanan" (character). */
+export async function submitGuestForm(page: Page): Promise<void> {
+    if (await page.locator('#avatar-step').isHidden()) await page.click('#start-button');
+    await page.click('#start-button');
+}
+
+/** After "Mulai perjalanan": the greeting plays only when it was not already watched before the form in this tab. */
+export async function skipIntroIfShown(page: Page): Promise<void> {
+    await expect(page.locator('#game-root.is-playing, #intro-scene:not([hidden])').first()).toBeVisible({ timeout: 15_000 });
+    if (await page.locator('#intro-scene').isVisible()) await skipIntro(page);
 }
 
 /** The garden accepts station taps once the entrance fade has finished (the welcome toast appears). */
@@ -42,9 +60,12 @@ export async function newGuest(page: Page, name: string, avatar: 'male' | 'femal
     await page.goto('/');
     await skipFilm(page);
     await page.fill('#guest-name', name);
+    await page.click('#start-button'); // Lanjut → pilih karakter
     await page.locator(`.avatar-option input[value="${avatar}"]`).check({ force: true });
-    await page.click('#start-button');
-    await skipIntro(page);
+    await page.click('#start-button'); // Mulai perjalanan
+    // The greeting already played before the form in a fresh browser; an extra profile (picker → new) still gets it.
+    await expect(page.locator('#game-root.is-playing, #intro-scene:not([hidden])').first()).toBeVisible({ timeout: 15_000 });
+    if (await page.locator('#intro-scene').isVisible()) await skipIntro(page);
     await expect(page.locator('#game-root')).toHaveClass(/is-playing/);
     await waitForPlay(page);
 }

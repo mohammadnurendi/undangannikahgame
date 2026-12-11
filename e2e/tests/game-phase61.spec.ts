@@ -25,6 +25,7 @@ test('wajah foto: sprite body-only, dimuat bertahap, tanpa kepala lama; film bis
     const images: string[] = [];
     page.on('request', (r) => { if (r.resourceType() === 'image') images.push(new URL(r.url()).pathname); });
     await page.goto('/');
+    await page.click('#open-invitation'); // Buka Undangan → Kisah Kami
     await page.waitForTimeout(3000);
     const faces = images.filter((p) => p.startsWith('/img/wajah/'));
     expect(faces.length).toBeGreaterThan(0);
@@ -33,8 +34,8 @@ test('wajah foto: sprite body-only, dimuat bertahap, tanpa kepala lama; film bis
     expect(images.filter((p) => /^\/img\/(groom|bride)-walk\.webp$/.test(p)), 'original couple sprites only on failure').toEqual([]);
 
     await skipFilm(page);
-    await expect(page.locator('.logo-name').first()).toHaveText('Yadul');
-    await expect(page).toHaveTitle('A Special Chapter - Yadul & Nazhifa');
+    await expect(page.locator('.logo-name').first()).toHaveText('Nazhifa');
+    await expect(page).toHaveTitle('A Special Chapter - Nazhifa & Yadul');
     await page.waitForTimeout(800);
     await shot(page, info, '60-judul');
 
@@ -46,17 +47,21 @@ test('wajah foto: sprite body-only, dimuat bertahap, tanpa kepala lama; film bis
     expect(errors).toEqual([]);
 });
 
-test('sambutan: dialog animasi tanpa suara rekaman, percepat, ketukan pintu, ulangi, masuk game', async ({ page }, info) => {
+test('alur baru: buka undangan → kisah → sambutan (percepat, ketukan, ulangi) → nama → karakter → taman; refresh → lanjutkan', async ({ page }, info) => {
     const errors = watchErrors(page);
     const audio: string[] = [];
     page.on('request', (r) => { if (/\/audio\/sambutan\/|speech/.test(r.url())) audio.push(r.url()); });
     await page.goto('/');
-    await skipFilm(page);
-    await page.fill('#guest-name', unique('Sambutan', info));
-    await page.locator('.avatar-option input[value="male"]').check({ force: true });
-    await page.click('#start-button');
+    await expect(page.locator('#film-cover')).toBeVisible();
+    await expect(page.locator('#welcome-screen')).toBeHidden();
+    await shot(page, info, '58-buka-undangan');
+    await page.click('#open-invitation');
+    await expect(page.locator('#film-cover')).toBeHidden();
+    await page.click('#film-skip');
+    // Sambutan sebelum isi nama: form belum tampil.
     const box = page.locator('#talk-box');
-    await expect(page.locator('#talk-name')).toHaveText('Yadul & Nazhifa', { timeout: 15_000 });
+    await expect(page.locator('#talk-name')).toHaveText('Nazhifa & Yadul', { timeout: 15_000 });
+    await expect(page.locator('#welcome-screen')).toBeHidden();
     await expect(box).toHaveClass(/is-both/);
     await expect(page.locator('#talk-portrait-2')).toBeVisible();
     await expect(page.locator('#talk-text')).toHaveText('Surprise! It’s our special day!', { timeout: 10_000 });
@@ -85,13 +90,43 @@ test('sambutan: dialog animasi tanpa suara rekaman, percepat, ketukan pintu, ula
     const lines = await page.evaluate(() => (window as unknown as { __lines: string[][] }).__lines);
     expect(lines.map(([speaker, text]) => [speaker, text])).toEqual([
         ['Nazhifa', 'Terima kasih sudah membuka undangan ini.'], ['Yadul', 'Knock, knock!'], ['Nazhifa', 'Who’s there?'],
-        ['Yadul & Nazhifa', 'Dua orang yang sedang berbahagia dan ingin berbagi kabar baik!'], ['Yadul', 'Kami sedang mempersiapkan satu hari penuh makna, cerita, dan kebahagiaan.'],
-        ['Nazhifa', 'Semoga kalian bisa merasakan antusiasmenya yaaa!'], ['Yadul & Nazhifa', 'Your presence means a lot to us!']]);
+        ['Nazhifa & Yadul', 'Dua orang yang sedang berbahagia dan ingin berbagi kabar baik!'], ['Yadul', 'Kami sedang mempersiapkan satu hari penuh makna, cerita, dan kebahagiaan.'],
+        ['Nazhifa', 'Semoga kalian bisa merasakan antusiasmenya yaaa!'], ['Nazhifa & Yadul', 'Your presence means a lot to us!']]);
     expect(lines[1][2], 'door-knock effect on "Knock, knock!"').toBe('knock');
+    await expect(page.locator('#intro-enter')).toHaveText('Lanjut isi buku tamu');
     await page.click('#intro-replay');
     await expect(page.locator('#talk-count')).toHaveText('1 / 8', { timeout: 10_000 });
     await page.click('#intro-skip');
     await expect(page.locator('#intro-scene')).toBeHidden();
+
+    // Nama → Lanjut → karakter (bisa kembali ubah nama) → Mulai perjalanan → taman tanpa sambutan ulang.
+    const name = unique('Sambutan', info);
+    await expect(page.locator('#welcome-form')).toBeVisible();
+    await expect(page.locator('#avatar-step')).toBeHidden();
+    await page.click('#start-button');
+    await expect(page.locator('#guest-name-error')).toBeVisible(); // nama wajib
+    await page.fill('#guest-name', name);
+    await page.click('#start-button');
+    await expect(page.locator('#avatar-step')).toBeVisible();
+    await expect(page.locator('#name-step')).toBeHidden();
+    await expect(page.locator('#start-button')).toHaveText('Mulai perjalanan');
+    await page.click('#back-to-name');
+    await expect(page.locator('#guest-name')).toHaveValue(name);
+    await page.click('#start-button');
+    await page.locator('.avatar-option input[value="male"]').check({ force: true });
+    await shot(page, info, '62-pilih-karakter');
+    await page.click('#start-button');
+    await waitForPlay(page);
+    await expect(page.locator('#intro-scene')).toBeHidden();
+    await expect.poll(() => tinker(`echo App\\Models\\GuestProfile::where('display_name', '${name}')->value('intro_seen_at') ? 'yes' : 'no';`)).toBe('yes');
+
+    // Refresh: profil tetap ada → buka undangan → kisah → daftar profil (tanpa sambutan) → lanjutkan perjalanan.
+    await page.reload();
+    await page.click('#open-invitation');
+    await page.click('#film-skip');
+    await expect(page.locator('#profile-picker')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('#intro-scene')).toBeHidden();
+    await page.click('#continue-button');
     await waitForPlay(page);
     expect(audio, 'no greeting audio / voice-over in this version').toEqual([]);
     expect(errors).toEqual([]);

@@ -81,7 +81,7 @@
     return Object.assign({}, DEFAULT_CHAPTERS[id], list.find(ch => ch && ch.id === id) || {});
   }
   const secs = id => clamp(Number(chapter(id).seconds) || DEFAULT_CHAPTERS[id].seconds, 4, 20);
-  const ENDING = Object.assign({ title: 'Yadul & Nazhifa', text: 'Dengan penuh syukur, kami mengundangmu hadir di hari bahagia kami.', seconds: 3.6 }, STORY.ending || {});
+  const ENDING = Object.assign({ title: 'Nazhifa & Yadul', text: 'Dengan penuh syukur, kami mengundangmu hadir di hari bahagia kami.', seconds: 3.6 }, STORY.ending || {});
   const PONDOK = {
     groom: [(STORY.pondok && STORY.pondok.groom && STORY.pondok.groom.line1) || 'Pondok', (STORY.pondok && STORY.pondok.groom && STORY.pondok.groom.line2) || 'Pesantren Putra'],
     bride: [(STORY.pondok && STORY.pondok.bride && STORY.pondok.bride.line1) || 'Pondok', (STORY.pondok && STORY.pondok.bride && STORY.pondok.bride.line2) || 'Pesantren Putri']
@@ -1545,7 +1545,7 @@
     D.capText = document.getElementById('film-cap-text');
     D.open = document.getElementById('film-open');
     D.openLines = D.open ? Array.from(D.open.children) : [];
-    const intro = Object.assign({ kicker: 'Bismillahirrahmanirrahim', title: 'Kisah Kami', names: NAMES.groom + ' & ' + NAMES.bride }, STORY.intro || {});
+    const intro = Object.assign({ kicker: 'Bismillahirrahmanirrahim', title: 'Kisah Kami', names: NAMES.bride + ' & ' + NAMES.groom }, STORY.intro || {});
     if (D.openLines[0]) D.openLines[0].textContent = intro.kicker;
     if (D.openLines[1]) D.openLines[1].textContent = intro.title;
     if (D.openLines[2]) D.openLines[2].textContent = intro.names;
