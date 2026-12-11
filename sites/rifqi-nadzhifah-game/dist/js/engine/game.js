@@ -1844,8 +1844,6 @@
   function attract() {
     if (!mount()) return false;
     if (S.mode === 'idle') S.mode = 'attract';
-    // Sambutan sebelum isi nama (alur 2026-12-11): selesai sambutan → kembali ke taman latar layar judul.
-    else if (S.mode === 'cutscene') fadeTo(() => { S.mode = 'attract'; S.speaker = null; D.root.classList.remove('is-cutscene'); }, '#160f20');
     return true;
   }
 

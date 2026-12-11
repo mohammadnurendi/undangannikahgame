@@ -220,7 +220,6 @@
   function play(options) {
     options = options || {};
     bind();
-    el.enter.textContent = options.enterLabel || 'Masuk ke taman';
     if (!DATA.length) { if (typeof options.onDone === 'function') options.onDone(); return; }
     state = { name: options.name, onDone: options.onDone, index: -1, token: 0, typed: true };
     el.root.hidden = false;

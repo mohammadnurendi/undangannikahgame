@@ -19,10 +19,7 @@
   const SKIP_FILM_KEY = 'jalan-berdua:lewati-film';
   // Diisi js/amplop.js sebelum mengalihkan ke halaman pembayaran: { profileId, id }.
   const GIFT_RETURN_KEY = 'jalan-berdua:amplop-kembali';
-  // Sambutan sudah ditonton di tab ini (sebelum isi nama): refresh tidak memutarnya lagi.
-  const GREETED_KEY = 'jalan-berdua:sambutan-dilihat';
   let returnedFromCheckout = false;
-  let bootReady = Promise.resolve();
 
   let profile = null;
   let visited = new Set();
@@ -779,7 +776,7 @@
 
   function prepareTitle() {
     showGuestStatus('Menyiapkan undanganmu…', false);
-    bootReady = Guest.boot().then(renderTitleCard).catch(error => {
+    Guest.boot().then(renderTitleCard).catch(error => {
       showGuestStatus(errorText(error), error.code !== 'SESSION_BLOCKED');
     });
   }
@@ -927,8 +924,7 @@
       const created = await Guest.createProfile(name, avatar, createAttempt.key, ui.turnstile);
       createAttempt = null;
       Guest.activate(created);
-      // Sambutan sudah diputar sebelum isi nama → langsung ke taman (dan dicatat sudah dilihat).
-      beginGame(created, greeted() ? 'seen' : 'auto');
+      beginGame(created, 'auto'); // profil baru: sambutan (menyapa nama tamu), lalu taman
     } catch (error) {
       if (error.code === 'PROFILE_LIMIT_REACHED') {
         Guest.session().remainingProfiles = 0;
@@ -978,9 +974,7 @@
       window.setTimeout(() => { ui.welcome.hidden = true; }, 700);
       const intro = window.WeddingIntro;
       // Sambutan diputar otomatis hanya pada permainan pertama profil ini; sesudahnya lewat tombol "Putar ulang sambutan".
-      // 'seen' = sudah ditonton sebelum isi nama di kunjungan ini: dicatat ke server, tidak diputar lagi.
-      if (introMode === 'seen' && !progress.introSeen) Guest.markIntroSeen().catch(() => { /* diputar lagi lain kali; tidak mengganggu */ });
-      const playIntro = introMode === 'replay' || (introMode !== 'seen' && !progress.introSeen);
+      const playIntro = introMode === 'replay' || !progress.introSeen;
       if (playIntro && intro && typeof window.WeddingGame.cutscene === 'function' && window.WeddingGame.cutscene({ name: selected.displayName })) {
         setMood('sambutan');
         intro.play({
@@ -1053,42 +1047,17 @@
     } catch (error) { return false; }
   }
 
-  function greeted() {
-    try { return window.sessionStorage.getItem(GREETED_KEY) === '1'; } catch (error) { return false; }
-  }
-
-  // Alur tamu baru (owner 2026-12-11): Buka Undangan → Kisah Kami → Sambutan → isi nama → pilih karakter → taman.
-  // Browser yang sudah punya profil (atau sudah menonton sambutan di tab ini) langsung ke layar judul; sambutan
-  // tetap bisa diputar ulang dari sana. Sesi & progres tamu lama tidak berubah.
-  function afterFilm() {
-    bootReady.then(() => {
-      const session = Guest.session();
-      if (started || greeted() || !session || session.profiles.length) { showTitle(); return; }
-      const intro = window.WeddingIntro;
-      const game = window.WeddingGame;
-      if (!intro || !game || typeof game.cutscene !== 'function' || !game.cutscene({})) { showTitle(); return; }
-      setMood('sambutan');
-      intro.play({
-        enterLabel: 'Lanjut isi buku tamu',
-        onDone: () => {
-          try { window.sessionStorage.setItem(GREETED_KEY, '1'); } catch (error) { /* sambutan diputar lagi setelah refresh */ }
-          game.attract();
-          showTitle();
-        }
-      });
-    });
-  }
-
+  // Alur tamu baru (owner 2026-12-11): Buka Undangan → Kisah Kami → isi nama → pilih karakter → Sambutan → taman.
   // Sampul "Buka Undangan": ketukan ini memberi izin suara (musik menyala di gestur yang sama), lalu film diputar.
   function openCover(film) {
     const cover = document.getElementById('film-cover');
     const open = document.getElementById('open-invitation');
-    if (!cover || !open) { film.play(afterFilm); return; }
+    if (!cover || !open) { film.play(() => showTitle()); return; }
     cover.hidden = false;
     open.addEventListener('click', () => {
       if (window.WeddingMusic) window.WeddingMusic.start();
       cover.hidden = true;
-      film.play(afterFilm);
+      film.play(() => showTitle());
     }, { once: true });
     const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
     if (!coarse) open.focus({ preventScroll: true });

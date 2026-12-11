@@ -47,7 +47,7 @@ test('wajah foto: sprite body-only, dimuat bertahap, tanpa kepala lama; film bis
     expect(errors).toEqual([]);
 });
 
-test('alur baru: buka undangan → kisah → sambutan (percepat, ketukan, ulangi) → nama → karakter → taman; refresh → lanjutkan', async ({ page }, info) => {
+test('alur: buka undangan → kisah → nama → karakter → sambutan (percepat, ketukan, ulangi) → taman; refresh → lanjutkan', async ({ page }, info) => {
     const errors = watchErrors(page);
     const audio: string[] = [];
     page.on('request', (r) => { if (/\/audio\/sambutan\/|speech/.test(r.url())) audio.push(r.url()); });
@@ -58,10 +58,29 @@ test('alur baru: buka undangan → kisah → sambutan (percepat, ketukan, ulangi
     await page.click('#open-invitation');
     await expect(page.locator('#film-cover')).toBeHidden();
     await page.click('#film-skip');
-    // Sambutan sebelum isi nama: form belum tampil.
+
+    // Nama → Lanjut → karakter (bisa kembali ubah nama) → Mulai perjalanan.
+    const name = unique('Sambutan', info);
+    await expect(page.locator('#welcome-form')).toBeVisible();
+    await expect(page.locator('#intro-scene')).toBeHidden();
+    await expect(page.locator('#avatar-step')).toBeHidden();
+    await page.click('#start-button');
+    await expect(page.locator('#guest-name-error')).toBeVisible(); // nama wajib
+    await page.fill('#guest-name', name);
+    await page.click('#start-button');
+    await expect(page.locator('#avatar-step')).toBeVisible();
+    await expect(page.locator('#name-step')).toBeHidden();
+    await expect(page.locator('#start-button')).toHaveText('Mulai perjalanan');
+    await page.click('#back-to-name');
+    await expect(page.locator('#guest-name')).toHaveValue(name);
+    await page.click('#start-button');
+    await page.locator('.avatar-option input[value="male"]').check({ force: true });
+    await shot(page, info, '62-pilih-karakter');
+    await page.click('#start-button');
+
+    // Sambutan setelah pilih karakter, sebelum taman.
     const box = page.locator('#talk-box');
     await expect(page.locator('#talk-name')).toHaveText('Nazhifa & Yadul', { timeout: 15_000 });
-    await expect(page.locator('#welcome-screen')).toBeHidden();
     await expect(box).toHaveClass(/is-both/);
     await expect(page.locator('#talk-portrait-2')).toBeVisible();
     await expect(page.locator('#talk-text')).toHaveText('Surprise! It’s our special day!', { timeout: 10_000 });
@@ -93,31 +112,12 @@ test('alur baru: buka undangan → kisah → sambutan (percepat, ketukan, ulangi
         ['Nazhifa & Yadul', 'Dua orang yang sedang berbahagia dan ingin berbagi kabar baik!'], ['Yadul', 'Kami sedang mempersiapkan satu hari penuh makna, cerita, dan kebahagiaan.'],
         ['Nazhifa', 'Semoga kalian bisa merasakan antusiasmenya yaaa!'], ['Nazhifa & Yadul', 'Your presence means a lot to us!']]);
     expect(lines[1][2], 'door-knock effect on "Knock, knock!"').toBe('knock');
-    await expect(page.locator('#intro-enter')).toHaveText('Lanjut isi buku tamu');
+    await expect(page.locator('#intro-enter')).toHaveText('Masuk ke taman');
     await page.click('#intro-replay');
     await expect(page.locator('#talk-count')).toHaveText('1 / 8', { timeout: 10_000 });
     await page.click('#intro-skip');
     await expect(page.locator('#intro-scene')).toBeHidden();
-
-    // Nama → Lanjut → karakter (bisa kembali ubah nama) → Mulai perjalanan → taman tanpa sambutan ulang.
-    const name = unique('Sambutan', info);
-    await expect(page.locator('#welcome-form')).toBeVisible();
-    await expect(page.locator('#avatar-step')).toBeHidden();
-    await page.click('#start-button');
-    await expect(page.locator('#guest-name-error')).toBeVisible(); // nama wajib
-    await page.fill('#guest-name', name);
-    await page.click('#start-button');
-    await expect(page.locator('#avatar-step')).toBeVisible();
-    await expect(page.locator('#name-step')).toBeHidden();
-    await expect(page.locator('#start-button')).toHaveText('Mulai perjalanan');
-    await page.click('#back-to-name');
-    await expect(page.locator('#guest-name')).toHaveValue(name);
-    await page.click('#start-button');
-    await page.locator('.avatar-option input[value="male"]').check({ force: true });
-    await shot(page, info, '62-pilih-karakter');
-    await page.click('#start-button');
     await waitForPlay(page);
-    await expect(page.locator('#intro-scene')).toBeHidden();
     await expect.poll(() => tinker(`echo App\\Models\\GuestProfile::where('display_name', '${name}')->value('intro_seen_at') ? 'yes' : 'no';`)).toBe('yes');
 
     // Refresh: profil tetap ada → buka undangan → kisah → daftar profil (tanpa sambutan) → lanjutkan perjalanan.
