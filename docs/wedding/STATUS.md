@@ -1,5 +1,10 @@
 # Development status
 
+## 2026-12-12 · Thumbnail preview WhatsApp = foto prewedding asli
+- `9e309ce`: `img/og-nazhifa-yadul-20261212.jpg` (1200×630, 146.582 B, JPEG progressive q86) dari `prewed-01` paket owner. Hanya di-crop dan diperkecil, wajah tidak diubah. Kedua pengantin ada di tengah, jadi tetap terlihat saat WhatsApp memotong gambar jadi persegi. Yang diubah: `og:image` + `og:image:alt`, dan `twitter:image` ditambahkan. Judul dan deskripsi tetap. `og-preview.jpg` lama dibiarkan agar share lama tidak rusak.
+- Production: backup `20261212T023336Z` (+config, checksum OK, QRIS ikut), MariaDB tidak dibuat ulang, web healthy. Publik (UA WhatsApp): meta baru terbaca, gambar 200 `image/jpeg` 146.582 B, sha256 = berkas repo.
+- Rollback: `ln -sfn releases/4b05f5a app` + `RELEASE=4b05f5a up -d`.
+
 ## 2026-12-11 · Revisi final klien (ADR-059): Buka Undangan, sambutan sebelum data diri, Nazhifa & Yadul, VN bersuara
 - Musik: sampul **Buka Undangan** sebelum Kisah Kami = izin suara di semua HP; autoplay tetap dicoba saat halaman dibuka (Musik 1 722–883 ms bila diizinkan). Volume 42%/100%, loop, transisi, mute, AudioSession tidak berubah.
 - Alur tamu baru (dikoreksi owner): Buka Undangan → Kisah Kami → nama → karakter → **Sambutan** → taman. Tamu lama (profil di browser) → daftar profil; sambutan sekali per profil seperti sebelumnya. Tidak ada perubahan data/progres server.
