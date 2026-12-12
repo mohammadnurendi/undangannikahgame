@@ -1,6 +1,10 @@
 # Development status
 
-## 2026-12-12 · Thumbnail preview WhatsApp = foto prewedding asli
+## 2026-12-12 · Thumbnail preview WhatsApp = desain undangan dari owner
+- Revisi owner: foto prewedding diganti gambar desain owner (dua tangan + "Nazhifa / Yadul", 1600×900). Gambar di-crop di tengah ke 1200×630; saat WhatsApp memotongnya jadi persegi, teks tetap utuh. Owner bilang preview sebelumnya buram → di-encode JPEG q95, chroma 4:4:4, unsharp ringan: `img/og-nazhifa-yadul-20261212b.jpg` 209.495 B. Alt "Undangan Nazhifa & Yadul". `og-nazhifa-yadul-20261212.jpg` dihapus.
+- Production `b72c4c9`: backup `20261212T024103Z` (checksum OK, QRIS ikut), MariaDB tidak dibuat ulang. Publik (UA WhatsApp): meta baru, gambar 200 `image/jpeg`, sha256 = repo. Rollback: `ln -sfn releases/9e309ce app` + `RELEASE=9e309ce up -d`.
+
+## 2026-12-12 · Thumbnail preview WhatsApp = foto prewedding asli (diganti, lihat di atas)
 - `9e309ce`: `img/og-nazhifa-yadul-20261212.jpg` (1200×630, 146.582 B, JPEG progressive q86) dari `prewed-01` paket owner. Hanya di-crop dan diperkecil, wajah tidak diubah. Kedua pengantin ada di tengah, jadi tetap terlihat saat WhatsApp memotong gambar jadi persegi. Yang diubah: `og:image` + `og:image:alt`, dan `twitter:image` ditambahkan. Judul dan deskripsi tetap. `og-preview.jpg` lama dibiarkan agar share lama tidak rusak.
 - Production: backup `20261212T023336Z` (+config, checksum OK, QRIS ikut), MariaDB tidak dibuat ulang, web healthy. Publik (UA WhatsApp): meta baru terbaca, gambar 200 `image/jpeg` 146.582 B, sha256 = berkas repo.
 - Rollback: `ln -sfn releases/4b05f5a app` + `RELEASE=4b05f5a up -d`.
